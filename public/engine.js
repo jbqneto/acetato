@@ -500,7 +500,8 @@ function drawLayer(ctx, scene, l, T, S) {
           const a = clamp01(g('trimStart')), b = clamp01(g('trimEnd') * fx.trim);
           if (stroke && sw && b > a) {
             ctx.strokeStyle = paint(ctx, stroke, box); ctx.lineWidth = sw; ctx.lineCap = l.cap || 'round';
-            if (b - a < 1) { ctx.setLineDash([(b - a) * shape.len, (1 - b + a) * shape.len]); ctx.lineDashOffset = -(a + g('trimOffset')) * shape.len; }
+            // Sem trimOffset o traço não dá a volta: o vão maior evita o ponto da ponta redonda no fim do caminho.
+            if (b - a < 1) { ctx.setLineDash([(b - a) * shape.len, g('trimOffset') ? (1 - b + a) * shape.len : shape.len + sw]); ctx.lineDashOffset = -(a + g('trimOffset')) * shape.len; }
             else if (l.dash) ctx.setLineDash(l.dash);
             ctx.stroke(shape.path);
           }
