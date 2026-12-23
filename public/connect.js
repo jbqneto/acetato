@@ -46,19 +46,21 @@ async function watch() {
     status();
   } catch { show(0, LOCAL ? 'Servidor parado' : 'Conectar agente'); } finally { busy = false; }
 }
+const blocked = () => Promise.any(['loopback-network', 'local-network-access'].map((name) => navigator.permissions.query({ name }))).then((p) => p.state === 'denied', () => false);
 async function pair(e) {
   e.preventDefault();
   const input = $('#token'), out = $('#pair-msg'), token = input.value.trim();
   let ok = false;
   try { ok = /^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(JSON.parse(atob(token)).server); } catch {}
   if (!ok) return void (out.textContent = 'Isso não parece um token. Copie o código inteiro que o agente mostrou.');
-  out.textContent = 'Conectando. Se o navegador pedir acesso à rede local, permita.';
+  out.textContent = 'Conectando. Se o navegador pedir para acessar apps deste computador, clique em Permitir.';
   mcp.disconnect(); sessionStorage.removeItem(SAVED);
   busy = true;
-  mcp.connect(token);
-  for (let i = 0; i < 60 && !mcp.isConnected; i++) await new Promise((r) => setTimeout(r, 250));
+  let answered = false;
+  mcp.connect(token).finally(() => (answered = true)); // fica pendente enquanto o aviso de permissão está aberto
+  for (let i = 0; i < 20 && !mcp.isConnected; i += +answered) await new Promise((r) => setTimeout(r, 250));
   busy = false;
-  out.textContent = mcp.isConnected ? 'Página ligada.' : 'Não conectou. Cada token vale uma vez só: peça outro e confira se o agente está aberto.';
+  out.textContent = mcp.isConnected ? 'Página ligada.' : (await blocked()) ? 'O navegador bloqueou o acesso a este computador. Libere nas permissões do site, no ícone ao lado do endereço, e tente de novo.' : 'Não conectou. Cada token vale uma vez só: peça outro e confira se o agente está aberto.';
   if (mcp.isConnected) input.value = '';
   watch();
 }

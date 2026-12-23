@@ -55,7 +55,7 @@ function startExport({ name, width, height, fps, format, audio }) {
   const codec = alpha
     ? ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-cpu-used', '3', '-auto-alt-ref', '0']
     : ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart'];
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`, '-r', String(f), '-i', '-', ...(audio ? ['-i', TRACK, '-map', '0:v', '-map', '1:a', '-c:a', alpha ? 'libopus' : 'aac', '-b:a', '192k'] : []), ...codec, out]);
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`, '-r', String(f), '-i', '-', ...(audio ? ['-f', 'wav', '-protocol_whitelist', 'file', '-i', TRACK, '-map', '0:v', '-map', '1:a', '-c:a', alpha ? 'libopus' : 'aac', '-b:a', '192k'] : []), ...codec, out]);
   const j = (job = { ff, file, out, err: '' });
   ff.stderr.on('data', (d) => (j.err += d));
   ff.stdin.on('error', () => {});
@@ -90,6 +90,7 @@ async function sendFile(req, res, file) {
   if (!st?.isFile()) throw fail(404, 'não encontrado');
   const type = MIME[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream';
   const head = { 'Content-Type': type.startsWith('text') || type.includes('json') ? `${type}; charset=utf-8` : type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' };
+  if (file.startsWith(path.join(ROOT, 'assets') + path.sep)) head['Content-Security-Policy'] = "sandbox; default-src 'none'; style-src 'unsafe-inline'"; // SVG enviado não roda script na origem do estúdio
   const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
   const start = r ? +r[1] : 0, end = r && r[2] ? Math.min(+r[2], st.size - 1) : st.size - 1;
   if (r && start > end) throw fail(416, 'intervalo inválido');
