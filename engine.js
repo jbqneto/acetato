@@ -1,0 +1,551 @@
+// Motor do Acetato: render(ctx, cena, tempo) é determinístico. Preview, visão do agente e export usam a mesma função.
+
+import { SFX, loadSound } from './sounds.js';
+
+// ---------- curvas ----------
+const bezier = (x1, y1, x2, y2) => (x) => {
+  if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1;
+  const f = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; f(x1, x2, m) < x ? (lo = m) : (hi = m); }
+  return f(y1, y2, (lo + hi) / 2);
+};
+const bounce = (p) => {
+  const n = 7.5625, d = 2.75;
+  if (p < 1 / d) return n * p * p;
+  if (p < 2 / d) return n * (p -= 1.5 / d) * p + 0.75;
+  if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + 0.9375;
+  return n * (p -= 2.625 / d) * p + 0.984375;
+};
+export const EASES = {
+  linear: (p) => p,
+  hold: (p) => (p < 1 ? 0 : 1),
+  in: (p) => p ** 3,
+  out: (p) => 1 - (1 - p) ** 3,
+  inOut: (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2),
+  inExpo: (p) => (p <= 0 ? 0 : 2 ** (10 * p - 10)),
+  outExpo: (p) => (p >= 1 ? 1 : 1 - 2 ** (-10 * p)),
+  inOutExpo: (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p < 0.5 ? 2 ** (20 * p - 10) / 2 : (2 - 2 ** (10 - 20 * p)) / 2),
+  inBack: (p) => 2.70158 * p ** 3 - 1.70158 * p * p,
+  outBack: (p) => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2,
+  outElastic: (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-10 * p) * Math.sin(((p * 10 - 0.75) * 2 * Math.PI) / 3) + 1),
+  outBounce: bounce,
+  spring: (p) => (p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(9 * p)),
+};
+const clamp01 = (p) => Math.min(1, Math.max(0, p));
+export const ease = (name, p) => (Array.isArray(name) ? bezier(...name) : EASES[name] || EASES.out)(clamp01(p));
+
+// ---------- interpolação ----------
+const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const NUM = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
+const rgba = (h) => {
+  h = h.slice(1);
+  if (h.length < 5) h = [...h].map((c) => c + c).join('');
+  return [0, 2, 4, 6].map((i) => (i < h.length ? parseInt(h.slice(i, i + 2), 16) : 255));
+};
+export function mix(a, b, p) {
+  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * p;
+  if (typeof a === 'string' && typeof b === 'string') {
+    if (HEX.test(a) && HEX.test(b)) {
+      const A = rgba(a), B = rgba(b);
+      return '#' + A.map((v, i) => Math.round(Math.min(255, Math.max(0, v + (B[i] - v) * p))).toString(16).padStart(2, '0')).join('');
+    }
+    // Paths com a mesma estrutura se transformam número a número (morph).
+    const A = a.match(NUM) || [], B = b.match(NUM) || [];
+    if (A.length && A.length === B.length && a.replace(NUM, '') === b.replace(NUM, '')) {
+      let i = 0;
+      return a.replace(NUM, () => +mix(+A[i], +B[i++], p).toFixed(4));
+    }
+  }
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => mix(v, b[i], p));
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b))
+    return Object.fromEntries(Object.keys(b).map((k) => [k, k in a ? mix(a[k], b[k], p) : b[k]]));
+  return p < 1 ? a : b;
+}
+
+// ---------- vocabulário: alimenta validação, guia do agente e inspetor ----------
+export const TYPES = ['text', 'rect', 'ellipse', 'polygon', 'path', 'image', 'null', 'sound'];
+export const isVisual = (l) => l.type !== 'null' && l.type !== 'sound';
+const BOXED = ['rect', 'ellipse', 'polygon', 'image'];
+const PAINT = ['text', 'rect', 'ellipse', 'polygon', 'path'];
+const STROKED = ['rect', 'ellipse', 'polygon', 'path'];
+// anim: pode ter keyframes. on: tipos a que se aplica (ausente = todos).
+export const PROPS = {
+  x: { anim: 1 }, y: { anim: 1 },
+  scale: { anim: 1, def: 1 }, scaleX: { anim: 1, def: 1 }, scaleY: { anim: 1, def: 1 },
+  rotation: { anim: 1, def: 0 }, skewX: { anim: 1, def: 0 },
+  originX: { anim: 1, def: 0.5 }, originY: { anim: 1, def: 0.5 },
+  opacity: { anim: 1, def: 1 }, blur: { anim: 1, def: 0 }, wipe: { anim: 1, def: 1 }, wipeDir: { def: 'right' },
+  width: { anim: 1, def: 300, on: BOXED }, height: { anim: 1, def: 300, on: BOXED },
+  radius: { anim: 1, def: 0, on: ['rect', 'image'] },
+  sides: { def: 6, on: ['polygon'] }, inner: { anim: 1, def: 1, on: ['polygon'] },
+  d: { anim: 1, def: '', on: ['path'] },
+  src: { on: ['image', 'sound'] }, fit: { def: 'cover', on: ['image'] },
+  text: { def: '', on: ['text'] }, font: { def: 'Archivo', on: ['text'] }, size: { anim: 1, def: 120, on: ['text'] },
+  weight: { def: 700, on: ['text'] }, italic: { def: false, on: ['text'] }, align: { def: 'center', on: ['text'] },
+  tracking: { anim: 1, def: 0, on: ['text'] }, lineHeight: { def: 1.1, on: ['text'] }, maxWidth: { def: 0, on: ['text'] },
+  value: { anim: 1, def: 0, on: ['text'] }, decimals: { def: 0, on: ['text'] },
+  fill: { anim: 1, on: PAINT }, stroke: { anim: 1, on: PAINT }, strokeWidth: { anim: 1, def: 0, on: PAINT },
+  trimStart: { anim: 1, def: 0, on: STROKED }, trimEnd: { anim: 1, def: 1, on: STROKED }, trimOffset: { anim: 1, def: 0, on: STROKED },
+  cap: { def: 'round', on: STROKED }, dash: { on: STROKED },
+  sfx: { on: ['sound'] }, volume: { def: 1, on: ['sound'] }, pitch: { def: 0, on: ['sound'] }, pan: { def: 0, on: ['sound'] }, fadeIn: { def: 0, on: ['sound'] }, fadeOut: { def: 0, on: ['sound'] },
+};
+const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
+// Entradas/saídas: o estado "fora"; h é a altura da unidade animada.
+export const PRESETS = {
+  fade: () => ({ opacity: 0 }),
+  up: (h) => ({ y: 0.6 * h, opacity: 0 }),
+  down: (h) => ({ y: -0.6 * h, opacity: 0 }),
+  left: (h) => ({ x: 0.8 * h, opacity: 0 }),
+  right: (h) => ({ x: -0.8 * h, opacity: 0 }),
+  reveal: (h) => ({ y: 1.05 * h, clip: true }),
+  drop: (h) => ({ y: -1.05 * h, clip: true }),
+  pop: () => ({ scale: 0 }),
+  zoom: () => ({ scale: 1.6, opacity: 0 }),
+  blur: () => ({ blur: 24, opacity: 0 }),
+  spin: () => ({ rotation: -90, scale: 0 }),
+  flip: () => ({ scaleX: 0 }),
+  wipe: () => ({ wipe: 0 }),
+  draw: () => ({ trim: 0 }),
+};
+const FX = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotation', 'opacity', 'blur', 'wipe', 'trim', 'fill', 'clip'];
+export const ORDERS = ['start', 'end', 'center', 'edges', 'random'];
+const applies = (type, prop) => (type === 'sound' ? !!PROPS[prop]?.on?.includes('sound') : !PROPS[prop]?.on || PROPS[prop].on.includes(type));
+export const propsOf = (type) => Object.keys(PROPS).filter((p) => applies(type, p));
+
+// ---------- normalização e validação ----------
+export function normalize(input) {
+  const s = structuredClone(input);
+  s.name ??= 'Sem título'; s.width ??= 1920; s.height ??= 1080; s.fps ??= 30; s.duration ??= 6;
+  if (s.background === undefined) s.background = '#1d2024';
+  s.layers = (s.layers || []).map((l, i) => {
+    l.id ??= `${l.type}-${i + 1}`;
+    l.start ??= 0;
+    if (l.type === 'sound') { l.end ??= SFX[l.sfx] && !l.src ? +(l.start + SFX[l.sfx].dur).toFixed(4) : s.duration; return l; }
+    l.end ??= s.duration;
+    if (l.x === undefined) l.x = l.parent ? 0 : s.width / 2;
+    if (l.y === undefined) l.y = l.parent ? 0 : s.height / 2;
+    if (PAINT.includes(l.type) && l.fill === undefined && l.stroke === undefined) l.fill = '#f1f1ee';
+    if (l.stroke && l.strokeWidth === undefined && !l.keys?.strokeWidth) l.strokeWidth = 6;
+    for (const k of Object.values(l.keys || {})) if (Array.isArray(k)) k.sort((a, b) => a.t - b.t);
+    return l;
+  });
+  return s;
+}
+
+export function validate(s) {
+  const errors = [], warnings = [];
+  for (const k of ['width', 'height']) if (!Number.isInteger(s[k]) || s[k] < 16 || s[k] > 4096 || s[k] % 2) errors.push(`${k} deve ser inteiro par entre 16 e 4096`);
+  if (!(s.fps >= 1 && s.fps <= 120)) errors.push('fps deve estar entre 1 e 120');
+  if (!(s.duration > 0 && s.duration <= 600)) errors.push('duration deve estar entre 0 e 600 s');
+  const ids = new Map();
+  for (const l of s.layers) {
+    if (typeof l.id !== 'string' || ids.has(l.id)) errors.push(`id repetido ou inválido: ${l.id}`);
+    ids.set(l.id, l);
+  }
+  const okEase = (e) => e === undefined || e in EASES || (Array.isArray(e) && e.length === 4 && e.every(Number.isFinite));
+  for (const l of s.layers) {
+    const at = `camada "${l.id}"`;
+    if (!TYPES.includes(l.type)) { errors.push(`${at}: type "${l.type}" não existe (${TYPES.join(', ')})`); continue; }
+    if (!Number.isFinite(l.start) || !(l.end > l.start)) errors.push(`${at}: end precisa ser maior que start`);
+    for (const k of Object.keys(l)) if (!META.includes(k) && !(PROPS[k] && applies(l.type, k))) warnings.push(`${at}: propriedade "${k}" não se aplica e foi ignorada`);
+    for (const [k, p] of Object.entries(PROPS)) if (p.anim && typeof p.def === 'number' && l[k] !== undefined && !Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`);
+    if (l.type === 'sound') {
+      if (!l.src && !SFX[l.sfx]) errors.push(`${at}: sfx "${l.sfx}" não existe (${Object.keys(SFX).join(', ')}); ou informe src`);
+      for (const k of ['volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']) if (l[k] !== undefined && !Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`);
+      if (l.volume < 0 || l.volume > 4 || Math.abs(l.pitch) > 48) errors.push(`${at}: volume vai de 0 a 4 e pitch de -48 a 48`);
+    } else for (const k of ['x', 'y']) if (!Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`);
+    for (const [k, ks] of Object.entries(l.keys || {})) {
+      if (!PROPS[k]?.anim || !applies(l.type, k)) errors.push(`${at}: "${k}" não aceita keyframes`);
+      else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !Number.isFinite(q?.t) || q.v === undefined)) errors.push(`${at}: keys.${k} deve ser [{t, v, ease?}]`);
+      else {
+        if ((typeof PROPS[k].def === 'number' || k === 'x' || k === 'y') && ks.some((q) => !Number.isFinite(q.v))) errors.push(`${at}: keys.${k} precisa de valores numéricos`);
+        if (ks.some((q) => !okEase(q.ease))) errors.push(`${at}: ease desconhecido em keys.${k}`);
+        if (ks.at(-1).t > l.end - l.start + 1e-6) warnings.push(`${at}: keys.${k} passa do fim da camada (t é relativo ao start)`);
+      }
+    }
+    for (const side of ['in', 'out']) {
+      const a = l[side];
+      if (!a) continue;
+      if (a.preset && !PRESETS[a.preset]) errors.push(`${at}: preset "${a.preset}" não existe (${Object.keys(PRESETS).join(', ')})`);
+      if (!okEase(a.ease)) errors.push(`${at}: ease desconhecido em ${side}`);
+      if (a.order && !ORDERS.includes(a.order)) errors.push(`${at}: order "${a.order}" não existe (${ORDERS.join(', ')})`);
+      for (const k of Object.keys(a.from || {})) if (!FX.includes(k)) warnings.push(`${at}: ${side}.from.${k} ignorado (use ${FX.join(', ')})`);
+    }
+    if (l.loop && !Array.isArray(l.loop)) errors.push(`${at}: loop deve ser uma lista`);
+    else for (const q of l.loop || []) if (typeof PROPS[q?.prop]?.def !== 'number' && !['x', 'y'].includes(q?.prop)) errors.push(`${at}: loop.prop "${q?.prop}" não é numérico`);
+    if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(`${at}: repeat.count deve estar entre 1 e 2000`);
+    if (l.type === 'image' && !l.src) errors.push(`${at}: imagem sem src`);
+    for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(`${at}: ${k} "${l[k]}" não existe ou é som`);
+    for (let p = l, n = 0; p?.parent; p = ids.get(p.parent)) if (++n > 50) { errors.push(`${at}: ciclo de parent`); break; }
+  }
+  return { errors, warnings };
+}
+
+// ---------- valores no tempo ----------
+export function valueAt(l, prop, t) {
+  const ks = l.keys?.[prop];
+  if (!ks?.length) return l[prop] ?? PROPS[prop]?.def;
+  if (t <= ks[0].t) return ks[0].v;
+  for (let i = 1; i < ks.length; i++)
+    if (t < ks[i].t) return mix(ks[i - 1].v, ks[i].v, ease(ks[i].ease ?? 'inOut', (t - ks[i - 1].t) / (ks[i].t - ks[i - 1].t)));
+  return ks.at(-1).v;
+}
+const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const noise = (p) => { const i = Math.floor(p), f = p - i, u = f * f * (3 - 2 * f); return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1; };
+function loopAt(l, prop, t, i) {
+  let sum = 0;
+  (l.loop || []).forEach((q, k) => {
+    if (q.prop !== prop) return;
+    const ph = t / (q.period || 2) + (q.phase || 0) + i * (q.spread || 0);
+    sum += (q.amp ?? 10) * (q.wave === 'noise' ? noise(ph + k * 57.3 + i * 13.7) : q.wave === 'drift' ? ph : Math.sin(ph * 2 * Math.PI));
+  });
+  return sum;
+}
+const get = (l, prop, t, i = 0) => {
+  const v = valueAt(l, prop, t);
+  return typeof v === 'number' ? v + loopAt(l, prop, t, i) : v;
+};
+
+// Posição de cada unidade na fila do escalonamento. cells: [coluna, linha] de cada unidade.
+export function ranks(cells, order = 'start') {
+  const n = cells.length;
+  if (order === 'end') return cells.map((_, i) => n - 1 - i);
+  if (order === 'random') {
+    const idx = cells.map((_, i) => i).sort((a, b) => hash(a + 1) - hash(b + 1)), r = [];
+    idx.forEach((u, k) => (r[u] = k));
+    return r;
+  }
+  if (order === 'center' || order === 'edges') {
+    const mid = (k) => (Math.min(...cells.map((c) => c[k])) + Math.max(...cells.map((c) => c[k]))) / 2;
+    const mx = mid(0), my = mid(1), d = cells.map((c) => Math.hypot(c[0] - mx, c[1] - my));
+    const lo = Math.min(...d), hi = Math.max(...d);
+    return d.map((v) => (order === 'center' ? v - lo : hi - v));
+  }
+  return cells.map((_, i) => i);
+}
+
+function unitFx(l, t, h, rank) {
+  const fx = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, blur: 0, wipe: 1, trim: 1, clip: false };
+  for (const side of ['in', 'out']) {
+    const a = l[side];
+    if (!a) continue;
+    const { r, max } = rank(a), dur = Math.max(1e-6, a.duration ?? 0.6), st = a.stagger ?? 0;
+    const p = side === 'in'
+      ? ease(a.ease ?? 'out', (t - (a.delay || 0) - r * st) / dur)
+      : 1 - ease(a.ease ?? 'in', (t - (l.end - l.start - (a.delay || 0) - dur - (max - r) * st)) / dur);
+    if (p === 1) continue;
+    const f = { ...PRESETS[a.preset]?.(h), ...a.from };
+    for (const k of ['x', 'y', 'rotation', 'blur']) if (k in f) fx[k] += f[k] * (1 - p);
+    for (const k of ['scale', 'scaleX', 'scaleY', 'opacity', 'wipe', 'trim']) if (k in f) fx[k] *= f[k] + (1 - f[k]) * p;
+    if (f.fill) fx.fill = [f.fill, p];
+    if (f.clip) fx.clip = true;
+  }
+  return fx;
+}
+
+// ---------- texto ----------
+let measure;
+const mctx = () => (measure ??= new OffscreenCanvas(8, 8).getContext('2d'));
+const cache = new Map();
+export const clearCaches = () => cache.clear();
+const memo = (key, make) => {
+  if (!cache.has(key)) { if (cache.size > 3000) cache.clear(); cache.set(key, make()); }
+  return cache.get(key);
+};
+const fontOf = (l, size) => `${l.italic ? 'italic ' : ''}${l.weight ?? 700} ${size}px "${l.font ?? PROPS.font.def}", sans-serif`;
+const seg = new Intl.Segmenter('pt', { granularity: 'grapheme' });
+export const textOf = (l, t) =>
+  String(l.text ?? '').replace('{value}', () => {
+    const d = l.decimals ?? 0;
+    return get(l, 'value', t).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  });
+
+function layout(l, t) {
+  const text = textOf(l, t), size = get(l, 'size', t), track = get(l, 'tracking', t);
+  const font = fontOf(l, size), lh = (l.lineHeight ?? 1.1) * size, align = l.align ?? 'center', max = l.maxWidth || 0;
+  const split = ['char', 'word'].find((b) => l.in?.by === b || l.out?.by === b) || 'line';
+  return memo(JSON.stringify([text, font, track, lh, align, max, split]), () => {
+    const c = mctx();
+    c.font = font; c.letterSpacing = track + 'px';
+    const w = (s) => (s ? c.measureText(s).width - track : 0);
+    const lines = [];
+    for (const raw of text.split('\n')) {
+      let cur = '';
+      for (const word of max ? raw.split(' ') : [raw]) {
+        const next = cur ? cur + ' ' + word : word;
+        if (max && cur && w(next) > max) { lines.push(cur); cur = word; } else cur = next;
+      }
+      lines.push(cur);
+    }
+    const m = c.measureText('H'), cap = m.actualBoundingBoxAscent, asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+    const widths = lines.map(w), W = Math.max(0, ...widths), H = (lines.length - 1) * lh + cap;
+    const left = (lw) => (align === 'left' ? 0 : align === 'right' ? -lw : -lw / 2);
+    const units = [];
+    let word = -1;
+    lines.forEach((line, li) => {
+      const base = -H / 2 + cap + li * lh, x0 = left(widths[li]);
+      const push = (s, at) => {
+        const before = c.measureText(line.slice(0, at)).width, uw = w(s);
+        units.push({ s, x: x0 + before, w: uw, base, top: base - asc, h: asc + desc, cy: base - cap / 2, char: units.length, word, line: li });
+      };
+      if (split === 'line') return push(line, 0);
+      for (const q of line.matchAll(/\S+/g)) {
+        word++;
+        if (split === 'word') push(q[0], q.index);
+        else for (const g of seg.segment(q[0])) push(g.segment, q.index + g.index);
+      }
+    });
+    return { units, font, track, size, box: { x: left(W), y: -H / 2, w: W, h: H } };
+  });
+}
+
+// ---------- formas ----------
+let svgPath;
+const geo = (d) => memo('geo' + d, () => {
+  svgPath ??= document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')).appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+  svgPath.parentNode.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
+  svgPath.setAttribute('d', d);
+  const b = svgPath.getBBox();
+  // shortcut: o comprimento soma todos os subpaths; com "draw" em path de vários subpaths eles se desenham juntos. Separe em camadas se precisar de sequência.
+  return { len: svgPath.getTotalLength(), box: { x: b.x, y: b.y, w: b.width, h: b.height }, path: new Path2D(d) };
+});
+function shapeD(l, t, i) {
+  if (l.type === 'path') return get(l, 'd', t, i);
+  const w = Math.abs(get(l, 'width', t, i)), h = Math.abs(get(l, 'height', t, i)), x = w / 2, y = h / 2, n = (v) => +v.toFixed(2);
+  if (l.type === 'ellipse') return `M0 ${n(-y)}A${n(x)} ${n(y)} 0 0 1 0 ${n(y)}A${n(x)} ${n(y)} 0 0 1 0 ${n(-y)}Z`;
+  if (l.type === 'polygon') {
+    const inner = get(l, 'inner', t, i), k = Math.max(3, Math.round(l.sides ?? 6)), star = inner !== 1, m = star ? k * 2 : k;
+    return 'M' + Array.from({ length: m }, (_, j) => {
+      const a = (j / m) * 2 * Math.PI - Math.PI / 2, r = star && j % 2 ? inner : 1;
+      return `${n(Math.cos(a) * x * r)} ${n(Math.sin(a) * y * r)}`;
+    }).join('L') + 'Z';
+  }
+  const r = Math.min(Math.max(0, get(l, 'radius', t, i)), x, y);
+  if (!r) return `M${n(-x)} ${n(-y)}H${n(x)}V${n(y)}H${n(-x)}Z`;
+  const a = (ex, ey) => `A${n(r)} ${n(r)} 0 0 1 ${n(ex)} ${n(ey)}`;
+  return `M${n(r - x)} ${n(-y)}H${n(x - r)}${a(x, r - y)}V${n(y - r)}${a(x - r, y)}H${n(r - x)}${a(-x, y - r)}V${n(r - y)}${a(r - x, -y)}Z`;
+}
+function paint(ctx, v, b, dx = 0, dy = 0) {
+  if (!v || typeof v === 'string') return v;
+  const cx = b.x + b.w / 2 - dx, cy = b.y + b.h / 2 - dy;
+  let g;
+  if (v.type === 'radial') g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(b.w, b.h) / 2 || 1);
+  else {
+    const a = ((v.angle ?? 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), r = (Math.abs(b.w * c) + Math.abs(b.h * s)) / 2;
+    g = ctx.createLinearGradient(cx - c * r, cy - s * r, cx + c * r, cy + s * r);
+  }
+  for (const [o, c] of v.stops || []) g.addColorStop(clamp01(o), c);
+  return g;
+}
+
+// ---------- imagens e fontes ----------
+const images = new Map(), fonts = new Map();
+let resolve = (src) => src;
+export const setResolver = (fn) => { resolve = fn; };
+const loadImage = (src) => {
+  if (!images.has(src)) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    images.set(src, { img, ready: new Promise((ok) => { img.onload = () => ok(null); img.onerror = () => { images.delete(src); ok(`imagem não carregou: ${src}`); }; }) });
+    Promise.resolve(resolve(src)).then((url) => { img.src = url; });
+  }
+  return images.get(src);
+};
+const linkFont = (q) => new Promise((ok) => {
+  const el = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${q}&display=swap` });
+  el.onload = () => ok(true); el.onerror = () => { el.remove(); ok(false); };
+  document.head.append(el);
+});
+function loadFont(l) {
+  const fam = l.font ?? PROPS.font.def, w = l.weight ?? 700, q = encodeURIComponent(fam);
+  const key = `${fam}|${w}|${!!l.italic}`;
+  if (!fonts.has(key)) fonts.set(key, (async () => {
+    const ok = (await linkFont(l.italic ? `${q}:ital,wght@1,${w}` : `${q}:wght@${w}`)) || (await linkFont(q));
+    if (!ok) fonts.delete(key);
+    return ok;
+  })());
+  return fonts.get(key);
+}
+// Espera fontes e imagens da cena; devolve avisos.
+export async function preload(scene) {
+  const out = await Promise.all(scene.layers.map(async (l) => {
+    if (l.type === 'image') return loadImage(l.src).ready;
+    if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : `som não carregou: ${l.src}`;
+    if (l.type !== 'text') return null;
+    const ok = await loadFont(l);
+    await document.fonts.load(fontOf(l, 40), `${l.text}0123456789.,-H`).catch(() => {});
+    return ok ? null : `fonte "${l.font}" não veio do Google Fonts; usando a instalada ou a padrão`;
+  }));
+  clearCaches();
+  return [...new Set(out.filter(Boolean))];
+}
+
+// ---------- geometria ----------
+export function boxOf(l, t, i = 0) {
+  if (l.type === 'null') return { x: 0, y: 0, w: 0, h: 0 };
+  if (l.type === 'text') return layout(l, t).box;
+  if (l.type === 'image') { const w = Math.abs(get(l, 'width', t, i)), h = Math.abs(get(l, 'height', t, i)); return { x: -w / 2, y: -h / 2, w, h }; }
+  return geo(shapeD(l, t, i)).box;
+}
+function copies(l) {
+  const r = l.repeat;
+  if (!r) return [{ i: 0, x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, cell: [0, 0] }];
+  const n = Math.round(r.count), cols = r.cols || n, rows = Math.ceil(n / cols);
+  return Array.from({ length: n }, (_, i) => {
+    const col = i % cols, row = Math.floor(i / cols), base = { i, scale: (r.scale ?? 1) ** i, opacity: (r.opacity ?? 1) ** i, rotation: (r.rotation || 0) * i, cell: [col, row] };
+    if (r.radius) {
+      const a = (i / n) * (r.arc ?? 360) + (r.angle || 0), rad = (a * Math.PI) / 180;
+      return { ...base, x: Math.sin(rad) * r.radius, y: -Math.cos(rad) * r.radius, rotation: base.rotation + (r.orient === false ? 0 : a), cell: [i, 0] };
+    }
+    const cx = r.centered === false ? 0 : (cols - 1) / 2, cy = r.centered === false ? 0 : (rows - 1) / 2;
+    return r.cols
+      ? { ...base, x: (col - cx) * (r.x || 0), y: (row - cy) * (r.y || 0) }
+      : { ...base, x: (i - cx) * (r.x || 0), y: (i - cx) * (r.y || 0) };
+  });
+}
+const byId = (scene, id) => scene.layers.find((l) => l.id === id);
+function matrixOf(l, t, c, box) {
+  const g = (p) => get(l, p, t, c.i), s = g('scale') * c.scale;
+  const ox = box.x + box.w * g('originX'), oy = box.y + box.h * g('originY');
+  return new DOMMatrix()
+    .translateSelf(g('x') + c.x + ox, g('y') + c.y + oy)
+    .rotateSelf(g('rotation') + c.rotation).skewXSelf(g('skewX'))
+    .scaleSelf(s * g('scaleX'), s * g('scaleY')).translateSelf(-ox, -oy);
+}
+const ONE = { i: 0, x: 0, y: 0, rotation: 0, scale: 1, opacity: 1 };
+export function parentMatrix(scene, l, T) {
+  const p = l.parent && byId(scene, l.parent);
+  if (!p) return new DOMMatrix();
+  const t = T - p.start;
+  return parentMatrix(scene, p, T).multiplySelf(matrixOf(p, t, ONE, boxOf(p, t)));
+}
+const parentOpacity = (scene, l, T) => {
+  const p = l.parent && byId(scene, l.parent);
+  return p ? clamp01(get(p, 'opacity', T - p.start)) * parentOpacity(scene, p, T) : 1;
+};
+// Quatro cantos da camada (com todas as cópias) em pixels da cena.
+export function quadOf(scene, l, T) {
+  const t = T - l.start, pm = parentMatrix(scene, l, T), box = boxOf(l, t), cs = copies(l);
+  const corners = (m, b) => [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([x, y]) => m.transformPoint({ x, y }));
+  if (cs.length === 1) return corners(pm.multiply(matrixOf(l, t, cs[0], box)), box);
+  const all = cs.flatMap((c) => corners(pm.multiply(matrixOf(l, t, c, box)), box)), X = all.map((p) => p.x), Y = all.map((p) => p.y);
+  const x = Math.min(...X), y = Math.min(...Y);
+  return corners(new DOMMatrix(), { x, y, w: Math.max(...X) - x, h: Math.max(...Y) - y });
+}
+
+// ---------- desenho ----------
+const rad = (d) => (d * Math.PI) / 180;
+function drawLayer(ctx, scene, l, T, S) {
+  const t = T - l.start, cs = copies(l), pm = parentMatrix(scene, l, T), po = parentOpacity(scene, l, T);
+  const rankCache = new Map();
+  const rankIn = (key, cells, order) => {
+    const k = key + (order || 'start');
+    if (!rankCache.has(k)) { const r = ranks(cells, order); rankCache.set(k, { r, max: Math.max(...r) }); }
+    return rankCache.get(k);
+  };
+  for (const c of cs) {
+    const tc = t - c.i * (l.repeat?.delay || 0), g = (p) => get(l, p, tc, c.i);
+    const alpha = clamp01(g('opacity')) * c.opacity * po;
+    if (alpha <= 0) continue;
+    const text = l.type === 'text' ? layout(l, tc) : null, box = text ? text.box : boxOf(l, tc, c.i);
+    const m = pm.multiply(matrixOf(l, tc, c, box));
+    const shape = !text && l.type !== 'image' ? geo(shapeD(l, tc, c.i)) : null;
+    const units = text ? text.units : [{ x: box.x, w: box.w, top: box.y, h: box.h, cy: box.y + box.h / 2 }];
+    for (const u of units) {
+      const fx = unitFx(l, t, text ? u.h : Math.min(u.h, scene.height / 3), (a) => {
+        const by = text && ['char', 'word', 'line'].includes(a.by) ? a.by : null;
+        if (!by) { const q = rankIn('copy', cs.map((k) => k.cell), a.order); return { r: q.r[c.i], max: q.max }; }
+        const n = Math.max(...text.units.map((k) => k[by])) + 1;
+        const q = rankIn(by, Array.from({ length: n }, (_, k) => [k, 0]), a.order);
+        return { r: q.r[u[by]], max: q.max };
+      });
+      const op = alpha * clamp01(fx.opacity), blur = Math.max(0, g('blur') + fx.blur);
+      if (op <= 0 || !fx.scale || !fx.scaleX || !fx.scaleY) continue;
+      const cx = u.x + u.w / 2, cy = u.cy;
+      ctx.save();
+      ctx.setTransform(S, 0, 0, S, 0, 0);
+      ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+      ctx.globalAlpha = op;
+      ctx.globalCompositeOperation = l.blend || 'source-over';
+      if (blur > 0.05) ctx.filter = `blur(${blur * S}px)`;
+      if (l.shadow) { ctx.shadowColor = l.shadow.color || '#00000080'; ctx.shadowBlur = (l.shadow.blur || 0) * S; ctx.shadowOffsetX = (l.shadow.x || 0) * S; ctx.shadowOffsetY = (l.shadow.y || 0) * S; }
+      const pad = text ? text.size : g('strokeWidth') / 2 || 0;
+      if (fx.clip) { ctx.beginPath(); ctx.rect(u.x - pad, u.top, u.w + pad * 2, u.h); ctx.clip(); }
+      ctx.translate(cx + fx.x, cy + fx.y);
+      ctx.rotate(rad(fx.rotation));
+      ctx.scale(fx.scale * fx.scaleX, fx.scale * fx.scaleY);
+      const wipe = clamp01(g('wipe') * fx.wipe);
+      if (wipe < 1) {
+        const py = text ? 0 : pad, px = text ? 0 : pad, w = u.w + px * 2, h = u.h + py * 2, x = -u.w / 2 - px, y = u.top - cy - py, dir = l.wipeDir || 'right';
+        ctx.beginPath();
+        if (dir === 'left') ctx.rect(x + w * (1 - wipe), y, w * wipe, h);
+        else if (dir === 'down') ctx.rect(x, y, w, h * wipe);
+        else if (dir === 'up') ctx.rect(x, y + h * (1 - wipe), w, h * wipe);
+        else ctx.rect(x, y, w * wipe, h);
+        ctx.clip();
+      }
+      let fill = g('fill');
+      if (fx.fill) fill = mix(fx.fill[0], fill, clamp01(fx.fill[1]));
+      const stroke = g('stroke'), sw = Math.max(0, g('strokeWidth'));
+      ctx.lineJoin = 'round';
+      if (text) {
+        ctx.font = text.font; ctx.letterSpacing = text.track + 'px';
+        if (fill) { ctx.fillStyle = paint(ctx, fill, box, cx, cy); ctx.fillText(u.s, -u.w / 2, u.base - cy); }
+        if (stroke && sw) { ctx.strokeStyle = paint(ctx, stroke, box, cx, cy); ctx.lineWidth = sw; ctx.strokeText(u.s, -u.w / 2, u.base - cy); }
+      } else {
+        ctx.translate(-cx, -cy);
+        if (shape) {
+          if (fill) { ctx.fillStyle = paint(ctx, fill, box); ctx.fill(shape.path); }
+          const a = clamp01(g('trimStart')), b = clamp01(g('trimEnd') * fx.trim);
+          if (stroke && sw && b > a) {
+            ctx.strokeStyle = paint(ctx, stroke, box); ctx.lineWidth = sw; ctx.lineCap = l.cap || 'round';
+            if (b - a < 1) { ctx.setLineDash([(b - a) * shape.len, (1 - b + a) * shape.len]); ctx.lineDashOffset = -(a + g('trimOffset')) * shape.len; }
+            else if (l.dash) ctx.setLineDash(l.dash);
+            ctx.stroke(shape.path);
+          }
+        } else {
+          const { img } = loadImage(l.src);
+          if (img.complete && img.naturalWidth && box.w && box.h) {
+            const r = g('radius');
+            if (r) { ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, r); ctx.clip(); }
+            const k = Math[l.fit === 'contain' ? 'min' : 'max'](box.w / img.naturalWidth, box.h / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+            if (l.fit !== 'contain') { ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip(); }
+            ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
+}
+
+const bufs = [];
+const buf = (i, w, h) => {
+  const c = (bufs[i] ??= new OffscreenCanvas(w, h).getContext('2d'));
+  if (c.canvas.width !== w || c.canvas.height !== h) { c.canvas.width = w; c.canvas.height = h; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+  return c;
+};
+export const visibleAt = (l, T) => T >= l.start && T < l.end;
+export function render(ctx, scene, T, S = 1) {
+  const { width: w, height: h } = ctx.canvas;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (scene.background) { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.fillStyle = paint(ctx, scene.background, { x: 0, y: 0, w: scene.width, h: scene.height }); ctx.fillRect(0, 0, scene.width, scene.height); }
+  for (const l of scene.layers) {
+    if (l.hidden || !isVisual(l) || !visibleAt(l, T)) continue;
+    const matte = l.matte && byId(scene, l.matte);
+    if (!matte) { drawLayer(ctx, scene, l, T, S); continue; }
+    const a = buf(0, w, h), b = buf(1, w, h);
+    drawLayer(a, scene, { ...l, blend: undefined }, T, S);
+    if (visibleAt(matte, T)) drawLayer(b, scene, { ...matte, blend: undefined }, T, S);
+    a.setTransform(1, 0, 0, 1, 0, 0);
+    a.globalCompositeOperation = l.matteInvert ? 'destination-out' : 'destination-in';
+    a.drawImage(b.canvas, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = l.blend || 'source-over';
+    ctx.drawImage(a.canvas, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}

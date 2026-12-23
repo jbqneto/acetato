@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acetato</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23a9dcec'/><path d='M7 24 16 7l9 17' fill='none' stroke='%23d8402c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong class="brand">Acetato</strong>
+  <select id="project" aria-label="Projeto"></select>
+  <select id="format" aria-label="Formato do quadro">
+    <option value="1920x1080">16:9 · 1920×1080</option>
+    <option value="1080x1920">9:16 · 1080×1920</option>
+    <option value="1080x1080">1:1 · 1080×1080</option>
+    <option value="1080x1350">4:5 · 1080×1350</option>
+  </select>
+  <button id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+  <button id="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+  <p id="activity" role="status"></p>
+  <button id="link" data-on="0">Conectar agente</button>
+  <select id="kind" aria-label="Formato do arquivo"><option value="mp4">MP4</option><option value="webm">WebM sem fundo</option></select>
+  <button id="export" class="primary">Exportar</button>
+</header>
+<main>
+  <section id="stage" aria-label="Quadro">
+    <div id="frame"><canvas id="view"></canvas><canvas id="over" tabindex="0" aria-label="Quadro da animação. Setas movem a camada selecionada."></canvas></div>
+  </section>
+  <aside id="inspector" aria-label="Propriedades"></aside>
+</main>
+<footer>
+  <div id="transport">
+    <button id="play" title="Tocar (Espaço)" aria-label="Tocar">▶</button>
+    <button id="mute">♪ Som ligado</button>
+    <output id="clock">0,00 s</output>
+    <span class="add">Adicionar
+      <button data-add="text">Texto</button><button data-add="rect">Retângulo</button><button data-add="ellipse">Elipse</button><button data-add="polygon">Polígono</button><button data-add="sound">Som</button><button id="add-image" title="Imagem ou áudio do computador">Arquivo</button>
+      <input type="file" id="file" accept="image/*,audio/*" multiple hidden>
+    </span>
+  </div>
+  <div id="timeline"><div id="ruler"><span></span><div class="track"></div></div><div id="rows"></div><div id="head" aria-hidden="true"></div></div>
+</footer>
+<div id="toast" role="alert" hidden></div>
+<dialog id="lost"><h2>O estúdio abriu em outra janela</h2><p>Só uma janela por vez recebe os comandos do agente e salva o projeto.</p><button class="primary" onclick="location.reload()">Usar esta janela</button></dialog>
+<dialog id="connect" aria-labelledby="connect-title">
+  <form method="dialog"><h2 id="connect-title">Conectar um agente</h2><button aria-label="Fechar">✕</button></form>
+  <p id="link-state" role="status"></p>
+  <ol>
+    <li><h3>Adicione ao seu agente</h3>
+      <p>No Claude Code, rode no terminal:</p>
+      <div class="copy"><code id="cmd"></code><button data-copy="#cmd">Copiar</button></div>
+      <details><summary>Claude Desktop, Cursor e outros</summary><p>Junte isto ao arquivo de configuração MCP do aplicativo:</p><div class="copy"><code id="cfg"></code><button data-copy="#cfg">Copiar</button></div></details>
+      <p>Depois abra uma conversa nova no agente. <span id="where">Ele precisa estar neste computador, com o Node instalado.</span></p></li>
+    <li><h3>Ligue esta página</h3>
+      <p id="auto">Já está feito: esta página se liga sozinha enquanto estiver aberta.</p>
+      <form id="pair"><p>Peça ao agente:</p><div class="copy"><code id="ask-token"></code><button type="button" data-copy="#ask-token">Copiar</button></div>
+        <label for="token">Cole aqui o código que ele responder</label><div class="copy"><input id="token" autocomplete="off" spellcheck="false" required><button class="primary">Conectar</button></div><p id="pair-msg" role="status"></p></form></li>
+    <li><h3>Peça uma animação</h3>
+      <div class="copy"><code id="ask"></code><button data-copy="#ask">Copiar</button></div></li>
+  </ol>
+</dialog>
+<dialog id="new"><form method="dialog"><h2>Novo projeto</h2><label>Nome <input name="name" required maxlength="80"></label><menu><button value="" formnovalidate>Cancelar</button><button class="primary" value="ok">Criar projeto</button></menu></form></dialog>
+<script src="webmcp.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
