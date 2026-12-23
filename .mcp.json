@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "acetato": { "command": "node", "args": ["mcp.mjs"] }
+  }
+}

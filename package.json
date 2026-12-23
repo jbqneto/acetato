@@ -1,0 +1,8 @@
+{
+  "name": "acetato",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Estúdio local de motion graphics operado por conversa, via WebMCP",
+  "scripts": { "start": "node server.mjs", "test": "node --test" }
+}
