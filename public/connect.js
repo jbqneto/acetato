@@ -1,4 +1,4 @@
-// Link to the agent: "Connect" panel, WebMCP bridge and the one-window-at-a-time rule.
+// Link to the agent: "Connect" panel, WebMCP bridge, the browser's own agent and the one-window-at-a-time rule.
 import { say, translate } from './i18n.js';
 import { LOCAL, ROOT, TAB, api } from './store.js';
 import * as animation from './tools.js';
@@ -6,7 +6,9 @@ import * as drawing from './paint-tools.js';
 
 const $ = (q) => document.querySelector(q);
 const KEY = 'webmcp_token', SAVED = 'acetato_bridge';
-let mcp, seen = false, busy = false;
+const native = document.modelContext ?? navigator.modelContext; // W3C draft: tools for the agent built into the browser
+const READS = /^(paint_)?(guide|get|get_scene|look|read)$/;
+let mcp, seen = false, direct = false, busy = false;
 const PAGES = {
   animation: { url: './', label: say('Animation'), kit: animation, title: say('Ask for an animation'), ask: say('Use the Acetato tools: read the guide and create a 6-second intro for my channel, with sound effects. Check the result with look before you answer.') },
   drawing: { url: 'drawing.html', label: say('Drawing'), kit: drawing, title: say('Ask for a drawing'), ask: say('Use the Acetato drawing tools: read the paint_guide and recreate the Mona Lisa as pixel art, in a gothic style. Check the result with paint_look before you answer.') },
@@ -15,18 +17,33 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>The studio 
 <dialog id="connect" aria-labelledby="connect-title">
   <form method="dialog"><h2 id="connect-title">Connect an agent</h2><button aria-label="Close">✕</button></form>
   <p id="link-state" role="status"></p>
-  <ol>
+  <fieldset class="tabs" aria-label="Where is your agent?">
+    <label><input type="radio" name="way" id="way-browser">Browser agent <small>Opera AI, ChatGPT</small></label>
+    <label><input type="radio" name="way" id="way-mcp">MCP agent <small>Claude Code, Cursor</small></label></fieldset>
+  <ol id="browser-steps">
+    <li><h3>Open this page in a browser with an agent</h3>
+      <p id="native"></p>
+      <ul><li><b>Opera</b> (One, GX, Air or Neon): use the chat built into the browser.</li><li><b>ChatGPT</b>: in the desktop app, open this page in its built-in browser. It depends on your account and model.</li></ul>
+      <div class="copy"><code id="page-url"></code><button data-copy>Copy</button></div>
+      <p id="apart">Each browser keeps its own projects: the ones you made here do not appear there.</p>
+      <details><summary>Chrome, Edge, Brave and others</summary><p>Brave's assistant, Leo, uses page tools from version 1.102.2. The assistants in Chrome and Edge do not use them yet. In any other browser, choose MCP agent.</p></details></li>
+    <li><h3>Check that the agent sees the tools</h3>
+      <p>There is nothing to install and no code to paste. In Opera, the chat shows "Page tools"; in ChatGPT, "Site tools" appears in the address bar. The browser may ask for your permission before an action.</p></li>
+    <li><h3 class="ask-title"></h3>
+      <div class="copy"><code class="ask"></code><button data-copy>Copy</button></div></li>
+  </ol>
+  <ol id="mcp-steps">
     <li><h3>Add it to your agent</h3>
       <p>In Claude Code, run in the terminal:</p>
-      <div class="copy"><code id="cmd"></code><button data-copy="#cmd">Copy</button></div>
-      <details><summary>Claude Desktop, Cursor and others</summary><p>Add this to the app's MCP configuration file:</p><div class="copy"><code id="cfg"></code><button data-copy="#cfg">Copy</button></div></details>
+      <div class="copy"><code id="cmd"></code><button data-copy>Copy</button></div>
+      <details><summary>Claude Desktop, Cursor and others</summary><p>Add this to the app's MCP configuration file:</p><div class="copy"><code id="cfg"></code><button data-copy>Copy</button></div></details>
       <p>Then open a new conversation in the agent. <span id="where">It has to be on this computer, with Node installed.</span></p></li>
     <li><h3>Connect this page</h3>
       <p id="auto">Already done: this page connects by itself while it is open.</p>
-      <form id="pair"><p>Ask the agent:</p><div class="copy"><code id="ask-token"></code><button type="button" data-copy="#ask-token">Copy</button></div>
+      <form id="pair"><p>Ask the agent:</p><div class="copy"><code id="ask-token"></code><button type="button" data-copy>Copy</button></div>
         <label for="token">Paste here the code it answers with</label><div class="copy"><input id="token" autocomplete="off" spellcheck="false" required><button class="primary">Connect</button></div><p id="pair-msg" role="status"></p></form></li>
-    <li><h3 id="ask-title"></h3>
-      <div class="copy"><code id="ask"></code><button data-copy="#ask">Copy</button></div></li>
+    <li><h3 class="ask-title"></h3>
+      <div class="copy"><code class="ask"></code><button data-copy>Copy</button></div></li>
   </ol>
 </dialog>`);
 translate(document.querySelector('#lost')); translate(document.querySelector('#connect'));
@@ -37,15 +54,19 @@ function fill({ title, ask }) {
   $('#cmd').textContent = `claude mcp add --scope user ${name} -- ${[command, ...args].map(q).join(' ')}`;
   $('#cfg').textContent = JSON.stringify({ mcpServers: { [name]: { command, args } } }, null, 2);
   $('#ask-token').textContent = say('Generate a webmcp token');
-  $('#ask').textContent = ask; $('#ask-title').textContent = title;
-  $('#pair').hidden = LOCAL; $('#auto').hidden = !LOCAL; $('#where').hidden = LOCAL;
+  for (const n of document.querySelectorAll('#connect .ask')) n.textContent = ask;
+  for (const n of document.querySelectorAll('#connect .ask-title')) n.textContent = title;
+  $('#page-url').textContent = location.origin + location.pathname;
+  $('#native').textContent = native ? say('This browser recognizes the page tools. If its agent uses them, go to step 2.') : say('This browser does not offer the page tools to an agent. Open the page in one of these:');
+  $(native ? '#way-browser' : '#way-mcp').checked = true;
+  $('#pair').hidden = LOCAL; $('#auto').hidden = !LOCAL; $('#where').hidden = $('#apart').hidden = LOCAL;
   for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
-    await navigator.clipboard.writeText($(b.dataset.copy).textContent);
+    await navigator.clipboard.writeText(b.previousElementSibling.textContent);
     b.textContent = say('Copied'); setTimeout(() => (b.textContent = say('Copy')), 1500);
   };
 }
 function show(state, label) { $('#link').dataset.on = state; $('#link').textContent = label; $('#link-state').textContent = { 2: say('Agent connected. You can ask in its chat.'), 1: say('The page is ready. The agent still has to call its first tool.') }[state] ?? say('No agent connected yet.'); }
-const status = () => (mcp.isConnected ? (seen ? show(2, say('Agent connected')) : show(1, say('Ready for the agent'))) : show(0, LOCAL ? say('Connecting') : say('Connect agent')));
+const status = () => (direct || (seen && mcp.isConnected) ? show(2, say('Agent connected')) : mcp.isConnected ? show(1, say('Ready for the agent')) : show(0, LOCAL ? say('Connecting') : say('Connect agent')));
 function agentSeen() { seen = true; status(); }
 
 const lost = () => { mcp.disconnect(); show(0, say('In another window')); if (!$('#lost').open) $('#lost').showModal(); };
@@ -90,6 +111,7 @@ async function pair(e) {
   watch();
 }
 
+async function offer(tool) { try { await native?.registerTool(tool); } catch (e) { console.warn('modelContext', tool.name, e); } }
 // Both tabs offer the same list, so the agent does not lose tools when switching; the other tab's tools open its page.
 function register(app, page) {
   for (const [id, { url, label, kit }] of Object.entries(PAGES)) {
@@ -104,8 +126,7 @@ function register(app, page) {
         return { content: [{ type: 'text', text: say`Nothing was done yet: "${name}" belongs to the ${label} tab, which I am opening now. Wait 3 seconds and repeat the call.` }] };
       };
       mcp.registerTool(name, description, inputSchema, execute);
-      // W3C draft under trial in Chrome: agents built into the browser see the same tools.
-      try { (document.modelContext ?? navigator.modelContext)?.registerTool?.({ name, description, inputSchema, execute }); } catch (e) { console.warn('modelContext', e); }
+      offer({ name, description, inputSchema, annotations: { readOnlyHint: here && READS.test(name) }, execute: async (args) => { direct = true; return animation.plain(() => execute(args), kit.SEE); } });
     }
   }
 }

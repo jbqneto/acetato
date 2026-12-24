@@ -8,6 +8,11 @@ let app, state;
 export const use = (a) => { app = a; state = a.state; };
 
 const text = (t) => ({ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t) });
+// Browser agents take text only: an image would arrive as a huge string, and a thrown error loses its message.
+export const SEE = say('Images do not reach agents inside the browser. To check a moment, pause there with playback and look at the page.');
+export async function plain(run, see) {
+  try { return (await run()).content.map((c) => (c.type === 'image' ? see : c.text)).join('\n'); } catch (e) { return say`Error: ${e.message}`; }
+}
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export const GUIDE = `# Acetato: scene format

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SEE, plain } from './public/tools.js';
 import { toWav } from './public/sounds.js';
 import { VOICES, sentences, wordTimes } from './public/voice.js';
 import { EFFECTS } from './public/effects.js';
@@ -121,4 +122,8 @@ test('narration: remote code only runs through the list of hashes', () => {
   const listed = new Set([...src.matchAll(/^  '([^']+)': '[A-Za-z0-9+/]{43}=',$/gm)].map((m) => m[1]));
   const used = [...src.matchAll(/(lib|blobUrl|wasmPaths)\('([^']+)'\)/g)].flatMap(([, f, path]) => (f === 'wasmPaths' ? [`${path}.mjs`, `${path}.wasm`] : [path]));
   assert.deepEqual([...listed].sort(), used.sort());
+});
+test('browser agents: images become a hint and errors keep their message', async () => {
+  assert.equal(await plain(async () => ({ content: [{ type: 'text', text: 'Done' }, { type: 'image', data: 'AAAA' }] }), SEE), `Done\n${SEE}`);
+  assert.equal(await plain(async () => { throw new Error('layers not found: x'); }, SEE), 'Error: layers not found: x');
 });

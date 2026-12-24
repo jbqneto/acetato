@@ -56,6 +56,7 @@ async function look({ region, width, layer, source } = {}) {
   return [text(say`${source === 'reference' ? say('Reference') : layer ? say`Layer ${layer}` : say('Drawing')}, region ${x},${y} ${w}×${h} px, at ${+k.toFixed(2)}× scale.`), { type: 'image', data: await pack64(blob), mimeType: blob.type }];
 }
 const REGION = { type: 'array', items: { type: 'number' }, description: '[x, y, width, height] in px' };
+export const SEE = say('Images do not reach agents inside the browser. The drawing is open on the page: look at it there, or use paint_read to get it as text.');
 export const TOOLS = {
   paint_guide: ['Drawing: manual of the painting operations, brushes, pixel art and how to recreate an image in another style. Read it before the first drawing.', {}, async () => [text(guideFor(GUIDE))]],
   paint_get: ['Drawing: current state (size, layers from bottom to top, active layer, the person\'s selection, reference and colors).', {}, async () => {

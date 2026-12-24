@@ -7,11 +7,20 @@ A motion graphics and drawing studio you operate by chatting. Your AI agent crea
 ## Run it locally
 
 1. Run `node server.mjs` and open http://localhost:4123. The page connects by itself, with no token to paste.
-2. Connect your agent: the **Connect agent** button at the top shows the command, ready to copy. If you open Claude Code in this folder, `.mcp.json` already does it.
+2. Connect your agent: the **Connect agent** button at the top shows the steps for each kind (see below). If you open Claude Code in this folder, `.mcp.json` already does it.
 
 You need Node 22+ and, for exporting, ffmpeg. There is no `npm install`. Fonts come from Google Fonts (internet connection required).
 
 Shortcuts: Space plays, `,` and `.` step one frame, Ctrl+Z undoes, Ctrl+D duplicates, Delete deletes, arrow keys move (Shift = 10 px). The diamond next to a field adds a keyframe at the playhead.
+
+## Connecting an agent
+
+**Connect agent** opens a panel with two ways. The page offers the same tools in both, and both can be used at the same time.
+
+- **Browser agent**: the assistant built into the browser, through the [W3C WebMCP draft](https://github.com/webmachinelearning/webmcp). Nothing to install: open the page there and ask. As of December 2026 it works in Opera (One, GX, Air and Neon) and in the built-in browser of the ChatGPT desktop app; the assistants in Chrome and Edge do not use page tools yet ([current list](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)). These agents receive text only, so they check the result by looking at the page.
+- **MCP agent**: Claude Code, Claude Desktop, Cursor and other MCP clients on your computer, through the [WebMCP bridge](https://github.com/jasonjmcghee/WebMCP). It needs Node, and the agent also receives images of the result.
+
+To try the first one in Chrome without an assistant, start it with `--enable-features=WebMCP` and call `document.modelContext.getTools()` in the console.
 
 ## Effects
 
@@ -54,7 +63,7 @@ The page, its messages, the agent's tools and the intro are available in English
 Every push to `main` runs the tests and publishes the `public/` folder to GitHub Pages (`.github/workflows/pages.yml`). The folder works on any static host with HTTPS, including under a subpath. Without `server.mjs`, the page switches to hosted mode by itself:
 
 - projects and files stay in each visitor's browser; nothing is sent to a server of yours;
-- visitors connect their own agent with the **Connect agent** button: they run `npx @jason.today/webmcp` on their computer and paste a token;
+- visitors connect their own agent with the **Connect agent** button: a browser agent needs no setup; for an MCP agent they run `npx @jason.today/webmcp` on their computer and paste a token;
 - export records in real time in the browser, with the tab visible. The audio codec in the MP4 depends on the browser (AAC or Opus).
 
 The npm package listens on port 4797 on every network interface (protected by a token); the copy in `vendor/`, used in local mode, only on 127.0.0.1.
