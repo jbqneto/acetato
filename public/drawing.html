@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acetato · Drawing</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23a9dcec'/><path d='M7 24 16 7l9 17' fill='none' stroke='%23d8402c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap">
+<script type="module" src="i18n.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="drawing.css">
+</head>
+<body class="paint">
+<header>
+  <strong class="brand">Acetato</strong>
+  <nav class="tabs" aria-label="Mode"><a href="drawing.html" aria-current="page">Drawing</a><a href="./" data-page="animation">Animation</a></nav>
+  <select id="project" aria-label="Drawing"></select>
+  <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+  <button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+  <p id="activity" role="status"></p>
+  <nav class="tabs" aria-label="Language"><a href="?lang=en" data-page lang="en">EN</a><a href="?lang=pt" data-page lang="pt">PT</a></nav>
+  <button id="link" data-on="0">Connect agent</button>
+  <select id="kind" aria-label="File format"><option value="png,1">PNG</option><option value="png,4">PNG 4×</option><option value="png,8">PNG 8×</option><option value="jpeg,1">JPG</option></select>
+  <button id="export" class="primary">Export</button>
+</header>
+<div id="options" role="group" aria-label="Tool options">
+  <b id="tool-name"></b>
+  <label data-for="brush eraser">Brush <select id="brush"></select></label>
+  <label data-for="shape">Shape <select id="shape"><option value="rect">Rectangle</option><option value="ellipse">Ellipse</option><option value="line">Line</option></select></label>
+  <label data-for="shape">Paint <select id="paint"><option value="stroke">Outline</option><option value="fill">Filled</option><option value="both">Both colors</option></select></label>
+  <label data-for="brush eraser smudge shape">Size <input type="range" id="size" min="1" max="200"><output id="size-out"></output></label>
+  <label data-for="brush eraser shape bucket gradient">Opacity <input type="range" id="opacity" min="5" max="100" value="100"><output id="opacity-out">100%</output></label>
+  <label data-for="bucket">Tolerance <input type="range" id="tolerance" min="0" max="120" value="24"></label>
+  <span data-for="select lasso">Delete erases what is inside. <button id="deselect">Clear selection</button></span>
+  <span data-for="move">Drag to move the layer, or just the selected part.</span>
+  <span data-for="picker">Click a color on the canvas. The right button picks the second color.</span>
+  <span data-for="text">Click on the canvas where the text starts.</span>
+  <span class="end"><button id="adjust">Layer adjustments</button><button id="canvas-size">Canvas size</button></span>
+</div>
+<main>
+  <div id="tools" role="toolbar" aria-label="Tools" aria-orientation="vertical"></div>
+  <section id="stage" tabindex="0" aria-label="Painting canvas">
+    <div id="frame"><canvas id="view"></canvas></div>
+    <canvas id="over" aria-hidden="true"></canvas>
+  </section>
+  <aside>
+    <section id="colors" aria-label="Colors">
+      <div id="duo"><label class="well fg" title="Main color"><input type="color" id="fg" aria-label="Main color"></label><label class="well bg" title="Second color (right button)"><input type="color" id="bg" aria-label="Second color"></label><button id="swap" title="Swap colors (X)" aria-label="Swap colors">⇄</button><input id="hex" aria-label="Main color code" maxlength="7" spellcheck="false"></div>
+      <div id="swatches"></div>
+    </section>
+    <section id="layers" aria-label="Layers">
+      <h2>Layers</h2>
+      <div class="mix"><select id="blend" aria-label="Layer blending"></select><input type="range" id="layer-opacity" min="0" max="100" aria-label="Layer opacity"></div>
+      <ol id="rows"></ol>
+      <div class="acts"><button data-act="add">New</button><button data-act="copy">Duplicate</button><button data-act="up" aria-label="Move layer up" title="Move up">↑</button><button data-act="down" aria-label="Move layer down" title="Move down">↓</button><button data-act="merge" title="Merge with the layer below">Merge</button><button data-act="del">Delete</button></div>
+    </section>
+    <section id="reference" aria-label="Reference image">
+      <h2>Reference</h2>
+      <div id="ref-box"><p>Drop here the image the agent should work from.</p></div>
+      <div class="acts"><button id="ref-load">Choose image</button><button id="ref-place" hidden>Place on canvas</button><button id="ref-clear" hidden>Remove</button></div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </section>
+  </aside>
+</main>
+<footer>
+  <output id="pos"></output><output id="dims"></output>
+  <span class="zoom"><button id="fit">Fit</button><button id="z-out" aria-label="Zoom out">−</button><input type="range" id="zoom" min="-5" max="6" step="0.05" aria-label="Zoom"><button id="z-in" aria-label="Zoom in">+</button><output id="z-val"></output></span>
+</footer>
+<div id="toast" role="alert" hidden></div>
+<dialog id="new"><form method="dialog"><h2>New drawing</h2>
+  <label>Name <input name="name" required maxlength="70"></label>
+  <label>Size <select name="preset"><option value="1200,900">Screen · 1200×900</option><option value="1080,1080">Square · 1080×1080</option><option value="1080,1920">Portrait · 1080×1920</option><option value="1920,1080">Landscape · 1920×1080</option><option value="64,64">Pixel art · 64×64</option><option value="128,192">Pixel art · 128×192</option></select></label>
+  <div class="two"><label>Width <input name="width" type="number" min="1" max="4096" value="1200" required></label><label>Height <input name="height" type="number" min="1" max="4096" value="900" required></label></div>
+  <label class="check"><input type="checkbox" name="clear"> Transparent background</label>
+  <menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Create drawing</button></menu></form></dialog>
+<dialog id="resize"><form method="dialog"><h2>Canvas size</h2>
+  <div class="two"><label>Width <input name="width" type="number" min="1" max="4096" required></label><label>Height <input name="height" type="number" min="1" max="4096" required></label></div>
+  <label class="check"><input type="checkbox" name="scale" checked> Resize the drawing too</label>
+  <menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Apply size</button></menu></form></dialog>
+<dialog id="type"><form method="dialog"><h2>Text</h2>
+  <label>Text <textarea name="text" rows="3" required></textarea></label>
+  <div class="two"><label>Font <input name="font" value="Archivo" list="fonts"></label><label>Size <input name="size" type="number" min="1" max="1000" value="72" required></label></div>
+  <datalist id="fonts"><option>Archivo<option>UnifrakturCook<option>Playfair Display<option>Bebas Neue<option>Caveat<option>Press Start 2P</datalist>
+  <menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Write</button></menu></form></dialog>
+<dialog id="fx"><form method="dialog"><h2>Layer adjustments</h2><div id="sliders"></div>
+  <menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Apply adjustments</button></menu></form></dialog>
+<script src="webmcp.js"></script>
+<script type="module" src="draw.js"></script>
+</body>
+</html>

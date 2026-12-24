@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,42 +13,42 @@
 <body>
 <header>
   <strong class="brand">Acetato</strong>
-  <nav class="tabs" aria-label="Modo"><a href="desenho.html" data-page="desenho">Desenho</a><a href="./" aria-current="page">Animação</a></nav>
-  <select id="project" aria-label="Projeto"></select>
-  <select id="format" aria-label="Formato do quadro">
+  <nav class="tabs" aria-label="Mode"><a href="drawing.html" data-page="drawing">Drawing</a><a href="./" aria-current="page">Animation</a></nav>
+  <select id="project" aria-label="Project"></select>
+  <select id="format" aria-label="Frame format">
     <option value="1920x1080">16:9 · 1920×1080</option>
     <option value="1080x1920">9:16 · 1080×1920</option>
     <option value="1080x1080">1:1 · 1080×1080</option>
     <option value="1080x1350">4:5 · 1080×1350</option>
   </select>
-  <button id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
-  <button id="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+  <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+  <button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
   <p id="activity" role="status"></p>
-  <nav class="tabs" aria-label="Idioma"><a href="?lang=pt" data-page lang="pt">PT</a><a href="?lang=en" data-page lang="en">EN</a></nav>
-  <button id="link" data-on="0">Conectar agente</button>
-  <select id="kind" aria-label="Formato do arquivo"><option value="mp4">MP4</option><option value="webm">WebM sem fundo</option></select>
-  <button id="export" class="primary">Exportar</button>
+  <nav class="tabs" aria-label="Language"><a href="?lang=en" data-page lang="en">EN</a><a href="?lang=pt" data-page lang="pt">PT</a></nav>
+  <button id="link" data-on="0">Connect agent</button>
+  <select id="kind" aria-label="File format"><option value="mp4">MP4</option><option value="webm">WebM, no background</option></select>
+  <button id="export" class="primary">Export</button>
 </header>
 <main>
-  <section id="stage" aria-label="Quadro">
-    <div id="frame"><canvas id="view"></canvas><canvas id="over" tabindex="0" aria-label="Quadro da animação. Setas movem a camada selecionada."></canvas></div>
+  <section id="stage" aria-label="Frame">
+    <div id="frame"><canvas id="view"></canvas><canvas id="over" tabindex="0" aria-label="Animation frame. Arrow keys move the selected layer."></canvas></div>
   </section>
-  <aside id="inspector" aria-label="Propriedades"></aside>
+  <aside id="inspector" aria-label="Properties"></aside>
 </main>
 <footer>
   <div id="transport">
-    <button id="play" title="Tocar (Espaço)" aria-label="Tocar">▶</button>
-    <button id="mute">♪ Som ligado</button>
-    <output id="clock">0,00 s</output>
-    <span class="add">Adicionar
-      <button data-add="text">Texto</button><button data-add="rect">Retângulo</button><button data-add="ellipse">Elipse</button><button data-add="polygon">Polígono</button><button data-add="3d">3D</button><button data-add="sound">Som</button><button id="add-image" title="Imagem, áudio ou modelo 3D (.glb) do computador">Arquivo</button>
+    <button id="play" title="Play (Space)" aria-label="Play">▶</button>
+    <button id="mute">♪ Sound on</button>
+    <output id="clock">0.00 s</output>
+    <span class="add">Add
+      <button data-add="text">Text</button><button data-add="rect">Rectangle</button><button data-add="ellipse">Ellipse</button><button data-add="polygon">Polygon</button><button data-add="3d">3D</button><button data-add="sound">Sound</button><button id="add-image" title="Image, audio or 3D model (.glb) from your computer">File</button>
       <input type="file" id="file" accept="image/*,audio/*,.glb" multiple hidden>
     </span>
   </div>
   <div id="timeline"><div id="ruler"><span></span><div class="track"></div></div><div id="rows"></div><div id="head" aria-hidden="true"></div></div>
 </footer>
 <div id="toast" role="alert" hidden></div>
-<dialog id="new"><form method="dialog"><h2>Novo projeto</h2><label>Nome <input name="name" required maxlength="80"></label><menu><button value="" formnovalidate>Cancelar</button><button class="primary" value="ok">Criar projeto</button></menu></form></dialog>
+<dialog id="new"><form method="dialog"><h2>New project</h2><label>Name <input name="name" required maxlength="80"></label><menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Create project</button></menu></form></dialog>
 <script src="webmcp.js"></script>
 <script type="module" src="app.js"></script>
 </body>

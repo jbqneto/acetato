@@ -1,4 +1,4 @@
-// Ferramentas da aba Desenho que a página oferece ao agente via WebMCP.
+// Tools of the Drawing tab that the page offers to the agent through WebMCP.
 import { guideFor, say } from './i18n.js';
 import * as P from './paint.js';
 
@@ -6,95 +6,95 @@ let app, state;
 export const use = (a) => { app = a; state = a.state; };
 const text = (t) => ({ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t) });
 
-export const GUIDE = `# Acetato · Desenho: como pintar
-Você pinta numa tela de verdade, com camadas, e a pessoa vê cada traço nascer. Medidas em px da tela, origem no canto de cima à esquerda. Cores "#rrggbb" ou "#rrggbbaa". Tudo entra por paint_draw({ops:[...], label}): as operações rodam em ordem, cada chamada é um passo de desfazer, e se uma estiver errada nenhuma é aplicada.
+export const GUIDE = `# Acetato · Drawing: how to paint
+You paint on a real canvas, with layers, and the person sees every stroke appear. Sizes in canvas px, origin at the top left corner. Colors "#rrggbb" or "#rrggbbaa". Everything goes through paint_draw({ops:[...], label}): operations run in order, each call is one undo step, and if one of them is wrong none is applied.
 
-## Fluxo
-1. paint_get: veja o tamanho, as camadas e se há referência. A pessoa também pinta.
-2. paint_project new para um desenho novo (não pinte por cima do trabalho da pessoa sem ela pedir).
-3. Pinte em etapas, do fundo para a frente e do grande para o pequeno: fundo, massas de cor, sombra e luz, contornos, detalhes, brilhos. Uma camada por assunto.
-4. A cada etapa, paint_look. Aproxime com region nas partes difíceis (rosto, mãos). Corrija antes de seguir. Compare com a referência: paint_look {source:"reference"}.
+## Workflow
+1. paint_get: check the size, the layers and whether there is a reference. The person paints too.
+2. paint_project new for a new drawing (do not paint over the person's work unless they ask).
+3. Paint in stages, back to front and large to small: background, color masses, shadow and light, outlines, details, highlights. One layer per subject.
+4. After each stage, paint_look. Zoom in with region on the hard parts (face, hands). Fix before moving on. Compare with the reference: paint_look {source:"reference"}.
 
-## Operações
-Comuns a quase todas: layer (id; padrão = camada ativa), opacity 0..1, blend (${Object.keys(P.BLENDS).join(', ')}), clip (caminho SVG que limita a tinta, ou "selection"), mask (id de outra camada: só pinta onde ela tem tinta), lock:true (só pinta onde esta camada já tem tinta), erase:true (apaga em vez de pintar).
-- stroke {brush, color, size, points:[x,y,x,y,...] ou [[x,y,pressão],...] | lines:[[...],[...]] | d:"caminho SVG", taper 0..0.5 ou [início,fim], smooth}. lines pinta vários traços iguais de uma vez: use para cabelo, hachura, grama. Pincéis: ${Object.entries(P.BRUSHES).map(([k, b]) => `${k} (${b.pt})`).join(', ')}. ink afina nas pontas; oil mostra as cerdas e gasta a tinta; airbrush acumula: bom para sombra.
-- smudge {points|d, size, strength 0..1}: arrasta a tinta que já está na camada; use para fundir tons de pele.
-- path {d, fill, stroke, strokeWidth, x, y, scale, blur}; rect {x, y, width, height, radius, fill, stroke}; ellipse {x, y = centro, width, height}; line {x, y, x2, y2, stroke, strokeWidth}; polygon {points}. blur deixa a borda macia.
-- fill {fill}: a camada inteira. fill e stroke aceitam degradê: {type:"linear", from:[x,y], to:[x,y], stops:[[0,"#..."],[1,"#..."]]} ou {type:"radial", at:[x,y], r, stops}.
-- bucket {x, y, color, tolerance, all}: balde. text {text, x, y = linha de base, size, color, font (Google Fonts), weight, italic, align, rotation}.
-- pixels {x, y, scale, palette:{"a":"#..."}, rows:["a12b3.4"]}: grade de pixels. Letra seguida de número repete; "." é vazio. scale = px da tela por célula.
-- trace {cols, x, y, width, height, palette:["#..."] ou colors:n, tone, dither 0..1, adjust:{brightness, contrast, saturate, ...}, crop:[x,y,w,h]}: recria a referência em blocos. palette troca cada bloco pela cor mais parecida. tone:true ignora a cor e usa a palette como rampa do escuro para o claro: é o jeito de mudar o clima da imagem.
+## Operations
+Common to almost all: layer (id; default = active layer), opacity 0..1, blend (${Object.keys(P.BLENDS).join(', ')}), clip (SVG path that limits the paint, or "selection"), mask (id of another layer: only paints where it has paint), lock:true (only paints where this layer already has paint), erase:true (erases instead of painting).
+- stroke {brush, color, size, points:[x,y,x,y,...] or [[x,y,pressure],...] | lines:[[...],[...]] | d:"SVG path", taper 0..0.5 or [start,end], smooth}. lines paints several identical strokes at once: use it for hair, hatching, grass. Brushes: ${Object.entries(P.BRUSHES).map(([k, b]) => `${k} (${b.label})`).join(', ')}. ink tapers at the ends; oil shows the bristles and runs out of paint; airbrush builds up: good for shadows.
+- smudge {points|d, size, strength 0..1}: drags the paint already on the layer; use it to blend skin tones.
+- path {d, fill, stroke, strokeWidth, x, y, scale, blur}; rect {x, y, width, height, radius, fill, stroke}; ellipse {x, y = center, width, height}; line {x, y, x2, y2, stroke, strokeWidth}; polygon {points}. blur softens the edge.
+- fill {fill}: the whole layer. fill and stroke accept a gradient: {type:"linear", from:[x,y], to:[x,y], stops:[[0,"#..."],[1,"#..."]]} or {type:"radial", at:[x,y], r, stops}.
+- bucket {x, y, color, tolerance, all}: paint bucket. text {text, x, y = baseline, size, color, font (Google Fonts), weight, italic, align, rotation}.
+- pixels {x, y, scale, palette:{"a":"#..."}, rows:["a12b3.4"]}: a grid of pixels. A letter followed by a number repeats; "." is empty. scale = canvas px per cell.
+- trace {cols, x, y, width, height, palette:["#..."] or colors:n, tone, dither 0..1, adjust:{brightness, contrast, saturate, ...}, crop:[x,y,w,h]}: recreates the reference in blocks. palette maps each block to the closest color. tone:true ignores color and uses the palette as a dark-to-light ramp: that is how to change the mood of the image.
 - image {src: "reference" | URL | "assets/...", x, y, width, height}.
 - filter {${Object.entries(P.FILTERS).map(([k, u]) => `${k}: ${u}`).join(', ')}, clip}; transform {x, y, scale, rotation, flipX, flipY, cx, cy}; clear {clip}.
-- layer {id, name, opacity, blend, visible, index, active}: cria (acima da ativa, que passa a ser ela) ou altera; index 0 é o fundo. duplicate_layer {id, to}, merge_layer {id} (junta com a de baixo), delete_layer {id}. canvas {width, height, scale:true} muda o tamanho.
+- layer {id, name, opacity, blend, visible, index, active}: creates (above the active one, and becomes active) or changes; index 0 is the back. duplicate_layer {id, to}, merge_layer {id} (merges with the one below), delete_layer {id}. canvas {width, height, scale:true} changes the size.
 
 ## Pixel art
-Crie a tela no tamanho em pixels (por exemplo 128×192): a página amplia sozinha e o pincel padrão vira pixel de tamanho 1. Desenhe com pixels, rect e stroke {brush:"pixel"}. paint_read devolve a imagem como texto no formato de pixels: leia um trecho, mude e devolva. Paleta curta (8 a 24 cores), com rampas que mudam de matiz na sombra. Contorno escuro na cor da área, não preto puro.
+Create the canvas at its size in pixels (128×192, for example): the page enlarges it by itself and the default brush becomes a pixel of size 1. Draw with pixels, rect and stroke {brush:"pixel"}. paint_read returns the image as text in the pixels format: read a section, change it and send it back. Short palette (8 to 24 colors), with ramps that shift hue in the shadows. Dark outline in the color of the area, not pure black.
 
-## Recriar uma imagem ("refaça este quadro no estilo X")
-1. A referência chega de três jeitos: a pessoa solta no painel Referência; paint_reference {src} com URL que permita uso externo (upload.wikimedia.org permite) ou data:; no estúdio local, copie o arquivo para a pasta assets/ e use "assets/nome.png". Se você só vê o anexo no chat e não alcança o arquivo, peça para a pessoa soltá-lo na página.
-2. Monte a paleta do estilo antes. trace com essa palette dá a base fiel; sozinho ele só recolore. O estilo vem do que você redesenha por cima: roupa, fundo, objetos, luz, contorno, moldura. Faça isso em camadas próprias.
-3. Sem referência, estude proporções e desenhe por massas; use paint_look muitas vezes.
-Rostos: olhos ficam na metade da cabeça; meça as posições na referência com region antes de pintar por cima. Erro de 2 px num olho já muda a pessoa.
+## Recreating an image ("redo this painting in style X")
+1. The reference arrives in three ways: the person drops it on the Reference panel; paint_reference {src} with a URL that allows external use (upload.wikimedia.org does) or data:; in the local studio, copy the file to the assets/ folder and use "assets/name.png". If you only see the attachment in the chat and cannot reach the file, ask the person to drop it on the page.
+2. Build the palette of the style first. trace with that palette gives a faithful base; on its own it only recolors. The style comes from what you redraw on top: clothes, background, objects, light, outline, frame. Do that on separate layers.
+3. Without a reference, study the proportions and draw by masses; use paint_look often.
+Faces: the eyes sit halfway down the head; measure positions on the reference with region before painting over it. A 2 px error in one eye already makes it someone else.
 
-## Gosto
-Uma cor dominante e um destaque. Sombra tem cor (fria se a luz é quente). Varie a espessura do traço. Deixe área calma perto do que importa. Evite #000000 e #ffffff puros em área grande.`;
+## Taste
+One dominant color and one accent. Shadows have color (cool if the light is warm). Vary the stroke width. Leave a calm area near what matters. Avoid pure #000000 and #ffffff over large areas.`;
 
 const pack64 = (blob) => new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(blob); });
 async function look({ region, width, layer, source } = {}) {
   const { doc } = state; let src;
-  if (source === 'reference') { src = doc.reference; if (!src) throw new Error(say('não há imagem de referência')); }
-  else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(say`camada "${layer}" não existe`); }
+  if (source === 'reference') { src = doc.reference; if (!src) throw new Error(say('there is no reference image')); }
+  else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(say`layer "${layer}" does not exist`); }
   else { src = P.canvas(doc.width, doc.height); P.compose(doc, src.getContext('2d')); }
   const [x, y, w, h] = region || [0, 0, src.width, src.height];
-  if (![x, y, w, h].every(Number.isFinite) || !(w > 0 && h > 0)) throw new Error(say('region é [x, y, largura, altura]'));
+  if (![x, y, w, h].every(Number.isFinite) || !(w > 0 && h > 0)) throw new Error(say('region is [x, y, width, height]'));
   const crisp = source !== 'reference' && doc.pixel, max = Math.min(1400, width || (crisp || region ? 1000 : 1200)), k = Math.min(max / Math.max(w, h), crisp ? Math.max(1, Math.floor(max / Math.max(w, h))) : region ? 6 : 1);
   const out = P.canvas(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))), c = out.getContext('2d');
-  c.fillStyle = '#c9cbc7'; c.fillRect(0, 0, out.width, out.height); // cinza = transparente
+  c.fillStyle = '#c9cbc7'; c.fillRect(0, 0, out.width, out.height); // gray = transparent
   c.imageSmoothingEnabled = !crisp; c.imageSmoothingQuality = 'high'; c.drawImage(src, x, y, w, h, 0, 0, out.width, out.height);
   const blob = await new Promise((ok) => out.toBlob(ok, crisp ? 'image/png' : 'image/jpeg', 0.9));
-  return [text(say`${source === 'reference' ? say('Referência') : layer ? say`Camada ${layer}` : say('Desenho')}, região ${x},${y} ${w}×${h} px, ${+k.toFixed(2)}× no tamanho da imagem.`), { type: 'image', data: await pack64(blob), mimeType: blob.type }];
+  return [text(say`${source === 'reference' ? say('Reference') : layer ? say`Layer ${layer}` : say('Drawing')}, region ${x},${y} ${w}×${h} px, at ${+k.toFixed(2)}× scale.`), { type: 'image', data: await pack64(blob), mimeType: blob.type }];
 }
-const REGION = { type: 'array', items: { type: 'number' }, description: '[x, y, largura, altura] em px' };
+const REGION = { type: 'array', items: { type: 'number' }, description: '[x, y, width, height] in px' };
 export const TOOLS = {
-  paint_guide: ['Desenho: manual das operações de pintura, pincéis, pixel art e como recriar uma imagem em outro estilo. Leia antes do primeiro desenho.', {}, async () => [text(guideFor(GUIDE))]],
-  paint_get: ['Desenho: estado atual (tamanho, camadas de baixo para cima, camada ativa, seleção da pessoa, referência e cores).', {}, async () => {
+  paint_guide: ['Drawing: manual of the painting operations, brushes, pixel art and how to recreate an image in another style. Read it before the first drawing.', {}, async () => [text(guideFor(GUIDE))]],
+  paint_get: ['Drawing: current state (size, layers from bottom to top, active layer, the person\'s selection, reference and colors).', {}, async () => {
     const { doc } = state, b = doc.selection?.points, xs = b?.map((p) => p[0]), ys = b?.map((p) => p[1]);
     return [text({ name: doc.name, width: doc.width, height: doc.height, pixel: doc.pixel, active: doc.active, layers: doc.layers.map(({ canvas, ...l }) => l), selection: b ? [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map(Math.round) : null, reference: doc.reference ? { width: doc.reference.width, height: doc.reference.height } : null, undo: state.undo.length })];
   }],
-  paint_draw: ['Desenho: pinta na tela. Executa uma lista de operações (stroke, path, pixels, trace, layer, filter...) descritas em paint_guide; a pessoa vê os traços aparecerem.', {
-    ops: { type: 'array', items: { type: 'object' }, description: 'Operações em ordem, cada uma com "op"' }, label: { type: 'string', description: 'O que foi pintado, em poucas palavras; aparece para a pessoa' }, instant: { type: 'boolean', description: 'true pula a animação dos traços' }, look: { type: 'boolean', description: 'true devolve a imagem depois de pintar' },
+  paint_draw: ['Drawing: paints on the canvas. Runs a list of operations (stroke, path, pixels, trace, layer, filter...) described in paint_guide; the person sees the strokes appear.', {
+    ops: { type: 'array', items: { type: 'object' }, description: 'Operations in order, each with an "op"' }, label: { type: 'string', description: 'What was painted, in a few words; the person sees it' }, instant: { type: 'boolean', description: 'true skips the stroke animation' }, look: { type: 'boolean', description: 'true returns the image after painting' },
   }, async ({ ops, label, instant, look: see }) => {
-    if (!Array.isArray(ops) || !ops.length) throw new Error(say('informe ops'));
-    await app.run(ops, say`pintou: ${label || ops.map((o) => o?.op).slice(0, 4).join(', ')}`, { by: app.AGENT, instant });
-    return [text(say`Pronto: ${ops.length} operação(ões).${ops.some((o) => o.op === 'trace') ? say` Paleta usada: ${state.doc.traced.join(' ')}` : ''}`), ...(see ? await look() : [])];
+    if (!Array.isArray(ops) || !ops.length) throw new Error(say('give ops'));
+    await app.run(ops, say`painted: ${label || ops.map((o) => o?.op).slice(0, 4).join(', ')}`, { by: app.AGENT, instant });
+    return [text(say`Done: ${ops.length} operation(s).${ops.some((o) => o.op === 'trace') ? say` Palette used: ${state.doc.traced.join(' ')}` : ''}`), ...(see ? await look() : [])];
   }, ['ops']],
-  paint_look: ['Desenho: mostra a tela como imagem, inteira ou uma região ampliada. Também mostra a referência ou uma camada só.', { region: REGION, source: { type: 'string', enum: ['drawing', 'reference'] }, layer: { type: 'string' }, width: { type: 'number', description: 'Lado maior da imagem, até 1400' } }, look],
-  paint_read: ['Desenho: lê a tela ou a referência como texto, numa grade de cores, no mesmo formato da operação pixels. Serve para medir posições e editar pixel a pixel.', {
-    source: { type: 'string', enum: ['drawing', 'reference'] }, layer: { type: 'string' }, region: REGION, cols: { type: 'number', description: 'Colunas da grade, até 160. Padrão: 1 por pixel quando couber.' }, colors: { type: 'number', description: 'Quantas cores, até 48. Padrão 16.' }, palette: { type: 'array', items: { type: 'string' }, description: 'Usar estas cores' },
+  paint_look: ['Drawing: shows the canvas as an image, whole or an enlarged region. It also shows the reference or a single layer.', { region: REGION, source: { type: 'string', enum: ['drawing', 'reference'] }, layer: { type: 'string' }, width: { type: 'number', description: 'Longest side of the image, up to 1400' } }, look],
+  paint_read: ['Drawing: reads the canvas or the reference as text, in a grid of colors, in the same format as the pixels operation. Use it to measure positions and edit pixel by pixel.', {
+    source: { type: 'string', enum: ['drawing', 'reference'] }, layer: { type: 'string' }, region: REGION, cols: { type: 'number', description: 'Grid columns, up to 160. Default: 1 per pixel when it fits.' }, colors: { type: 'number', description: 'How many colors, up to 48. Default 16.' }, palette: { type: 'array', items: { type: 'string' }, description: 'Use these colors' },
   }, async ({ source, layer, region, cols, colors = 16, palette }) => {
     const { doc } = state; let src;
-    if (source === 'reference') { src = doc.reference; if (!src) throw new Error(say('não há imagem de referência')); }
-    else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(say`camada "${layer}" não existe`); }
+    if (source === 'reference') { src = doc.reference; if (!src) throw new Error(say('there is no reference image')); }
+    else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(say`layer "${layer}" does not exist`); }
     else { src = P.canvas(doc.width, doc.height); P.compose(doc, src.getContext('2d', { willReadFrequently: true })); }
-    if (palette && (!palette.length || palette.length > P.KEYS.length || !palette.every(P.isColor))) throw new Error(say`palette tem de 1 a ${P.KEYS.length} cores "#rrggbb"`);
+    if (palette && (!palette.length || palette.length > P.KEYS.length || !palette.every(P.isColor))) throw new Error(say`palette takes 1 to ${P.KEYS.length} "#rrggbb" colors`);
     const crop = region || [0, 0, src.width, src.height];
-    if (crop.length !== 4 || !crop.every(Number.isFinite) || !(crop[2] > 0 && crop[3] > 0)) throw new Error(say('region é [x, y, largura, altura]'));
+    if (crop.length !== 4 || !crop.every(Number.isFinite) || !(crop[2] > 0 && crop[3] > 0)) throw new Error(say('region is [x, y, width, height]'));
     const n = Math.max(1, Math.min(160, Math.round(cols || crop[2]))), rows = Math.max(1, Math.min(320, Math.round((n * crop[3]) / crop[2])));
     const g = P.readGrid(src, { cols: n, rows, crop, palette, colors: Math.max(2, Math.min(48, colors)) }), at = (i) => (i === 255 ? '.' : P.KEYS[i]);
     return [text({ cols: n, rows: rows, cell: +(crop[2] / n).toFixed(3), palette: Object.fromEntries(g.palette.map((c, i) => [P.KEYS[i], c])), grid: Array.from({ length: rows }, (_, y) => P.pack(Array.from(g.index.subarray(y * n, (y + 1) * n), at))) })];
   }],
-  paint_reference: ['Desenho: carrega ou retira a imagem de referência que a pessoa mandou. Aceita URL que permita uso externo, data: ou assets/arquivo (estúdio local).', { src: { type: 'string', description: 'Vazio para retirar' } }, async ({ src }) => {
+  paint_reference: ['Drawing: loads or removes the reference image the person sent. Accepts a URL that allows external use, data: or assets/file (local studio).', { src: { type: 'string', description: 'Empty to remove' } }, async ({ src }) => {
     const c = src ? await app.loadPicture(src) : null;
     app.setReference(c, app.AGENT);
-    return c ? [text(say`Referência: ${c.width}×${c.height} px.`), ...(await look({ source: 'reference', width: 900 })).slice(1)] : [text(say('Sem referência.'))];
+    return c ? [text(say`Reference: ${c.width}×${c.height} px.`), ...(await look({ source: 'reference', width: 900 })).slice(1)] : [text(say('No reference.'))];
   }],
-  paint_history: ['Desenho: desfaz ou refaz o último passo, da pessoa ou do agente.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => [text((action === 'redo' ? app.timeTravel('redo', 'undo', say('refez'), app.AGENT) : app.timeTravel('undo', 'redo', say('desfez'), app.AGENT)) ? say('Feito.') : say('Não há o que desfazer ou refazer.'))], ['action']],
-  paint_project: ['Desenho: lista, abre ou cria desenhos. Tudo é salvo sozinho.', { action: { type: 'string', enum: ['list', 'open', 'new'] }, name: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' }, background: { type: ['string', 'null'], description: '"#rrggbb" ou null para transparente' }, pixel: { type: 'boolean', description: 'Pixel art: sem suavizar. Padrão true em telas até 256 px.' } }, async ({ action, name, ...settings }) => {
+  paint_history: ['Drawing: undoes or redoes the last step, by the person or the agent.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => [text((action === 'redo' ? app.timeTravel('redo', 'undo', say('redid the last step'), app.AGENT) : app.timeTravel('undo', 'redo', say('undid the last step'), app.AGENT)) ? say('Done.') : say('There is nothing to undo or redo.'))], ['action']],
+  paint_project: ['Drawing: lists, opens or creates drawings. Everything is saved automatically.', { action: { type: 'string', enum: ['list', 'open', 'new'] }, name: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' }, background: { type: ['string', 'null'], description: '"#rrggbb" or null for transparent' }, pixel: { type: 'boolean', description: 'Pixel art: no smoothing. Default true on canvases up to 256 px.' } }, async ({ action, name, ...settings }) => {
     if (action === 'open') await app.openProject(name);
     else if (action === 'new') await app.newProject({ ...settings, name });
-    else return [text((await app.projects()).map((p) => p.name).join('\n') || say('Nenhum desenho salvo.'))];
-    return [text(say`Desenho aberto: ${state.doc.name}, ${state.doc.width}×${state.doc.height} px${state.doc.reference ? say(', com referência') : ''}.`)];
+    else return [text((await app.projects()).map((p) => p.name).join('\n') || say('No saved drawings.'))];
+    return [text(say`Drawing open: ${state.doc.name}, ${state.doc.width}×${state.doc.height} px${state.doc.reference ? say(', with a reference') : ''}.`)];
   }, ['action']],
-  paint_export: ['Desenho: baixa a imagem no navegador da pessoa.', { format: { type: 'string', enum: ['png', 'jpeg'] }, scale: { type: 'number', description: '1 a 16; use 4 ou mais em pixel art' } }, async ({ format = 'png', scale = 1 }) => [text(say`Baixado: ${await app.exportImage(format, Math.max(1, Math.min(16, Math.round(scale))))} (pasta de downloads do navegador)`)]],
+  paint_export: ['Drawing: downloads the image in the person\'s browser.', { format: { type: 'string', enum: ['png', 'jpeg'] }, scale: { type: 'number', description: '1 to 16; use 4 or more for pixel art' } }, async ({ format = 'png', scale = 1 }) => [text(say`Downloaded: ${await app.exportImage(format, Math.max(1, Math.min(16, Math.round(scale))))} (the browser's downloads folder)`)]],
 };

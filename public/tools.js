@@ -1,4 +1,4 @@
-// Ferramentas que a página oferece ao agente via WebMCP.
+// Tools the page offers to the agent through WebMCP.
 import { guideFor, lang, say } from './i18n.js';
 import * as E from './engine.js';
 import { SFX } from './sounds.js';
@@ -9,67 +9,67 @@ export const use = (a) => { app = a; state = a.state; };
 const text = (t) => ({ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t) });
 const r1 = (n) => Math.round(n * 10) / 10;
 
-export const GUIDE = `# Acetato: formato da cena
-cena = {name, width, height, fps, duration, background, layers:[...]}. background: "#hex", degradê ou null (transparente). layers[0] fica atrás; a última fica na frente. lang: "pt" ou "en", separador dos números em {value}. Tempo em segundos, ângulo em graus, medidas em px da cena.
+export const GUIDE = `# Acetato: scene format
+scene = {name, width, height, fps, duration, background, layers:[...]}. background: "#hex", gradient or null (transparent). layers[0] is at the back; the last one is in front. lang: "en" or "pt", separators of the numbers in {value}. Time in seconds, angles in degrees, sizes in scene px.
 
-## Camada
+## Layer
 {id, type, name?, start, end, x, y, ...props}
-type: ${E.TYPES.join(' | ')}. "null" é invisível: use como parent para mover um grupo ou fazer câmera.
-x,y = centro da forma. Em texto: y = centro do bloco; x = centro, borda esquerda ou direita, conforme align. Em path: origem do desenho d.
-Comuns: scale, scaleX, scaleY, rotation, skewX, opacity, blur, originX/originY (pivô 0..1, padrão .5), wipe (0..1) + wipeDir (right|left|down|up), blend (multiply, screen...), shadow {x,y,blur,color}, hidden.
-text: text (\\n quebra linha), font (qualquer família do Google Fonts), size, weight, italic, align, tracking (px), lineHeight, maxWidth. Contador: text "R$ {value}" + value animado + decimals.
-rect: width, height, radius. ellipse: width, height. polygon: width, height, sides, inner (<1 vira estrela). path: d (SVG). image: src, width, height, radius, fit (cover|contain). Arquivos enviados ficam em assets/. 3d: ver a seção 3D.
-Pintura: fill, stroke, strokeWidth. Cor "#hex" ou {type:"linear"|"radial", angle, stops:[[0,"#.."],[1,"#.."]]}. Traço: trimStart, trimEnd, trimOffset (0..1), cap, dash.
-parent: id (herda posição, rotação, escala e opacidade; x,y passam a ser relativos ao pai).
-matte: id (a camada só aparece onde a outra tem tinta; matteInvert inverte; a camada usada como matte costuma ter hidden:true).
+type: ${E.TYPES.join(' | ')}. "null" is invisible: use it as a parent to move a group or act as a camera.
+x,y = center of the shape. In text: y = center of the block; x = center, left or right edge, depending on align. In path: origin of the drawing d.
+Common: scale, scaleX, scaleY, rotation, skewX, opacity, blur, originX/originY (pivot 0..1, default .5), wipe (0..1) + wipeDir (right|left|down|up), blend (multiply, screen...), shadow {x,y,blur,color}, hidden.
+text: text (\\n breaks the line), font (any Google Fonts family), size, weight, italic, align, tracking (px), lineHeight, maxWidth. Counter: text "$ {value}" + animated value + decimals.
+rect: width, height, radius. ellipse: width, height. polygon: width, height, sides, inner (<1 makes a star). path: d (SVG). image: src, width, height, radius, fit (cover|contain). Uploaded files live in assets/. 3d: see the 3D section.
+Paint: fill, stroke, strokeWidth. Color "#hex" or {type:"linear"|"radial", angle, stops:[[0,"#.."],[1,"#.."]]}. Stroke: trimStart, trimEnd, trimOffset (0..1), cap, dash.
+parent: id (inherits position, rotation, scale and opacity; x,y become relative to the parent).
+matte: id (the layer only shows where the other one has paint; matteInvert inverts; the layer used as matte usually has hidden:true).
 
-## Animação
-keys: {prop: [{t, v, ease}]}. t é RELATIVO ao start da camada; ease é a curva de CHEGADA nesse keyframe. Animáveis: ${Object.keys(E.PROPS).filter((p) => E.PROPS[p].anim).join(', ')}. Cores, degradês e paths de mesma estrutura também se interpolam.
-ease: ${Object.keys(E.EASES).join(', ')} ou [x1,y1,x2,y2].
-in / out: {preset, by, duration, stagger, order, ease, delay, from:{...}}. Presets: ${Object.keys(E.PRESETS).join(', ')} (draw pede stroke).
-  by (texto): char | word | line. Em camada com repeat, o stagger vale por cópia. order: ${E.ORDERS.join(' | ')}.
-  from ajusta ou substitui o preset: x, y, scale, scaleX, scaleY, rotation, opacity, blur, wipe, trim, fill (cor), clip.
-  out termina em end. Coloque end no instante em que a camada deve ter sumido.
-loop: [{prop, amp, period, wave: sine|noise|drift, phase, spread}]. drift soma amp a cada period (giro contínuo). spread defasa as cópias. Em texto, by: char|word|line aplica o loop a cada unidade (x, y, rotation, scale, opacity) e spread defasa as letras.
-squash: (0 = desligado; 1 = normal) estica na direção do movimento e achata na batida, sozinho, a partir do x,y da própria camada. Com originY:1 a camada fica apoiada no chão.
-lag: segundos de atraso em relação ao parent (inércia; em corrente, soma). parallax: quanto do deslocamento do parent a camada acompanha (0 parada, 1 junto, >1 mais perto da câmera).
-repeat: {count, x, y} linha · {count, cols, x, y} grade · {count, radius, arc, angle, orient} círculo. Extras: rotation, scale, opacity (acumulam), delay (atrasa os keyframes de cada cópia), centered:false.
+## Animation
+keys: {prop: [{t, v, ease}]}. t is RELATIVE to the layer's start; ease is the curve ARRIVING at that keyframe. Animatable: ${Object.keys(E.PROPS).filter((p) => E.PROPS[p].anim).join(', ')}. Colors, gradients and paths with the same structure are interpolated too.
+ease: ${Object.keys(E.EASES).join(', ')} or [x1,y1,x2,y2].
+in / out: {preset, by, duration, stagger, order, ease, delay, from:{...}}. Presets: ${Object.keys(E.PRESETS).join(', ')} (draw needs a stroke).
+  by (text): char | word | line. On a layer with repeat, stagger applies per copy. order: ${E.ORDERS.join(' | ')}.
+  from adjusts or replaces the preset: x, y, scale, scaleX, scaleY, rotation, opacity, blur, wipe, trim, fill (color), clip.
+  out finishes at end. Set end to the moment the layer should be gone.
+loop: [{prop, amp, period, wave: sine|noise|drift, phase, spread}]. drift adds amp every period (continuous rotation). spread offsets the copies. In text, by: char|word|line applies the loop to each unit (x, y, rotation, scale, opacity) and spread offsets the letters.
+squash: (0 = off; 1 = normal) stretches along the motion and squashes on impact, automatically, from the layer's own x,y. With originY:1 the layer stays on the ground.
+lag: seconds of delay behind the parent (inertia; adds up along a chain). parallax: how much of the parent's movement the layer follows (0 still, 1 together, >1 closer to the camera).
+repeat: {count, x, y} line · {count, cols, x, y} grid · {count, radius, arc, angle, orient} circle. Extras: rotation, scale, opacity (cumulative), delay (delays each copy's keyframes), centered:false.
 
-## Receitas: o nome que a pessoa usa e como fazer
-A apresentação da página ("Ver a apresentação", no menu de projetos) mostra cada um com o nome.
-fade in / fade out: preset fade. slide: in.from {x:-1500}, outExpo; sai com inExpo. pop: preset pop + outBack. blur / foco: in.from {blur:60, opacity:0}. mask / reveal: preset reveal; por trás de outra forma, matte.
-stagger / cascata: by + stagger .03 a .09 (em repeat, por cópia). typewriter: preset fade, by char, stagger .05, duration .01. wave: loop [{prop:"y", by:"char", amp:40, period:.9, spread:-.16}].
-bounce / quicar: queda com ease outBounce; ou parábolas: keys.y sobe com [.3333,.6667,.6667,1] e desce com [.3333,0,.6667,.3333], cada salto mais baixo e mais curto; segure ~.05 s no chão. Some squash:1.
-squash & stretch: squash; à mão, scaleX = 1/scaleY para manter o volume.
-anticipation: ease inBack ou inOutBack; ou um keyframe curto no sentido contrário antes da ação.
-overshoot / mola: outBack (leve), spring (médio), outElastic (forte).
-follow through / inércia: filhos em corrente com lag .04 a .08; o pai para e eles chegam depois.
-easing: linear = máquina; out = chega e pousa; in = parte e some; inOut = vai de um ponto a outro.
-float: loop y sine, amp 10 a 50, period 2 a 4. wiggle / tremor: loop noise em x, y e rotation, period .1 (nervoso) a 1 (orgânico). giro contínuo: loop rotation drift amp 360.
-parallax: null "camera" com keys.x; cenário com parent:"camera" e parallax .1 ao fundo, .5 no meio, 1.4 na frente.
-morph: keys.d entre paths com os mesmos comandos; amostre as formas com o mesmo número de pontos, começando no mesmo ângulo.
-trim path: keys.trimEnd 0→1 desenha; depois trimStart 0→1 apaga. rastro: repeat com delay e opacity. contador: "{value}".
+## Recipes: the name people use and how to do it
+The page's intro ("Watch the intro", in the project menu) shows each one with its name.
+fade in / fade out: preset fade. slide: in.from {x:-1500}, outExpo; leaves with inExpo. pop: preset pop + outBack. blur / focus: in.from {blur:60, opacity:0}. mask / reveal: preset reveal; behind another shape, matte.
+stagger / cascade: by + stagger .03 to .09 (in repeat, per copy). typewriter: preset fade, by char, stagger .05, duration .01. wave: loop [{prop:"y", by:"char", amp:40, period:.9, spread:-.16}].
+bounce: a fall with ease outBounce; or parabolas: keys.y goes up with [.3333,.6667,.6667,1] and down with [.3333,0,.6667,.3333], each hop lower and shorter; hold ~.05 s on the ground. Add squash:1.
+squash & stretch: squash; by hand, scaleX = 1/scaleY to keep the volume.
+anticipation: ease inBack or inOutBack; or a short keyframe in the opposite direction before the action.
+overshoot / spring: outBack (light), spring (medium), outElastic (strong).
+follow through / inertia: a chain of children with lag .04 to .08; the parent stops and they arrive later.
+easing: linear = machine; out = arrives and lands; in = departs and leaves; inOut = goes from one point to another.
+float: loop y sine, amp 10 to 50, period 2 to 4. wiggle / shake: loop noise on x, y and rotation, period .1 (nervous) to 1 (organic). continuous rotation: loop rotation drift amp 360.
+parallax: null "camera" with keys.x; scenery with parent:"camera" and parallax .1 at the back, .5 in the middle, 1.4 in front.
+morph: keys.d between paths with the same commands; sample the shapes with the same number of points, starting at the same angle.
+trim path: keys.trimEnd 0→1 draws; then trimStart 0→1 erases. trail: repeat with delay and opacity. counter: "{value}".
 
 ## 3D (three.js)
-Camada {type:"3d", x, y, width, height, ...}: o objeto é enquadrado na caixa width x height e vira uma imagem na pilha, então keys, in/out, loop, repeat, parent, matte, blur, shadow e blend valem como nas outras. Pode passar da caixa sem cortar. Uma camada 3d não atravessa outra: o que precisa se encobrir ou se tocar vai na MESMA camada, em parts.
-Objeto único: shape ${E.SOLIDS.join(' | ')}. depth = profundidade em proporção à altura (padrão .3; cubo = 1; em torus é a grossura). bevel 0..1 arredonda as quinas de box, text e path. text: text, font, weight, italic. path: d (SVG, com furos). src: "assets/x.glb" (modelo pronto; fill tinge; clip escolhe a animação dele pelo nome) ou uma imagem, colada na frente de box ou em volta de sphere e cylinder.
-Giro: rotateY gira como num prato (positivo mostra o lado esquerdo do objeto), rotateX tomba (positivo mostra o topo), rotation gira no plano da tela. Vale em keys, loop e in/out.from. Preset turn: entra girando.
-Câmera e luz: fov (30 padrão; 10 quase sem perspectiva; 60 dramático), light (1), floor 0..1 (sombra num chão, sob o objeto; pede rotateX > 0). Material: fill (só cor lisa), metalness 0..1, roughness 0..1 (.1 espelha, .4 plástico, .9 fosco).
-parts: [{name, shape, size:[larg, alt, prof], pos:[x,y,z], rot:[graus], scale, color, opacity, metalness, roughness, bevel, radius, explode:[x,y,z], text, font, d, src, keys}]. Unidade livre (mm, por exemplo): o conjunto é enquadrado montado. Aqui y sobe, z vem para a câmera, e pos é o centro da peça. radius arredonda os cantos da chapa vista de frente. Cilindro fica em pé; rot [90,0,0] o deita para a câmera. keys da peça: pos, rot, scale, color, opacity.
-Vista desmontada: cada peça tem explode (quanto se afasta) e a camada anima explode 0→1. Sem explode na peça, ela se afasta do centro.
-Receitas 3D: logo ou título: shape text ou path, bevel .2, balanço de rotateY entre -35 e 25. produto: parts em medidas reais, 5 a 9 peças, monta, gira, desmonta devagar e segura 1,5 s. giro contínuo: loop rotateY drift amp 360 period 8. card que vira: box com src, depth .04, rotateY -180→0. órbita: keys.pos da peça em 4 ou mais pontos do círculo, linear.
-Direção 3D: ângulo de 3/4 (rotateX 12 a 28, rotateY -25 a -45) lê melhor que de frente. O objeto ocupa 60 a 70% do quadro. Uma cor de destaque, para a peça que está em ação. Metal grande com roughness de .3 para cima. Peça clara em fundo claro some: escureça um dos dois. Algo sempre em movimento lento. Cada camada 3d custa mais que uma 2D; prefira poucas.
+Layer {type:"3d", x, y, width, height, ...}: the object is framed in the width x height box and becomes an image in the stack, so keys, in/out, loop, repeat, parent, matte, blur, shadow and blend work as on any other layer. It may go past the box without being cut. One 3d layer does not intersect another: things that must overlap or touch go in the SAME layer, in parts.
+Single object: shape ${E.SOLIDS.join(' | ')}. depth = depth relative to the height (default .3; cube = 1; in torus it is the thickness). bevel 0..1 rounds the edges of box, text and path. text: text, font, weight, italic. path: d (SVG, holes allowed). src: "assets/x.glb" (ready-made model; fill tints it; clip picks its animation by name) or an image, placed on the front of box or around sphere and cylinder.
+Rotation: rotateY spins like on a turntable (positive shows the object's left side), rotateX tilts (positive shows the top), rotation turns on the screen plane. Works in keys, loop and in/out.from. Preset turn: spins in.
+Camera and light: fov (default 30; 10 almost no perspective; 60 dramatic), light (1), floor 0..1 (shadow on a floor, under the object; needs rotateX > 0). Material: fill (solid color only), metalness 0..1, roughness 0..1 (.1 mirror, .4 plastic, .9 matte).
+parts: [{name, shape, size:[width, height, depth], pos:[x,y,z], rot:[degrees], scale, color, opacity, metalness, roughness, bevel, radius, explode:[x,y,z], text, font, d, src, keys}]. Any unit (mm, for example): the set is framed as assembled. Here y goes up, z comes towards the camera, and pos is the center of the part. radius rounds the corners of the plate seen from the front. A cylinder stands upright; rot [90,0,0] lays it towards the camera. Part keys: pos, rot, scale, color, opacity.
+Exploded view: each part has explode (how far it moves away) and the layer animates explode 0→1. Without explode, a part moves away from the center.
+3D recipes: logo or title: shape text or path, bevel .2, rotateY swinging between -35 and 25. product: parts in real measurements, 5 to 9 parts, assemble, spin, take apart slowly and hold for 1.5 s. continuous rotation: loop rotateY drift amp 360 period 8. flipping card: box with src, depth .04, rotateY -180→0. orbit: the part's keys.pos at 4 or more points of the circle, linear.
+3D direction: a 3/4 angle (rotateX 12 to 28, rotateY -25 to -45) reads better than a front view. The object takes 60 to 70% of the frame. One accent color, for the part in action. Large metal surfaces with roughness .3 and up. A light part on a light background disappears: darken one of them. Always keep something moving slowly. Each 3d layer costs more than a 2D one; prefer few.
 
-## Som
-Camada {id, type:"sound", sfx, start, volume (0..4, padrão 1), pitch (semitons), pan (-1..1), fadeIn, fadeOut, repeat:{count, delay}}. end é opcional: sem ele vale a duração natural; com ele o efeito estica. Arquivo próprio: src no lugar de sfx (música, gravação).
-O efeito começa em start, mas o ponto forte vem depois. Para bater com a imagem: start = instante do evento - pico. sfx (duração; pico em s): ${Object.entries(SFX).map(([k, x]) => `${k} (${x.dur}; ${+(x.dur * x.peak).toFixed(2)})`).join(', ')}.
-Use: whoosh/swish em entradas, saídas e câmera; pop/boing em elementos que crescem ou quicam; thud/impact em pousos e títulos; type/tick com repeat no mesmo ritmo do stagger de letras ou contador; riser termina no clímax; ding/sparkle na assinatura. Poucos e baixos (volume .2 a .7) soam melhor que um em cada movimento.
+## Sound
+Layer {id, type:"sound", sfx, start, volume (0..4, default 1), pitch (semitones), pan (-1..1), fadeIn, fadeOut, repeat:{count, delay}}. end is optional: without it the natural duration applies; with it the effect stretches. Your own file: src instead of sfx (music, recording).
+The effect begins at start, but its strongest point comes later. To match the image: start = moment of the event - peak. sfx (duration; peak in s): ${Object.entries(SFX).map(([k, x]) => `${k} (${x.dur}; ${+(x.dur * x.peak).toFixed(2)})`).join(', ')}.
+Use: whoosh/swish on entrances, exits and camera moves; pop/boing on things that grow or bounce; thud/impact on landings and titles; type/tick with repeat at the same pace as the letter stagger or counter; riser ends at the climax; ding/sparkle on the sign-off. A few quiet ones (volume .2 to .7) sound better than one on every movement.
 
-## Direção
-Um quadro bem composto vem antes do movimento: hierarquia (o que se lê primeiro), contraste, espaço vazio e repetição de fontes e cores.
-Animação com peso: antecipação, ação, follow through; depois uma ação secundária discreta (sombra, rastro, som) que reforce a principal. Varie a duração das cenas: tempo igual em tudo não conta história.
-Planeje os tempos antes. Entradas de 0,4 a 0,9 s com out/outExpo; saídas mais curtas com in/inExpo. Sobreponha as ações em 0,1 a 0,2 s. Deixe ~0,3 s por palavra para leitura. Varie os presets: tudo em fade no centro parece genérico.
-Depois de editar, SEMPRE use look nos momentos-chave (inclusive no meio das transições) e corrija o que estiver cortado, sobreposto ou ilegível.`;
+## Direction
+A well composed frame comes before motion: hierarchy (what is read first), contrast, empty space, and repeated fonts and colors.
+Animation with weight: anticipation, action, follow through; then a discreet secondary action (shadow, trail, sound) that supports the main one. Vary the length of the shots: equal timing everywhere tells no story.
+Plan the timing first. Entrances of 0.4 to 0.9 s with out/outExpo; shorter exits with in/inExpo. Overlap actions by 0.1 to 0.2 s. Leave ~0.3 s per word for reading. Vary the presets: everything fading in at the center looks generic.
+After editing, ALWAYS use look at the key moments (including halfway through transitions) and fix whatever is cut off, overlapping or unreadable.`;
 
 async function look({ times, width } = {}) {
   await E.preload(state.scene);
@@ -88,16 +88,16 @@ async function look({ times, width } = {}) {
   });
   const blob = await sheet.canvas.convertToBlob({ type: 'image/jpeg', quality: 0.88 });
   const data = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(blob); });
-  // Caixas de repouso (sem in/out) ajudam a conferir alinhamento sem adivinhar pela imagem.
+  // Resting boxes (without in/out) help check alignment without guessing from the image.
   const boxes = ts.length > 2 ? [] : ts.map((t) => `${t.toFixed(2)} s: ` + s.layers.filter((l) => !l.hidden && E.isVisual(l) && E.visibleAt(l, t)).map((l) => {
     const q = E.quadOf(s, l, t), X = q.map((p) => p.x), Y = q.map((p) => p.y), a = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)].map(r1);
-    return `${l.id} [${a.join(', ')}]${a[0] < 0 || a[1] < 0 || a[2] > s.width || a[3] > s.height ? say(' (passa da borda)') : ''}`;
+    return `${l.id} [${a.join(', ')}]${a[0] < 0 || a[1] < 0 || a[2] > s.width || a[3] > s.height ? say(' (goes past the edge)') : ''}`;
   }).join('; '));
-  return [{ type: 'image', data, mimeType: 'image/jpeg' }, ...(boxes.length ? [text(`Caixas em repouso [esq, topo, dir, base]\n${boxes.join('\n')}`)] : [])];
+  return [{ type: 'image', data, mimeType: 'image/jpeg' }, ...(boxes.length ? [text(say`Resting boxes [left, top, right, bottom]\n${boxes.join('\n')}`)] : [])];
 }
-const report = async (msg, warnings, times) => [text([msg, ...warnings.map((w) => say`Aviso: ${w}`)].join('\n')), ...(times?.length ? await look({ times }) : [])];
+const report = async (msg, warnings, times) => [text([msg, ...warnings.map((w) => say`Warning: ${w}`)].join('\n')), ...(times?.length ? await look({ times }) : [])];
 
-// Mescla: campos novos substituem; null apaga; keys mescla por propriedade.
+// Merge: new fields replace; null deletes; keys merges by property.
 export function mergeLayer(old, patch) {
   const l = { ...old };
   for (const [k, v] of Object.entries(patch)) {
@@ -108,63 +108,63 @@ export function mergeLayer(old, patch) {
   return l;
 }
 
-const LOOK = { type: 'array', items: { type: 'number' }, description: 'Instantes (s) para devolver como imagem depois da edição' };
+const LOOK = { type: 'array', items: { type: 'number' }, description: 'Moments (s) to return as an image after the edit' };
 export const TOOLS = {
-  guide: ['Manual do formato da cena, presets, curvas e direção de movimento. Leia antes da primeira criação.', {}, async () => [text(guideFor(GUIDE))]],
-  get_scene: ['Cena atual em JSON, mais o que o usuário tem selecionado, o instante do cursor e o último export. Leia antes de editar: o usuário também mexe na cena.', {}, async () => [text({ scene: state.scene, ui: { selected: state.sel, time: r1(state.T * 10) / 10, playing: state.playing }, canUndo: state.undo.length, export: state.export })]],
-  set_scene: ['Substitui a cena inteira e começa a tocar. Com "name" diferente do atual, vira um projeto novo e o anterior fica salvo.', { scene: { type: 'object', description: 'Cena completa (ver guide)' }, look: LOOK }, async ({ scene, look: t }) => {
-    if (!scene || !Array.isArray(scene.layers)) throw new Error(say('scene.layers deve ser uma lista'));
-    const w = await app.apply({ lang: !scene.name || scene.name === state.scene.name ? state.scene.lang : lang, ...scene, name: scene.name || state.scene.name }, say`criou a cena com ${scene.layers.length} camadas`, app.AGENT, scene.layers.map((l) => l.id));
+  guide: ['Manual of the scene format, presets, curves and motion direction. Read it before creating for the first time.', {}, async () => [text(guideFor(GUIDE))]],
+  get_scene: ['Current scene as JSON, plus what the user has selected, the playhead time and the last export. Read it before editing: the user also changes the scene.', {}, async () => [text({ scene: state.scene, ui: { selected: state.sel, time: r1(state.T * 10) / 10, playing: state.playing }, canUndo: state.undo.length, export: state.export })]],
+  set_scene: ['Replaces the whole scene and starts playing. With a "name" different from the current one, it becomes a new project and the previous one stays saved.', { scene: { type: 'object', description: 'Complete scene (see guide)' }, look: LOOK }, async ({ scene, look: t }) => {
+    if (!scene || !Array.isArray(scene.layers)) throw new Error(say('scene.layers must be a list'));
+    const w = await app.apply({ lang: !scene.name || scene.name === state.scene.name ? state.scene.lang : lang, ...scene, name: scene.name || state.scene.name }, say`created the scene with ${scene.layers.length} layers`, app.AGENT, scene.layers.map((l) => l.id));
     app.play(false); app.seek(0); app.play(true);
-    return report(say`Cena "${state.scene.name}" no ar: ${state.scene.layers.length} camadas, ${state.scene.duration} s.`, w, t);
+    return report(say`Scene "${state.scene.name}" is live: ${state.scene.layers.length} layers, ${state.scene.duration} s.`, w, t);
   }, ['scene']],
-  edit_scene: ['Edita parte da cena: ajustes gerais, camadas novas ou alteradas (mescladas por id), remoções e ordem. Um passo de desfazer por chamada.', {
+  edit_scene: ['Edits part of the scene: general settings, new or changed layers (merged by id), removals and order. One undo step per call.', {
     settings: { type: 'object', description: 'width, height, fps, duration, background' },
-    upsert: { type: 'array', items: { type: 'object' }, description: 'Camadas por id. Só os campos enviados mudam; null apaga o campo; keys mescla por propriedade. Id novo entra na frente.' },
-    remove: { type: 'array', items: { type: 'string' }, description: 'ids a remover' },
-    order: { type: 'array', items: { type: 'string' }, description: 'ids de trás para a frente' }, look: LOOK,
+    upsert: { type: 'array', items: { type: 'object' }, description: 'Layers by id. Only the fields you send change; null deletes the field; keys merges by property. A new id goes in front.' },
+    remove: { type: 'array', items: { type: 'string' }, description: 'ids to remove' },
+    order: { type: 'array', items: { type: 'string' }, description: 'ids from back to front' }, look: LOOK,
   }, async ({ settings = {}, upsert = [], remove = [], order, look: t }) => {
     const s = structuredClone(state.scene), { layers: _, name: __, ...rest } = settings;
     Object.assign(s, rest);
     const lost = remove.filter((id) => !s.layers.some((l) => l.id === id));
-    if (lost.length) throw new Error(say`camadas não encontradas: ${lost.join(', ')}`);
+    if (lost.length) throw new Error(say`layers not found: ${lost.join(', ')}`);
     s.layers = s.layers.filter((l) => !remove.includes(l.id));
     for (const p of upsert) {
       const i = s.layers.findIndex((l) => l.id === p.id);
       if (i >= 0) s.layers[i] = mergeLayer(s.layers[i], p);
-      else if (!p.type) throw new Error(say`camada "${p.id}" não existe; para criar, informe type`);
+      else if (!p.type) throw new Error(say`layer "${p.id}" does not exist; to create it, give a type`);
       else s.layers.push(mergeLayer({}, p));
     }
     if (order) { const at = (l) => { const i = order.indexOf(l.id); return i < 0 ? Infinity : i; }; s.layers = s.layers.map((l, i) => [l, i]).sort((a, b) => (at(a[0]) === at(b[0]) ? a[1] - b[1] : at(a[0]) - at(b[0]))).map((q) => q[0]); }
-    const what = [upsert.length && say`${upsert.length} editada(s)`, remove.length && say`${remove.length} removida(s)`, order && say('ordem'), Object.keys(rest).length && say('ajustes gerais')].filter(Boolean).join(', ') || say('nada mudou');
-    const w = await app.apply(s, say`editou: ${what}`, app.AGENT, upsert.map((l) => l.id));
-    return report(say`Pronto: ${what}.`, w, t);
+    const what = [upsert.length && say`${upsert.length} edited`, remove.length && say`${remove.length} deleted`, order && say('order'), Object.keys(rest).length && say('general settings')].filter(Boolean).join(', ') || say('nothing changed');
+    const w = await app.apply(s, say`edited: ${what}`, app.AGENT, upsert.map((l) => l.id));
+    return report(say`Done: ${what}.`, w, t);
   }],
-  look: ['Mostra a animação como imagem: um quadro ou uma folha com vários instantes. Com 1 ou 2 instantes, devolve também a caixa de cada camada.', { times: { type: 'array', items: { type: 'number' }, description: 'Instantes em segundos, até 16. Padrão: 6 distribuídos.' }, width: { type: 'number', description: 'Largura de cada quadro em px' } }, look],
-  playback: ['Controla o player que o usuário vê.', { action: { type: 'string', enum: ['play', 'pause', 'seek'] }, time: { type: 'number' }, select: { type: 'string', description: 'id da camada a selecionar' } }, async ({ action, time, select }) => {
+  look: ['Shows the animation as an image: one frame or a sheet with several moments. With 1 or 2 moments, it also returns the box of each layer.', { times: { type: 'array', items: { type: 'number' }, description: 'Moments in seconds, up to 16. Default: 6 evenly spread.' }, width: { type: 'number', description: 'Width of each frame in px' } }, look],
+  playback: ['Controls the player the user sees.', { action: { type: 'string', enum: ['play', 'pause', 'seek'] }, time: { type: 'number' }, select: { type: 'string', description: 'id of the layer to select' } }, async ({ action, time, select }) => {
     if (action === 'pause' || action === 'seek') app.play(false);
     if (time !== undefined) app.seek(time);
-    if (select !== undefined) { if (select && !app.layer(select)) throw new Error(say`camada "${select}" não existe`); app.select(select || null); }
+    if (select !== undefined) { if (select && !app.layer(select)) throw new Error(say`layer "${select}" does not exist`); app.select(select || null); }
     if (action === 'play') app.play(true);
-    return [text(say`${state.playing ? say('Tocando') : say('Pausado')} em ${state.T.toFixed(2)} s`)];
+    return [text(say`${state.playing ? say('Playing') : say('Paused')} at ${state.T.toFixed(2)} s`)];
   }],
-  history: ['Desfaz ou refaz a última edição, do usuário ou do agente.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => {
-    const ok = action === 'redo' ? app.timeTravel('redo', 'undo', say('refez'), app.AGENT) : app.timeTravel('undo', 'redo', say('desfez'), app.AGENT);
-    return [text(ok ? say('Feito.') : say('Não há o que desfazer ou refazer.'))];
+  history: ['Undoes or redoes the last edit, by the user or the agent.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => {
+    const ok = action === 'redo' ? app.timeTravel('redo', 'undo', say('redid the last step'), app.AGENT) : app.timeTravel('undo', 'redo', say('undid the last step'), app.AGENT);
+    return [text(ok ? say('Done.') : say('There is nothing to undo or redo.'))];
   }, ['action']],
-  project: ['Lista, abre ou cria projetos. Tudo é salvo sozinho.', { action: { type: 'string', enum: ['list', 'open', 'new'] }, name: { type: 'string' }, settings: { type: 'object', description: 'Para new: width, height, fps, duration, background' } }, async ({ action, name, settings }) => {
+  project: ['Lists, opens or creates projects. Everything is saved automatically.', { action: { type: 'string', enum: ['list', 'open', 'new'] }, name: { type: 'string' }, settings: { type: 'object', description: 'For new: width, height, fps, duration, background' } }, async ({ action, name, settings }) => {
     if (action === 'open') await app.openProject(name);
     else if (action === 'new') await app.newProject({ ...settings, name });
-    else return [text((await app.projects()).map((p) => p.name).join('\n') || say('Nenhum projeto salvo.'))];
-    return [text(say`Projeto aberto: ${state.scene.name}`)];
+    else return [text((await app.projects()).map((p) => p.name).join('\n') || say('No saved projects.'))];
+    return [text(say`Project open: ${state.scene.name}`)];
   }, ['action']],
-  export_video: ['Exporta para arquivo: mp4 (H.264) ou webm (fundo transparente, para sobrepor em editores), com a trilha sonora. Se responder "em andamento", chame de novo para acompanhar.', { format: { type: 'string', enum: ['mp4', 'webm'] }, scale: { type: 'number', description: '1 = tamanho da cena; 2 = dobro' } }, async ({ format = 'mp4', scale = 1 }) => {
+  export_video: ['Exports to a file: mp4 (H.264) or webm (transparent background, to overlay in editors), with the soundtrack. If it answers "In progress", call it again to follow up.', { format: { type: 'string', enum: ['mp4', 'webm'] }, scale: { type: 'number', description: '1 = scene size; 2 = double' } }, async ({ format = 'mp4', scale = 1 }) => {
     if (!state.export?.running && !(state.export?.unread)) { app.exportVideo(format, scale).catch(() => {}); state.export.unread = true; }
     const x = state.export;
-    for (let i = 0; i < 100 && x.running; i++) await new Promise((r) => setTimeout(r, 200)); // o WebMCP corta chamadas em 30 s
-    if (x.running) return [text(say`Em andamento: ${x.done} de ${x.total} quadros.`)];
+    for (let i = 0; i < 100 && x.running; i++) await new Promise((r) => setTimeout(r, 200)); // WebMCP cuts calls off at 30 s
+    if (x.running) return [text(say`In progress: ${x.done} of ${x.total} frames.`)];
     x.unread = false;
     if (x.error) throw new Error(x.error);
-    return [text(say`Vídeo pronto: ${x.path}`)];
+    return [text(say`Video ready: ${x.path}`)];
   }],
 };

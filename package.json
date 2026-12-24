@@ -2,7 +2,8 @@
   "name": "acetato",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Estúdio local de motion graphics operado por conversa, via WebMCP",
+  "description": "Motion graphics and drawing studio in the browser, operated by chatting with your AI agent through WebMCP",
   "scripts": { "start": "node server.mjs", "test": "node --test" }
 }

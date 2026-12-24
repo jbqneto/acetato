@@ -1,4 +1,4 @@
-// Servidor local do Acetato: página, projetos, imagens, export com ffmpeg e ponte WebMCP. Sem dependências.
+// Acetato's local server: page, projects, images, ffmpeg export and WebMCP bridge. No dependencies.
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
@@ -23,14 +23,14 @@ const portOpen = (port) => new Promise((ok) => {
 
 // ---------- WebMCP ----------
 let bridge, starting;
-// Página e servidor pedem a ponte ao mesmo tempo na subida; sem isto nasceriam duas e uma ficaria órfã.
+// Page and server ask for the bridge at the same time on startup; without this, two would be created and one orphaned.
 const ensureBridge = () => (starting ??= startBridge().finally(() => (starting = null)));
 async function startBridge() {
   if (await portOpen(WEBMCP_PORT)) return;
-  // Um PID antigo reaproveitado por outro processo faria o WebMCP achar que já está rodando.
+  // An old PID reused by another process would make WebMCP think it is already running.
   const dir = path.join(os.homedir(), '.webmcp'), env = path.join(dir, '.env');
   await fs.rm(path.join(dir, '.webmcp-server.pid'), { force: true });
-  // O WebMCP gera o token depois de ler o .env e recusa o Claude na primeira execução; por isso ele nasce aqui.
+  // WebMCP generates the token after reading .env and rejects Claude on the first run, so it is created here.
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   if (!(await fs.readFile(env, 'utf8').catch(() => '')).includes('WEBMCP_SERVER_TOKEN=')) await fs.appendFile(env, `WEBMCP_SERVER_TOKEN=${randomBytes(16).toString('hex')}\n`, { mode: 0o600 });
   bridge = spawn(process.execPath, [WEBMCP, '--foreground'], { stdio: 'ignore' });
@@ -43,12 +43,12 @@ async function newToken() {
 }
 
 // ---------- export ----------
-let job = null; // um export por vez
-const TRACK = path.join(ROOT, 'exports/.trilha.wav');
+let job = null; // one export at a time
+const TRACK = path.join(ROOT, 'exports/.track.wav');
 function startExport({ name, width, height, fps, format, audio }) {
-  if (job) throw fail(409, 'já existe um export em andamento');
+  if (job) throw fail(409, 'an export is already in progress');
   const [w, h, f] = [width, height, fps].map(Number);
-  if (![w, h, f].every((n) => n > 0 && n <= 8192) || w % 2 || h % 2) throw fail(400, 'dimensões inválidas');
+  if (![w, h, f].every((n) => n > 0 && n <= 8192) || w % 2 || h % 2) throw fail(400, 'invalid dimensions');
   const alpha = format === 'webm';
   const file = `${safeName(name)}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${alpha ? 'webm' : 'mp4'}`;
   const out = path.join(ROOT, 'exports', file);
@@ -64,12 +64,12 @@ function startExport({ name, width, height, fps, format, audio }) {
 }
 async function endExport(cancel) {
   const j = job;
-  if (!j) throw fail(409, 'nenhum export em andamento');
+  if (!j) throw fail(409, 'no export in progress');
   job = null;
   if (cancel) j.ff.kill('SIGKILL'); else j.ff.stdin.end();
   const code = await j.done;
   await fs.rm(TRACK, { force: true });
-  if (cancel || code) { await fs.rm(j.out, { force: true }); if (cancel) return {}; throw fail(500, `ffmpeg falhou: ${j.err.slice(-400)}`); }
+  if (cancel || code) { await fs.rm(j.out, { force: true }); if (cancel) return {}; throw fail(500, `ffmpeg failed: ${j.err.slice(-400)}`); }
   return { file: j.file, path: j.out, url: `exports/${encodeURIComponent(j.file)}` };
 }
 
@@ -77,23 +77,23 @@ async function endExport(cancel) {
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const safeName = (n) => {
   const s = String(n || '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 80);
-  if (!s) throw fail(400, 'nome inválido');
+  if (!s) throw fail(400, 'invalid name');
   return s;
 };
 const body = async (req, max = 5e6) => {
   const parts = []; let n = 0;
-  for await (const c of req) { if ((n += c.length) > max) throw fail(413, 'conteúdo grande demais'); parts.push(c); }
+  for await (const c of req) { if ((n += c.length) > max) throw fail(413, 'content is too large'); parts.push(c); }
   return Buffer.concat(parts);
 };
 async function sendFile(req, res, file) {
   const st = await fs.stat(file).catch(() => null);
-  if (!st?.isFile()) throw fail(404, 'não encontrado');
+  if (!st?.isFile()) throw fail(404, 'not found');
   const type = MIME[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream';
   const head = { 'Content-Type': type.startsWith('text') || type.includes('json') ? `${type}; charset=utf-8` : type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' };
-  if (file.startsWith(path.join(ROOT, 'assets') + path.sep)) head['Content-Security-Policy'] = "sandbox; default-src 'none'; style-src 'unsafe-inline'"; // SVG enviado não roda script na origem do estúdio
+  if (file.startsWith(path.join(ROOT, 'assets') + path.sep)) head['Content-Security-Policy'] = "sandbox; default-src 'none'; style-src 'unsafe-inline'"; // an uploaded SVG cannot run scripts on the studio's origin
   const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
   const start = r ? +r[1] : 0, end = r && r[2] ? Math.min(+r[2], st.size - 1) : st.size - 1;
-  if (r && start > end) throw fail(416, 'intervalo inválido');
+  if (r && start > end) throw fail(416, 'invalid range');
   if (r) head['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
   res.writeHead(r ? 206 : 200, { ...head, 'Content-Length': st.size ? end - start + 1 : 0 });
   if (!st.size) return res.end();
@@ -106,7 +106,7 @@ const listProjects = async (kind) => {
   return all.sort((a, b) => b.saved - a.saved);
 };
 
-let owner = null; // só uma janela por vez comanda o estúdio
+let owner = null; // only one window at a time controls the studio
 async function route(req, res) {
   const url = new URL(req.url, `http://${HOSTS[0]}`), [, area, ...rest] = decodeURIComponent(url.pathname).split('/'), item = rest.join('/');
   const json = (o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
@@ -116,42 +116,42 @@ async function route(req, res) {
     if (KINDS.includes(area)) return sendFile(req, res, path.join(ROOT, area, safeName(item) + '.json'));
     if (area === 'assets' || area === 'exports') return sendFile(req, res, path.join(ROOT, area, safeName(item)));
     const file = path.normalize(path.join(ROOT, 'public', url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
-    if (!file.startsWith(path.join(ROOT, 'public') + path.sep)) throw fail(404, 'não encontrado');
+    if (!file.startsWith(path.join(ROOT, 'public') + path.sep)) throw fail(404, 'not found');
     return sendFile(req, res, file);
   }
   if (req.method === 'POST' && area === 'api' && item === 'claim') { owner = String((await body(req)).toString()); return json({ token: await newToken() }); }
-  if (req.headers['x-tab'] !== owner) throw fail(409, 'outra janela está no comando');
+  if (req.headers['x-tab'] !== owner) throw fail(409, 'another window is in control');
   if (req.method === 'PUT' && KINDS.includes(area)) {
     const text = (await body(req, area === 'drawings' ? 3e8 : 5e6)).toString(); JSON.parse(text);
     const file = path.join(ROOT, area, safeName(item) + '.json');
-    await fs.writeFile(file + '.tmp', text); await fs.rename(file + '.tmp', file); // troca atômica: queda no meio não corrompe o projeto
+    await fs.writeFile(file + '.tmp', text); await fs.rename(file + '.tmp', file); // atomic swap: a crash halfway does not corrupt the project
     return json({ ok: true });
   }
   if (req.method === 'PUT' && area === 'assets') {
     const name = safeName(item);
-    if (!/\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|m4a|flac|glb)$/i.test(name)) throw fail(415, 'formato de arquivo não suportado');
+    if (!/\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|m4a|flac|glb)$/i.test(name)) throw fail(415, 'file format not supported');
     await pipeline(req, createWriteStream(path.join(ROOT, 'assets', name)));
     return json({ src: `assets/${encodeURIComponent(name)}` });
   }
   if (req.method === 'POST' && area === 'export') {
-    if (item === 'audio') { if (job) throw fail(409, 'já existe um export em andamento'); await pipeline(req, createWriteStream(TRACK)); return json({ ok: true }); }
+    if (item === 'audio') { if (job) throw fail(409, 'an export is already in progress'); await pipeline(req, createWriteStream(TRACK)); return json({ ok: true }); }
     if (item === 'start') { startExport(JSON.parse(await body(req))); return json({ ok: true }); }
     if (item === 'frame') {
       const j = job;
-      if (!j || j.code !== undefined) throw fail(500, `export interrompido: ${j?.err.slice(-400) || ''}`);
+      if (!j || j.code !== undefined) throw fail(500, `export interrupted: ${j?.err.slice(-400) || ''}`);
       for await (const c of req) if (!j.ff.stdin.write(c)) await Promise.race([once(j.ff.stdin, 'drain'), j.done]);
       return json({ ok: true });
     }
     if (item === 'end' || item === 'cancel') return json(await endExport(item === 'cancel'));
   }
-  throw fail(404, 'não encontrado');
+  throw fail(404, 'not found');
 }
 
 for (const d of [...KINDS, 'assets', 'exports']) await fs.mkdir(path.join(ROOT, d), { recursive: true });
 const server = http.createServer(async (req, res) => {
   try {
-    // Só a própria página pode falar com o servidor (barra outros sites e DNS rebinding).
-    if (!HOSTS.includes(req.headers.host) || (req.headers.origin && !HOSTS.includes(req.headers.origin.replace('http://', '')))) throw fail(403, 'origem não permitida');
+    // Only the page itself may talk to the server (blocks other sites and DNS rebinding).
+    if (!HOSTS.includes(req.headers.host) || (req.headers.origin && !HOSTS.includes(req.headers.origin.replace('http://', '')))) throw fail(403, 'origin not allowed');
     await route(req, res);
   } catch (e) {
     if (res.headersSent) return res.destroy();
@@ -159,9 +159,9 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ error: e.message }));
   }
 });
-server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `A porta ${PORT} já está em uso. O Acetato já está aberto?` : e); process.exit(1); });
+server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Is Acetato already running?` : e); process.exit(1); });
 server.listen(PORT, '127.0.0.1', async () => {
   await ensureBridge();
-  console.log(`Acetato em http://localhost:${PORT}`);
+  console.log(`Acetato at http://localhost:${PORT}`);
 });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { job?.ff.kill('SIGKILL'); bridge?.kill(); process.exit(0); });

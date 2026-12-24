@@ -1,4 +1,4 @@
-// Entrada MCP (stdio) para o Claude: garante o estúdio no ar e entrega a conversa ao WebMCP.
+// MCP entry point (stdio) for Claude: makes sure the studio is running and hands the conversation over to WebMCP.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import net from 'node:net';

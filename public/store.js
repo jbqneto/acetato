@@ -1,4 +1,4 @@
-// Onde projetos e arquivos ficam: na pasta, quando o servidor local está no ar; no navegador, quando o site está hospedado.
+// Where projects and files live: in the folder when the local server is running; in the browser when the site is hosted.
 import { say } from './i18n.js';
 
 export const TAB = crypto.randomUUID();
@@ -23,11 +23,11 @@ const files = (mode, fn) => new Promise((ok, no) => {
   tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => no(tx.error);
 });
 
-// kind: 'projects' (animações) ou 'drawings' (desenhos).
+// kind: 'projects' (animations) or 'drawings'.
 export const listProjects = async (kind = 'projects') => LOCAL ? api('GET', `api/${kind}`)
   : (await files('readonly', (s) => s.getAll(IDBKeyRange.bound(`${kind}/`, `${kind}/\uffff`)))).map(({ name, saved }) => ({ name, saved })).sort((a, b) => b.saved - a.saved);
 
-// Em Blob o texto só é lido ao abrir: listar desenhos de vários megabytes continua rápido.
+// In a Blob the text is only read when opened: listing drawings of several megabytes stays fast.
 export const putProject = (name, text, kind = 'projects') => LOCAL ? api('PUT', `${kind}/${encodeURIComponent(name)}`, text)
   : files('readwrite', (s) => s.put({ name, saved: Date.now(), text: new Blob([text]) }, `${kind}/${name}`));
 
@@ -37,7 +37,7 @@ export async function getProject(name, kind = 'projects') {
   return p ? JSON.parse(typeof p.text === 'string' ? p.text : await p.text.text()) : null;
 }
 
-export const cleanName = (n) => String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 76) || say('Sem título'); // vira nome de arquivo
+export const cleanName = (n) => String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 76) || say('Untitled'); // becomes a file name
 export async function freeName(name, kind) {
   const used = new Set((await listProjects(kind)).map((p) => p.name));
   name = cleanName(name);

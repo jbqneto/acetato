@@ -1,4 +1,4 @@
-name: Publicar no GitHub Pages
+name: Publish to GitHub Pages
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ permissions:
   id-token: write
 concurrency: pages
 jobs:
-  publicar:
+  publish:
     runs-on: ubuntu-latest
     environment:
       name: github-pages

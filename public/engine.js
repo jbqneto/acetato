@@ -1,9 +1,9 @@
-// Motor do Acetato: render(ctx, cena, tempo) é determinístico. Preview, visão do agente e export usam a mesma função.
+// Acetato's engine: render(ctx, scene, time) is deterministic. The preview, the agent's view and the export share this function.
 
 import { say } from './i18n.js';
 import { SFX, loadSound } from './sounds.js';
 
-// ---------- curvas ----------
+// ---------- easing ----------
 const bezier = (x1, y1, x2, y2) => (x) => {
   if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1;
   const f = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
@@ -37,7 +37,7 @@ export const EASES = {
 const clamp01 = (p) => Math.min(1, Math.max(0, p));
 export const ease = (name, p) => (Array.isArray(name) ? bezier(...name) : EASES[name] || EASES.out)(clamp01(p));
 
-// ---------- interpolação ----------
+// ---------- interpolation ----------
 const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const NUM = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
 const rgba = (h) => {
@@ -52,7 +52,7 @@ export function mix(a, b, p) {
       const A = rgba(a), B = rgba(b);
       return '#' + A.map((v, i) => Math.round(Math.min(255, Math.max(0, v + (B[i] - v) * p))).toString(16).padStart(2, '0')).join('');
     }
-    // Paths com a mesma estrutura se transformam número a número (morph).
+    // Paths with the same structure morph number by number.
     const A = a.match(NUM) || [], B = b.match(NUM) || [];
     if (A.length && A.length === B.length && a.replace(NUM, '') === b.replace(NUM, '')) {
       let i = 0;
@@ -65,7 +65,7 @@ export function mix(a, b, p) {
   return p < 1 ? a : b;
 }
 
-// ---------- vocabulário: alimenta validação, guia do agente e inspetor ----------
+// ---------- vocabulary: feeds validation, the agent guide and the inspector ----------
 export const TYPES = ['text', 'rect', 'ellipse', 'polygon', 'path', 'image', '3d', 'null', 'sound'];
 export const SOLIDS = ['box', 'sphere', 'cylinder', 'cone', 'torus', 'text', 'path'];
 export const isModel = (src) => /\.glb$/i.test(src || '');
@@ -73,7 +73,7 @@ export const isVisual = (l) => l.type !== 'null' && l.type !== 'sound';
 const BOXED = ['rect', 'ellipse', 'polygon', 'image', '3d'];
 const PAINT = ['text', 'rect', 'ellipse', 'polygon', 'path'];
 const STROKED = ['rect', 'ellipse', 'polygon', 'path'];
-// anim: pode ter keyframes. on: tipos a que se aplica (ausente = todos).
+// anim: accepts keyframes. on: types it applies to (missing = all).
 export const PROPS = {
   x: { anim: 1 }, y: { anim: 1 },
   scale: { anim: 1, def: 1 }, scaleX: { anim: 1, def: 1 }, scaleY: { anim: 1, def: 1 },
@@ -100,7 +100,7 @@ export const PROPS = {
   sfx: { on: ['sound'] }, volume: { def: 1, on: ['sound'] }, pitch: { def: 0, on: ['sound'] }, pan: { def: 0, on: ['sound'] }, fadeIn: { def: 0, on: ['sound'] }, fadeOut: { def: 0, on: ['sound'] },
 };
 const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
-// Entradas/saídas: o estado "fora"; h é a altura da unidade animada.
+// Entrances/exits: the "out" state; h is the height of the animated unit.
 export const PRESETS = {
   fade: () => ({ opacity: 0 }),
   up: (h) => ({ y: 0.6 * h, opacity: 0 }),
@@ -124,10 +124,10 @@ export const ORDERS = ['start', 'end', 'center', 'edges', 'random'];
 const applies = (type, prop) => (type === 'sound' ? !!PROPS[prop]?.on?.includes('sound') : !PROPS[prop]?.on || PROPS[prop].on.includes(type));
 export const propsOf = (type) => Object.keys(PROPS).filter((p) => applies(type, p));
 
-// ---------- normalização e validação ----------
+// ---------- normalization and validation ----------
 export function normalize(input) {
   const s = structuredClone(input);
-  s.name ??= say('Sem título'); s.width ??= 1920; s.height ??= 1080; s.fps ??= 30; s.duration ??= 6;
+  s.name ??= say('Untitled'); s.width ??= 1920; s.height ??= 1080; s.fps ??= 30; s.duration ??= 6;
   if (s.background === undefined) s.background = '#1d2024';
   s.layers = (s.layers || []).map((l, i) => {
     l.id ??= `${l.type}-${i + 1}`;
@@ -145,74 +145,74 @@ export function normalize(input) {
 }
 
 const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), isNum = Number.isFinite, isStr = (v) => typeof v === 'string';
-// Peças de uma camada 3d. O segundo valor diz se aceita keyframes.
+// Parts of a 3d layer. The second value says whether it accepts keyframes.
 const PART = { name: [isStr], shape: [(v) => SOLIDS.includes(v)], size: [(v) => isVec(v) && v.every((n) => n > 0)], pos: [isVec, 1], rot: [isVec, 1], scale: [isNum, 1], explode: [isVec], color: [isStr, 1], opacity: [isNum, 1], metalness: [isNum], roughness: [isNum], bevel: [isNum], radius: [isNum], text: [isStr], font: [isStr], weight: [isNum], italic: [(v) => typeof v === 'boolean'], d: [isStr], src: [isStr], clip: [isStr] };
 function partErrors(p, okEase) {
-  if (!p || typeof p !== 'object') return [say('deve ser um objeto')];
+  if (!p || typeof p !== 'object') return [say('must be an object')];
   const out = [], { keys = {}, ...own } = p;
-  for (const [k, v] of Object.entries(own)) if (!PART[k]) out.push(say`não tem "${k}" (use ${Object.keys(PART).join(', ')}, keys)`); else if (!PART[k][0](v)) out.push(say`${k} inválido`);
-  if (!own.shape && !isModel(own.src)) out.push(say`precisa de shape (${SOLIDS.join(', ')}) ou src .glb`);
-  for (const [k, ks] of Object.entries(keys)) if (!PART[k]?.[1]) out.push(say`"${k}" não aceita keyframes`); else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !isNum(q?.t) || !PART[k][0](q.v) || !okEase(q.ease))) out.push(say`keys.${k} inválido`);
+  for (const [k, v] of Object.entries(own)) if (!PART[k]) out.push(say`has no "${k}" (use ${Object.keys(PART).join(', ')}, keys)`); else if (!PART[k][0](v)) out.push(say`invalid ${k}`);
+  if (!own.shape && !isModel(own.src)) out.push(say`needs a shape (${SOLIDS.join(', ')}) or a .glb src`);
+  for (const [k, ks] of Object.entries(keys)) if (!PART[k]?.[1]) out.push(say`"${k}" does not accept keyframes`); else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !isNum(q?.t) || !PART[k][0](q.v) || !okEase(q.ease))) out.push(say`invalid keys.${k}`);
   return out;
 }
 export function validate(s) {
   const errors = [], warnings = [];
-  for (const k of ['width', 'height']) if (!Number.isInteger(s[k]) || s[k] < 16 || s[k] > 4096 || s[k] % 2) errors.push(say`${k} deve ser inteiro par entre 16 e 4096`);
-  if (!(s.fps >= 1 && s.fps <= 120)) errors.push(say('fps deve estar entre 1 e 120'));
-  if (!(s.duration > 0 && s.duration <= 600)) errors.push(say('duration deve estar entre 0 e 600 s'));
+  for (const k of ['width', 'height']) if (!Number.isInteger(s[k]) || s[k] < 16 || s[k] > 4096 || s[k] % 2) errors.push(say`${k} must be an even integer between 16 and 4096`);
+  if (!(s.fps >= 1 && s.fps <= 120)) errors.push(say('fps must be between 1 and 120'));
+  if (!(s.duration > 0 && s.duration <= 600)) errors.push(say('duration must be between 0 and 600 s'));
   const ids = new Map();
   for (const l of s.layers) {
-    if (typeof l.id !== 'string' || ids.has(l.id)) errors.push(say`id repetido ou inválido: ${l.id}`);
+    if (typeof l.id !== 'string' || ids.has(l.id)) errors.push(say`repeated or invalid id: ${l.id}`);
     ids.set(l.id, l);
   }
   const okEase = (e) => e === undefined || e in EASES || (Array.isArray(e) && e.length === 4 && e.every(Number.isFinite));
   for (const l of s.layers) {
-    const at = say`camada "${l.id}"`;
-    if (!TYPES.includes(l.type)) { errors.push(say`${at}: type "${l.type}" não existe (${TYPES.join(', ')})`); continue; }
-    if (!Number.isFinite(l.start) || !(l.end > l.start)) errors.push(say`${at}: end precisa ser maior que start`);
-    for (const k of Object.keys(l)) if (!META.includes(k) && !(PROPS[k] && applies(l.type, k))) warnings.push(say`${at}: propriedade "${k}" não se aplica e foi ignorada`);
-    for (const [k, p] of Object.entries(PROPS)) if (p.anim && typeof p.def === 'number' && l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`);
+    const at = say`layer "${l.id}"`;
+    if (!TYPES.includes(l.type)) { errors.push(say`${at}: type "${l.type}" does not exist (${TYPES.join(', ')})`); continue; }
+    if (!Number.isFinite(l.start) || !(l.end > l.start)) errors.push(say`${at}: end must be greater than start`);
+    for (const k of Object.keys(l)) if (!META.includes(k) && !(PROPS[k] && applies(l.type, k))) warnings.push(say`${at}: property "${k}" does not apply and was ignored`);
+    for (const [k, p] of Object.entries(PROPS)) if (p.anim && typeof p.def === 'number' && l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} must be a number`);
     if (l.type === 'sound') {
-      if (!l.src && !SFX[l.sfx]) errors.push(say`${at}: sfx "${l.sfx}" não existe (${Object.keys(SFX).join(', ')}); ou informe src`);
-      for (const k of ['volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']) if (l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`);
-      if (l.volume < 0 || l.volume > 4 || Math.abs(l.pitch) > 48) errors.push(say`${at}: volume vai de 0 a 4 e pitch de -48 a 48`);
-    } else for (const k of ['x', 'y']) if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`);
+      if (!l.src && !SFX[l.sfx]) errors.push(say`${at}: sfx "${l.sfx}" does not exist (${Object.keys(SFX).join(', ')}); or give a src`);
+      for (const k of ['volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']) if (l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} must be a number`);
+      if (l.volume < 0 || l.volume > 4 || Math.abs(l.pitch) > 48) errors.push(say`${at}: volume goes from 0 to 4 and pitch from -48 to 48`);
+    } else for (const k of ['x', 'y']) if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} must be a number`);
     for (const [k, ks] of Object.entries(l.keys || {})) {
-      if (!PROPS[k]?.anim || !applies(l.type, k)) errors.push(say`${at}: "${k}" não aceita keyframes`);
-      else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !Number.isFinite(q?.t) || q.v === undefined)) errors.push(say`${at}: keys.${k} deve ser [{t, v, ease?}]`);
+      if (!PROPS[k]?.anim || !applies(l.type, k)) errors.push(say`${at}: "${k}" does not accept keyframes`);
+      else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !Number.isFinite(q?.t) || q.v === undefined)) errors.push(say`${at}: keys.${k} must be [{t, v, ease?}]`);
       else {
-        if ((typeof PROPS[k].def === 'number' || k === 'x' || k === 'y') && ks.some((q) => !Number.isFinite(q.v))) errors.push(say`${at}: keys.${k} precisa de valores numéricos`);
-        if (ks.some((q) => !okEase(q.ease))) errors.push(say`${at}: ease desconhecido em keys.${k}`);
-        if (ks.at(-1).t > l.end - l.start + 1e-6) warnings.push(say`${at}: keys.${k} passa do fim da camada (t é relativo ao start)`);
+        if ((typeof PROPS[k].def === 'number' || k === 'x' || k === 'y') && ks.some((q) => !Number.isFinite(q.v))) errors.push(say`${at}: keys.${k} needs numeric values`);
+        if (ks.some((q) => !okEase(q.ease))) errors.push(say`${at}: unknown ease in keys.${k}`);
+        if (ks.at(-1).t > l.end - l.start + 1e-6) warnings.push(say`${at}: keys.${k} goes past the end of the layer (t is relative to start)`);
       }
     }
     for (const side of ['in', 'out']) {
       const a = l[side];
       if (!a) continue;
-      if (a.preset && !PRESETS[a.preset]) errors.push(say`${at}: preset "${a.preset}" não existe (${Object.keys(PRESETS).join(', ')})`);
-      if (!okEase(a.ease)) errors.push(say`${at}: ease desconhecido em ${side}`);
-      if (a.order && !ORDERS.includes(a.order)) errors.push(say`${at}: order "${a.order}" não existe (${ORDERS.join(', ')})`);
-      for (const k of Object.keys(a.from || {})) if (!FX.includes(k)) warnings.push(say`${at}: ${side}.from.${k} ignorado (use ${FX.join(', ')})`);
+      if (a.preset && !PRESETS[a.preset]) errors.push(say`${at}: preset "${a.preset}" does not exist (${Object.keys(PRESETS).join(', ')})`);
+      if (!okEase(a.ease)) errors.push(say`${at}: unknown ease in ${side}`);
+      if (a.order && !ORDERS.includes(a.order)) errors.push(say`${at}: order "${a.order}" does not exist (${ORDERS.join(', ')})`);
+      for (const k of Object.keys(a.from || {})) if (!FX.includes(k)) warnings.push(say`${at}: ${side}.from.${k} ignored (use ${FX.join(', ')})`);
     }
-    if (l.loop && !Array.isArray(l.loop)) errors.push(say`${at}: loop deve ser uma lista`);
-    else for (const q of l.loop || []) if (typeof PROPS[q?.prop]?.def !== 'number' && !['x', 'y'].includes(q?.prop)) errors.push(say`${at}: loop.prop "${q?.prop}" não é numérico`);
-    if (Array.isArray(l.loop)) for (const q of l.loop) if (q?.by && (l.type !== 'text' || !UNITS.includes(q.by) || !UNIT_LOOP.includes(q.prop))) errors.push(say`${at}: loop.by vale em texto (${UNITS.join(', ')}) com prop ${UNIT_LOOP.join(', ')}`);
-    for (const k of ['lag', 'parallax']) if (l[k] !== undefined) { if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`); else if (!l.parent) warnings.push(say`${at}: ${k} só tem efeito em camada com parent`); }
-    if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(say`${at}: repeat.count deve estar entre 1 e 2000`);
+    if (l.loop && !Array.isArray(l.loop)) errors.push(say`${at}: loop must be a list`);
+    else for (const q of l.loop || []) if (typeof PROPS[q?.prop]?.def !== 'number' && !['x', 'y'].includes(q?.prop)) errors.push(say`${at}: loop.prop "${q?.prop}" is not numeric`);
+    if (Array.isArray(l.loop)) for (const q of l.loop) if (q?.by && (l.type !== 'text' || !UNITS.includes(q.by) || !UNIT_LOOP.includes(q.prop))) errors.push(say`${at}: loop.by works on text (${UNITS.join(', ')}) with prop ${UNIT_LOOP.join(', ')}`);
+    for (const k of ['lag', 'parallax']) if (l[k] !== undefined) { if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} must be a number`); else if (!l.parent) warnings.push(say`${at}: ${k} only works on a layer with a parent`); }
+    if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(say`${at}: repeat.count must be between 1 and 2000`);
     if (l.type === '3d') {
-      if (!SOLIDS.includes(l.shape ?? 'box')) errors.push(say`${at}: shape "${l.shape}" não existe (${SOLIDS.join(', ')})`);
-      if ([l.fill, ...(l.keys?.fill || []).map?.((q) => q.v) ?? []].some((v) => v && typeof v !== 'string')) errors.push(say`${at}: fill em 3d é uma cor, sem degradê`);
-      if (l.parts !== undefined && !(Array.isArray(l.parts) && l.parts.length && l.parts.length <= 200)) errors.push(say`${at}: parts deve ser uma lista de 1 a 200 peças`);
+      if (!SOLIDS.includes(l.shape ?? 'box')) errors.push(say`${at}: shape "${l.shape}" does not exist (${SOLIDS.join(', ')})`);
+      if ([l.fill, ...(l.keys?.fill || []).map?.((q) => q.v) ?? []].some((v) => v && typeof v !== 'string')) errors.push(say`${at}: fill in 3d is a color, not a gradient`);
+      if (l.parts !== undefined && !(Array.isArray(l.parts) && l.parts.length && l.parts.length <= 200)) errors.push(say`${at}: parts must be a list of 1 to 200 parts`);
       else (l.parts || []).forEach((p, i) => errors.push(...partErrors(p, okEase).map((e) => `${at}: parts[${i}] ${e}`)));
     }
-    if (l.type === 'image' && !l.src) errors.push(say`${at}: imagem sem src`);
-    for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(say`${at}: ${k} "${l[k]}" não existe ou é som`);
-    for (let p = l, n = 0; p?.parent; p = ids.get(p.parent)) if (++n > 50) { errors.push(say`${at}: ciclo de parent`); break; }
+    if (l.type === 'image' && !l.src) errors.push(say`${at}: image without src`);
+    for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(say`${at}: ${k} "${l[k]}" does not exist or is a sound`);
+    for (let p = l, n = 0; p?.parent; p = ids.get(p.parent)) if (++n > 50) { errors.push(say`${at}: parent cycle`); break; }
   }
   return { errors, warnings };
 }
 
-// ---------- valores no tempo ----------
+// ---------- values over time ----------
 export function valueAt(l, prop, t) {
   const ks = l.keys?.[prop];
   if (!ks?.length) return l[prop] ?? PROPS[prop]?.def;
@@ -223,7 +223,7 @@ export function valueAt(l, prop, t) {
 }
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (p) => { const i = Math.floor(p), f = p - i, u = f * f * (3 - 2 * f); return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1; };
-// unit: a letra, palavra ou linha, para os loops com "by"; sem ela, valem os loops da camada.
+// unit: the letter, word or line, for loops with "by"; without it, the layer's own loops apply.
 function loopAt(l, prop, t, i, unit) {
   let sum = 0;
   (l.loop || []).forEach((q, k) => {
@@ -239,7 +239,7 @@ const get = (l, prop, t, i = 0) => {
   return typeof v === 'number' ? v + loopAt(l, prop, t, i) : v;
 };
 
-// Posição de cada unidade na fila do escalonamento. cells: [coluna, linha] de cada unidade.
+// Position of each unit in the stagger queue. cells: [column, row] of each unit.
 export function ranks(cells, order = 'start') {
   const n = cells.length;
   if (order === 'end') return cells.map((_, i) => n - 1 - i);
@@ -276,7 +276,7 @@ function unitFx(l, t, h, rank) {
   return fx;
 }
 
-// ---------- texto ----------
+// ---------- text ----------
 let measure;
 const mctx = () => (measure ??= new OffscreenCanvas(8, 8).getContext('2d'));
 const cache = new Map();
@@ -287,7 +287,7 @@ const memo = (key, make) => {
 };
 const fontOf = (l, size) => `${l.italic ? 'italic ' : ''}${l.weight ?? 700} ${size}px "${l.font ?? PROPS.font.def}", sans-serif`;
 const seg = new Intl.Segmenter('pt', { granularity: 'grapheme' });
-let digits = 'pt-BR'; // formato dos números de {value}: é da cena, para o vídeo sair igual em qualquer idioma de página
+let digits = 'pt-BR'; // number format of {value}: it belongs to the scene, so the video is the same in any page language; scenes saved without lang are Brazilian
 export const textOf = (l, t) =>
   String(l.text ?? '').replace('{value}', () => {
     const d = l.decimals ?? 0;
@@ -333,14 +333,14 @@ function layout(l, t) {
   });
 }
 
-// ---------- formas ----------
+// ---------- shapes ----------
 let svgPath;
 const geo = (d) => memo('geo' + d, () => {
   svgPath ??= document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')).appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
   svgPath.parentNode.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
   svgPath.setAttribute('d', d);
   const b = svgPath.getBBox();
-  // shortcut: o comprimento soma todos os subpaths; com "draw" em path de vários subpaths eles se desenham juntos. Separe em camadas se precisar de sequência.
+  // shortcut: the length adds up all subpaths; with "draw", a path with several subpaths draws them together. Split it into layers if you need a sequence.
   return { len: svgPath.getTotalLength(), box: { x: b.x, y: b.y, w: b.width, h: b.height }, path: new Path2D(d) };
 });
 function shapeD(l, t, i) {
@@ -372,7 +372,7 @@ function paint(ctx, v, b, dx = 0, dy = 0) {
   return g;
 }
 
-// ---------- imagens e fontes ----------
+// ---------- images and fonts ----------
 const images = new Map(), fonts = new Map();
 let resolve = (src) => src;
 export const resolveSrc = (src) => resolve(src);
@@ -381,7 +381,7 @@ export const loadImage = (src) => {
   if (!images.has(src)) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    images.set(src, { img, ready: new Promise((ok) => { img.onload = () => ok(null); img.onerror = () => { images.delete(src); ok(say`imagem não carregou: ${src}`); }; }) });
+    images.set(src, { img, ready: new Promise((ok) => { img.onload = () => ok(null); img.onerror = () => { images.delete(src); ok(say`image did not load: ${src}`); }; }) });
     Promise.resolve(resolve(src)).then((url) => { img.src = url; });
   }
   return images.get(src);
@@ -401,24 +401,24 @@ export function loadFont(l) {
   })());
   return fonts.get(key);
 }
-let tres; // o three.js só é baixado quando a cena tem uma camada 3d
-// Espera fontes, imagens e modelos da cena; devolve avisos.
+let scene3d; // three.js is only downloaded when the scene has a 3d layer
+// Waits for the scene's fonts, images and models; returns warnings.
 export async function preload(scene) {
   const solids = scene.layers.filter((l) => l.type === '3d');
-  const notes = solids.length ? (tres ??= await import('./tres.js')).load(solids) : [];
+  const notes = solids.length ? (scene3d ??= await import('./scene3d.js')).load(solids) : [];
   const out = await Promise.all(scene.layers.map(async (l) => {
     if (l.type === 'image') return loadImage(l.src).ready;
-    if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : say`som não carregou: ${l.src}`;
+    if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : say`sound did not load: ${l.src}`;
     if (l.type !== 'text') return null;
     const ok = await loadFont(l);
     await document.fonts.load(fontOf(l, 40), `${l.text}0123456789.,-H`).catch(() => {});
-    return ok ? null : say`fonte "${l.font}" não veio do Google Fonts; usando a instalada ou a padrão`;
+    return ok ? null : say`font "${l.font}" did not come from Google Fonts; using the installed one or the default`;
   }));
   clearCaches();
   return [...new Set([...out, ...(await notes)].filter(Boolean))];
 }
 
-// ---------- geometria ----------
+// ---------- geometry ----------
 export function boxOf(l, t, i = 0) {
   if (l.type === 'null') return { x: 0, y: 0, w: 0, h: 0 };
   if (l.type === 'text') return layout(l, t).box;
@@ -441,7 +441,7 @@ function copies(l) {
       : { ...base, x: (i - cx) * (r.x || 0), y: (i - cx) * (r.y || 0) };
   });
 }
-// Estica na direção do movimento e achata na batida, sem mudar a área. Devolve [[ângulo, fator], ...].
+// Stretches along the motion and squashes on impact, keeping the area. Returns [[angle, factor], ...].
 export function squashAt(pos, t, amount, w = 0.045) {
   const [a, b, c] = [pos(t - w), pos(t), pos(t + w)], v = [0, 1].map((i) => (c[i] - a[i]) / (2 * w)), dv = [0, 1].map((i) => (c[i] - 2 * b[i] + a[i]) / (2 * w));
   const part = ([x, y], sign) => [(Math.atan2(y, x) * 180) / Math.PI, (1 + Math.min(0.5, Math.hypot(x, y) * amount * 1.6e-4)) ** sign];
@@ -470,7 +470,7 @@ const parentOpacity = (scene, l, T) => {
   const p = l.parent && byId(scene, l.parent);
   return p ? clamp01(get(p, 'opacity', T - p.start)) * parentOpacity(scene, p, T) : 1;
 };
-// Quatro cantos da camada (com todas as cópias) em pixels da cena.
+// Four corners of the layer (with all its copies) in scene pixels.
 export function quadOf(scene, l, T) {
   const t = T - l.start, pm = parentMatrix(scene, l, T), box = boxOf(l, t), cs = copies(l);
   const corners = (m, b) => [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([x, y]) => m.transformPoint({ x, y }));
@@ -480,7 +480,7 @@ export function quadOf(scene, l, T) {
   return corners(new DOMMatrix(), { x, y, w: Math.max(...X) - x, h: Math.max(...Y) - y });
 }
 
-// ---------- desenho ----------
+// ---------- drawing ----------
 const rad = (d) => (d * Math.PI) / 180;
 function drawLayer(ctx, scene, l, T, S) {
   const t = T - l.start, cs = copies(l), pm = parentMatrix(scene, l, T), po = parentOpacity(scene, l, T);
@@ -547,12 +547,12 @@ function drawLayer(ctx, scene, l, T, S) {
           const a = clamp01(g('trimStart')), b = clamp01(g('trimEnd') * fx.trim);
           if (stroke && sw && b > a) {
             ctx.strokeStyle = paint(ctx, stroke, box); ctx.lineWidth = sw; ctx.lineCap = l.cap || 'round';
-            // Sem trimOffset o traço não dá a volta: o vão maior evita o ponto da ponta redonda no fim do caminho.
+            // Without trimOffset the stroke never wraps around: the longer gap avoids a dot from the round cap at the end of the path.
             if (b - a < 1) { ctx.setLineDash([(b - a) * shape.len, g('trimOffset') ? (1 - b + a) * shape.len : shape.len + sw]); ctx.lineDashOffset = -(a + g('trimOffset')) * shape.len; }
             else if (l.dash) ctx.setLineDash(l.dash);
             ctx.stroke(shape.path);
           }
-        } else if (l.type === '3d') tres?.draw(ctx, l, tc, g, { w: box.w, h: box.h, fill, rotateX: g('rotateX') + fx.rotateX, rotateY: g('rotateY') + fx.rotateY });
+        } else if (l.type === '3d') scene3d?.draw(ctx, l, tc, g, { w: box.w, h: box.h, fill, rotateX: g('rotateX') + fx.rotateX, rotateY: g('rotateY') + fx.rotateY });
         else {
           const { img } = loadImage(l.src);
           if (img.complete && img.naturalWidth && box.w && box.h) {

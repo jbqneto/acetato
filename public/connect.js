@@ -1,32 +1,32 @@
-// Ligação com o agente: painel "Conectar", ponte WebMCP e regra de uma janela por vez.
+// Link to the agent: "Connect" panel, WebMCP bridge and the one-window-at-a-time rule.
 import { say, translate } from './i18n.js';
 import { LOCAL, ROOT, TAB, api } from './store.js';
 import * as animation from './tools.js';
 import * as drawing from './paint-tools.js';
 
 const $ = (q) => document.querySelector(q);
-const KEY = 'webmcp_token', SAVED = 'acetato_ponte';
+const KEY = 'webmcp_token', SAVED = 'acetato_bridge';
 let mcp, seen = false, busy = false;
 const PAGES = {
-  animacao: { url: './', pt: say('Animação'), kit: animation, title: say('Peça uma animação'), ask: say('Use as ferramentas do Acetato: leia o guide e crie uma abertura de 6 segundos para o meu canal, com efeitos sonoros. Confira o resultado com look antes de responder.') },
-  desenho: { url: 'desenho.html', pt: say('Desenho'), kit: drawing, title: say('Peça um desenho'), ask: say('Use as ferramentas de desenho do Acetato: leia o paint_guide e recrie a Mona Lisa em pixel art, num estilo gótico. Confira o resultado com paint_look antes de responder.') },
+  animation: { url: './', label: say('Animation'), kit: animation, title: say('Ask for an animation'), ask: say('Use the Acetato tools: read the guide and create a 6-second intro for my channel, with sound effects. Check the result with look before you answer.') },
+  drawing: { url: 'drawing.html', label: say('Drawing'), kit: drawing, title: say('Ask for a drawing'), ask: say('Use the Acetato drawing tools: read the paint_guide and recreate the Mona Lisa as pixel art, in a gothic style. Check the result with paint_look before you answer.') },
 };
-document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>O estúdio abriu em outra janela</h2><p>Só uma janela por vez recebe os comandos do agente e salva o projeto.</p><button class="primary" onclick="location.reload()">Usar esta janela</button></dialog>
+document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>The studio opened in another window</h2><p>Only one window at a time receives the agent's commands and saves the project.</p><button class="primary" onclick="location.reload()">Use this window</button></dialog>
 <dialog id="connect" aria-labelledby="connect-title">
-  <form method="dialog"><h2 id="connect-title">Conectar um agente</h2><button aria-label="Fechar">✕</button></form>
+  <form method="dialog"><h2 id="connect-title">Connect an agent</h2><button aria-label="Close">✕</button></form>
   <p id="link-state" role="status"></p>
   <ol>
-    <li><h3>Adicione ao seu agente</h3>
-      <p>No Claude Code, rode no terminal:</p>
-      <div class="copy"><code id="cmd"></code><button data-copy="#cmd">Copiar</button></div>
-      <details><summary>Claude Desktop, Cursor e outros</summary><p>Junte isto ao arquivo de configuração MCP do aplicativo:</p><div class="copy"><code id="cfg"></code><button data-copy="#cfg">Copiar</button></div></details>
-      <p>Depois abra uma conversa nova no agente. <span id="where">Ele precisa estar neste computador, com o Node instalado.</span></p></li>
-    <li><h3>Ligue esta página</h3>
-      <p id="auto">Já está feito: esta página se liga sozinha enquanto estiver aberta.</p>
-      <form id="pair"><p>Peça ao agente:</p><div class="copy"><code id="ask-token"></code><button type="button" data-copy="#ask-token">Copiar</button></div>
-        <label for="token">Cole aqui o código que ele responder</label><div class="copy"><input id="token" autocomplete="off" spellcheck="false" required><button class="primary">Conectar</button></div><p id="pair-msg" role="status"></p></form></li>
+    <li><h3>Add it to your agent</h3>
+      <p>In Claude Code, run in the terminal:</p>
+      <div class="copy"><code id="cmd"></code><button data-copy="#cmd">Copy</button></div>
+      <details><summary>Claude Desktop, Cursor and others</summary><p>Add this to the app's MCP configuration file:</p><div class="copy"><code id="cfg"></code><button data-copy="#cfg">Copy</button></div></details>
+      <p>Then open a new conversation in the agent. <span id="where">It has to be on this computer, with Node installed.</span></p></li>
+    <li><h3>Connect this page</h3>
+      <p id="auto">Already done: this page connects by itself while it is open.</p>
+      <form id="pair"><p>Ask the agent:</p><div class="copy"><code id="ask-token"></code><button type="button" data-copy="#ask-token">Copy</button></div>
+        <label for="token">Paste here the code it answers with</label><div class="copy"><input id="token" autocomplete="off" spellcheck="false" required><button class="primary">Connect</button></div><p id="pair-msg" role="status"></p></form></li>
     <li><h3 id="ask-title"></h3>
-      <div class="copy"><code id="ask"></code><button data-copy="#ask">Copiar</button></div></li>
+      <div class="copy"><code id="ask"></code><button data-copy="#ask">Copy</button></div></li>
   </ol>
 </dialog>`);
 translate(document.querySelector('#lost')); translate(document.querySelector('#connect'));
@@ -36,19 +36,19 @@ function fill({ title, ask }) {
   const q = (a) => (/[^\w@./-]/.test(a) ? `"${a}"` : a);
   $('#cmd').textContent = `claude mcp add --scope user ${name} -- ${[command, ...args].map(q).join(' ')}`;
   $('#cfg').textContent = JSON.stringify({ mcpServers: { [name]: { command, args } } }, null, 2);
-  $('#ask-token').textContent = say('Gere um token do webmcp');
+  $('#ask-token').textContent = say('Generate a webmcp token');
   $('#ask').textContent = ask; $('#ask-title').textContent = title;
   $('#pair').hidden = LOCAL; $('#auto').hidden = !LOCAL; $('#where').hidden = LOCAL;
   for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
     await navigator.clipboard.writeText($(b.dataset.copy).textContent);
-    b.textContent = say('Copiado'); setTimeout(() => (b.textContent = say('Copiar')), 1500);
+    b.textContent = say('Copied'); setTimeout(() => (b.textContent = say('Copy')), 1500);
   };
 }
-function show(state, label) { $('#link').dataset.on = state; $('#link').textContent = label; $('#link-state').textContent = { 2: say('Agente conectado. Pode pedir no chat dele.'), 1: say('A página está pronta. Falta o agente chamar a primeira ferramenta.') }[state] ?? say('Nenhum agente ligado ainda.'); }
-const status = () => (mcp.isConnected ? (seen ? show(2, say('Agente conectado')) : show(1, say('Pronto para o agente'))) : show(0, LOCAL ? say('Conectando') : say('Conectar agente')));
+function show(state, label) { $('#link').dataset.on = state; $('#link').textContent = label; $('#link-state').textContent = { 2: say('Agent connected. You can ask in its chat.'), 1: say('The page is ready. The agent still has to call its first tool.') }[state] ?? say('No agent connected yet.'); }
+const status = () => (mcp.isConnected ? (seen ? show(2, say('Agent connected')) : show(1, say('Ready for the agent'))) : show(0, LOCAL ? say('Connecting') : say('Connect agent')));
 function agentSeen() { seen = true; status(); }
 
-const lost = () => { mcp.disconnect(); show(0, say('Em outra janela')); if (!$('#lost').open) $('#lost').showModal(); };
+const lost = () => { mcp.disconnect(); show(0, say('In another window')); if (!$('#lost').open) $('#lost').showModal(); };
 const connecting = () => mcp.socket?.readyState === 0;
 async function claim() {
   const { token } = await api('POST', 'api/claim', TAB);
@@ -64,12 +64,12 @@ async function watch() {
       if (!st.owner && st.open) return void lost();
       if (!st.owner || (!mcp.isConnected && !connecting())) await claim();
     } else if (mcp.isConnected) sessionStorage.setItem(SAVED, sessionStorage.getItem(KEY));
-    else if (!connecting() && sessionStorage.getItem(SAVED)) { // o agente fechou e voltou: tenta a mesma sessão
+    else if (!connecting() && sessionStorage.getItem(SAVED)) { // the agent closed and came back: try the same session
       sessionStorage.setItem(KEY, sessionStorage.getItem(SAVED));
       await mcp.connect(JSON.parse(sessionStorage.getItem(SAVED)).token);
     }
     status();
-  } catch { show(0, LOCAL ? say('Servidor parado') : say('Conectar agente')); } finally { busy = false; }
+  } catch { show(0, LOCAL ? say('Server stopped') : say('Connect agent')); } finally { busy = false; }
 }
 const blocked = () => Promise.any(['loopback-network', 'local-network-access'].map((name) => navigator.permissions.query({ name }))).then((p) => p.state === 'denied', () => false);
 async function pair(e) {
@@ -77,22 +77,22 @@ async function pair(e) {
   const input = $('#token'), out = $('#pair-msg'), token = input.value.trim();
   let ok = false;
   try { ok = /^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(JSON.parse(atob(token)).server); } catch {}
-  if (!ok) return void (out.textContent = say('Isso não parece um token. Copie o código inteiro que o agente mostrou.'));
-  out.textContent = say('Conectando. Se o navegador pedir para acessar apps deste computador, clique em Permitir.');
+  if (!ok) return void (out.textContent = say('That does not look like a token. Copy the whole code the agent showed you.'));
+  out.textContent = say('Connecting. If the browser asks to access apps on this computer, click Allow.');
   mcp.disconnect(); sessionStorage.removeItem(SAVED);
   busy = true;
   let answered = false;
-  mcp.connect(token).finally(() => (answered = true)); // fica pendente enquanto o aviso de permissão está aberto
+  mcp.connect(token).finally(() => (answered = true)); // stays pending while the permission prompt is open
   for (let i = 0; i < 20 && !mcp.isConnected; i += +answered) await new Promise((r) => setTimeout(r, 250));
   busy = false;
-  out.textContent = mcp.isConnected ? say('Página ligada.') : (await blocked()) ? say('O navegador bloqueou o acesso a este computador. Libere nas permissões do site, no ícone ao lado do endereço, e tente de novo.') : say('Não conectou. Cada token vale uma vez só: peça outro e confira se o agente está aberto.');
+  out.textContent = mcp.isConnected ? say('Page connected.') : (await blocked()) ? say('The browser blocked access to this computer. Allow it in the site permissions, in the icon next to the address, and try again.') : say('Could not connect. Each token works only once: ask for a new one and check that the agent is open.');
   if (mcp.isConnected) input.value = '';
   watch();
 }
 
-// As duas abas oferecem a mesma lista, para o agente não perder ferramentas ao trocar; as da outra aba abrem a página dela.
+// Both tabs offer the same list, so the agent does not lose tools when switching; the other tab's tools open its page.
 function register(app, page) {
-  for (const [id, { url, pt, kit }] of Object.entries(PAGES)) {
+  for (const [id, { url, label, kit }] of Object.entries(PAGES)) {
     if (id === page) kit.use(app);
     for (const [name, [about, properties, run, required = []]] of Object.entries(kit.TOOLS)) {
       const description = say(about), inputSchema = { type: 'object', properties: JSON.parse(JSON.stringify(properties), (k, v) => (k === 'description' ? say(v) : v)), required }, here = id === page || name.endsWith('guide');
@@ -100,17 +100,17 @@ function register(app, page) {
         agentSeen();
         if (here) return { content: await run(args || {}) };
         await app.leave();
-        setTimeout(() => location.assign(url), 300); // a resposta sai antes de a página trocar
-        return { content: [{ type: 'text', text: say`Nada foi feito ainda: "${name}" é da aba ${pt}, que estou abrindo agora. Espere 3 segundos e repita a chamada.` }] };
+        setTimeout(() => location.assign(url), 300); // the answer leaves before the page changes
+        return { content: [{ type: 'text', text: say`Nothing was done yet: "${name}" belongs to the ${label} tab, which I am opening now. Wait 3 seconds and repeat the call.` }] };
       };
       mcp.registerTool(name, description, inputSchema, execute);
-      // Padrão W3C em teste no Chrome: agentes embutidos no navegador enxergam as mesmas ferramentas.
+      // W3C draft under trial in Chrome: agents built into the browser see the same tools.
       try { (document.modelContext ?? navigator.modelContext)?.registerTool?.({ name, description, inputSchema, execute }); } catch (e) { console.warn('modelContext', e); }
     }
   }
 }
 export async function link(app, page) {
-  if (LOCAL) for (const k of Object.keys(sessionStorage)) if (k.startsWith('webmcp_')) sessionStorage.removeItem(k); // no modo local o token é renovado a cada abertura
+  if (LOCAL) for (const k of Object.keys(sessionStorage)) if (k.startsWith('webmcp_')) sessionStorage.removeItem(k); // in local mode the token is renewed on every load
   mcp = new WebMCP({ inactivityTimeout: 2 ** 31 - 1 });
   register(app, page);
   fill(PAGES[page]); status();

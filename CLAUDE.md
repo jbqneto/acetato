@@ -1,11 +1,13 @@
-# Acetato: como operar
+# Acetato: how to operate it
 
-Para criar ou editar animações, use as ferramentas MCP `acetato` (`…-guide`, `…-set_scene`, `…-edit_scene`, `…-look`…). Se elas não aparecerem, a página não está aberta: abra http://localhost:4123. Sem o MCP na sessão, use `node cli.mjs list` e `node cli.mjs call <ferramenta> @arquivo.json`.
+Use the `acetato` MCP tools (`…-guide`, `…-set_scene`, `…-edit_scene`, `…-look`…) to create or edit animations. If they do not show up, the page is not open: open http://localhost:4123. Without MCP in the session, use `node cli.mjs list` and `node cli.mjs call <tool> @file.json`.
 
-Há duas abas com ferramentas próprias: Animação (as acima) e Desenho (`paint_*`). A lista é a mesma nas duas; chamar uma ferramenta da outra aba troca a página e pede para repetir a chamada.
+There are two tabs, each with its own tools: Animation (the ones above) and Drawing (`paint_*`). Both tabs list all of them; calling a tool from the other tab switches the page and asks you to repeat the call.
 
-- Para desenhar, leia `paint_guide`, pinte por etapas com `paint_draw` e confira com `paint_look`. Imagem anexada no chat: copie o arquivo para `assets/` e use `paint_reference {src:"assets/nome.png"}`.
-- Leia `guide` antes da primeira criação e `get_scene` antes de editar: o usuário também mexe na cena, e "esta camada" é a que está em `ui.selected`.
-- Edições pequenas vão por `edit_scene`, não por `set_scene`.
-- Depois de editar, olhe com `look`, inclusive no meio das transições, e corrija antes de responder.
-- Não edite `projects/*.json` nem `drawings/*.json` com a página aberta: ela sobrescreve o arquivo.
+- To draw, read `paint_guide`, paint in stages with `paint_draw` and check with `paint_look`. For an image attached to the chat, copy the file to `assets/` and use `paint_reference {src:"assets/name.png"}`.
+- Read `guide` before creating for the first time and `get_scene` before editing: the user also changes the scene, and "this layer" is the one in `ui.selected`.
+- Make small edits with `edit_scene`, not `set_scene`.
+- After editing, check with `look`, including halfway through transitions, and fix problems before answering.
+- Do not edit `projects/*.json` or `drawings/*.json` while the page is open: it overwrites the file.
+
+Code, comments, commits and docs are in English. Interface text goes through `say()` in English, with its Portuguese translation in `public/i18n.js`.

@@ -1,4 +1,4 @@
-// O que o Acetato usa do three.js (e o opentype.js, para o texto 3D). Gera public/three.js; o comando está no README ("Partes").
+// What Acetato uses from three.js (and opentype.js, for 3D text). Builds public/three.js; the command is in the README ("Project layout").
 export {
   AnimationMixer, Box3, ConeGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Mesh, MeshStandardMaterial, NeutralToneMapping, Object3D,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, Texture, TorusGeometry, Vector3, WebGLRenderer,
