@@ -102,7 +102,8 @@ function geometry(p, loaded) {
   if (p.shape === 'sphere') { const geo = new T.SphereGeometry(0.5, 72, 48).scale(w, h, z); geo.addGroup(0, Infinity, 1); return geo; }
   if (p.shape === 'cylinder') return paint(new T.CylinderGeometry(0.5, 0.5, 1, 72).scale(w, h, z), [0]);
   if (p.shape === 'cone') return paint(new T.ConeGeometry(0.5, 1, 72).scale(w, h, z), [0]);
-  return paint(new T.RoundedBoxGeometry(w, h, z, bevel ? 4 : 0, bevel * 0.5 * Math.min(w, h, z)), [4]);
+  // Without segments, RoundedBoxGeometry ignores the size and returns a cube of side 1.
+  return paint(bevel ? new T.RoundedBoxGeometry(w, h, z, 4, bevel * 0.5 * Math.min(w, h, z)) : new T.RoundedBoxGeometry(1, 1, 1, 0).scale(w, h, z), [4]);
 }
 const seen = (p) => p.opacity !== undefined || !!p.keys?.opacity;
 function build(parts, loaded) {
