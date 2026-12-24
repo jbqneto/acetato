@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acetato · Desenho</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23a9dcec'/><path d='M7 24 16 7l9 17' fill='none' stroke='%23d8402c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desenho.css">
+</head>
+<body class="paint">
+<header>
+  <strong class="brand">Acetato</strong>
+  <nav class="tabs" aria-label="Modo"><a href="desenho.html" aria-current="page">Desenho</a><a href="./" data-page="animacao">Animação</a></nav>
+  <select id="project" aria-label="Desenho"></select>
+  <button id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+  <button id="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
+  <p id="activity" role="status"></p>
+  <button id="link" data-on="0">Conectar agente</button>
+  <select id="kind" aria-label="Formato do arquivo"><option value="png,1">PNG</option><option value="png,4">PNG 4×</option><option value="png,8">PNG 8×</option><option value="jpeg,1">JPG</option></select>
+  <button id="export" class="primary">Exportar</button>
+</header>
+<div id="options" role="group" aria-label="Opções da ferramenta">
+  <b id="tool-name"></b>
+  <label data-for="brush eraser">Pincel <select id="brush"></select></label>
+  <label data-for="shape">Forma <select id="shape"><option value="rect">Retângulo</option><option value="ellipse">Elipse</option><option value="line">Linha</option></select></label>
+  <label data-for="shape">Pintura <select id="paint"><option value="stroke">Contorno</option><option value="fill">Preenchida</option><option value="both">As duas cores</option></select></label>
+  <label data-for="brush eraser smudge shape">Tamanho <input type="range" id="size" min="1" max="200"><output id="size-out"></output></label>
+  <label data-for="brush eraser shape bucket gradient">Opacidade <input type="range" id="opacity" min="5" max="100" value="100"><output id="opacity-out">100%</output></label>
+  <label data-for="bucket">Tolerância <input type="range" id="tolerance" min="0" max="120" value="24"></label>
+  <span data-for="select lasso">Delete apaga o que está dentro. <button id="deselect">Soltar seleção</button></span>
+  <span data-for="move">Arraste para mover a camada, ou só a parte selecionada.</span>
+  <span data-for="picker">Clique numa cor da tela. O botão direito escolhe a segunda cor.</span>
+  <span data-for="text">Clique na tela onde o texto começa.</span>
+  <span class="end"><button id="adjust">Ajustes da camada</button><button id="canvas-size">Tamanho da tela</button></span>
+</div>
+<main>
+  <div id="tools" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical"></div>
+  <section id="stage" tabindex="0" aria-label="Tela de pintura">
+    <div id="frame"><canvas id="view"></canvas></div>
+    <canvas id="over" aria-hidden="true"></canvas>
+  </section>
+  <aside>
+    <section id="colors" aria-label="Cores">
+      <div id="duo"><label class="well fg" title="Cor principal"><input type="color" id="fg" aria-label="Cor principal"></label><label class="well bg" title="Segunda cor (botão direito)"><input type="color" id="bg" aria-label="Segunda cor"></label><button id="swap" title="Trocar as cores (X)" aria-label="Trocar as cores">⇄</button><input id="hex" aria-label="Código da cor principal" maxlength="7" spellcheck="false"></div>
+      <div id="swatches"></div>
+    </section>
+    <section id="layers" aria-label="Camadas">
+      <h2>Camadas</h2>
+      <div class="mix"><select id="blend" aria-label="Mistura da camada"></select><input type="range" id="layer-opacity" min="0" max="100" aria-label="Opacidade da camada"></div>
+      <ol id="rows"></ol>
+      <div class="acts"><button data-act="add">Nova</button><button data-act="copy">Duplicar</button><button data-act="up" aria-label="Subir camada" title="Subir">↑</button><button data-act="down" aria-label="Descer camada" title="Descer">↓</button><button data-act="merge" title="Juntar com a de baixo">Juntar</button><button data-act="del">Apagar</button></div>
+    </section>
+    <section id="reference" aria-label="Imagem de referência">
+      <h2>Referência</h2>
+      <div id="ref-box"><p>Solte aqui a imagem que o agente deve usar como base.</p></div>
+      <div class="acts"><button id="ref-load">Escolher imagem</button><button id="ref-place" hidden>Pôr na tela</button><button id="ref-clear" hidden>Tirar</button></div>
+      <input type="file" id="file" accept="image/*" hidden>
+    </section>
+  </aside>
+</main>
+<footer>
+  <output id="pos"></output><output id="dims"></output>
+  <span class="zoom"><button id="fit">Encaixar</button><button id="z-out" aria-label="Afastar">−</button><input type="range" id="zoom" min="-5" max="6" step="0.05" aria-label="Zoom"><button id="z-in" aria-label="Aproximar">+</button><output id="z-val"></output></span>
+</footer>
+<div id="toast" role="alert" hidden></div>
+<dialog id="new"><form method="dialog"><h2>Novo desenho</h2>
+  <label>Nome <input name="name" required maxlength="70"></label>
+  <label>Tamanho <select name="preset"><option value="1200,900">Tela · 1200×900</option><option value="1080,1080">Quadrado · 1080×1080</option><option value="1080,1920">Em pé · 1080×1920</option><option value="1920,1080">Deitado · 1920×1080</option><option value="64,64">Pixel art · 64×64</option><option value="128,192">Pixel art · 128×192</option></select></label>
+  <div class="two"><label>Largura <input name="width" type="number" min="1" max="4096" value="1200" required></label><label>Altura <input name="height" type="number" min="1" max="4096" value="900" required></label></div>
+  <label class="check"><input type="checkbox" name="clear"> Fundo transparente</label>
+  <menu><button value="" formnovalidate>Cancelar</button><button class="primary" value="ok">Criar desenho</button></menu></form></dialog>
+<dialog id="resize"><form method="dialog"><h2>Tamanho da tela</h2>
+  <div class="two"><label>Largura <input name="width" type="number" min="1" max="4096" required></label><label>Altura <input name="height" type="number" min="1" max="4096" required></label></div>
+  <label class="check"><input type="checkbox" name="scale" checked> Redimensionar o desenho junto</label>
+  <menu><button value="" formnovalidate>Cancelar</button><button class="primary" value="ok">Aplicar tamanho</button></menu></form></dialog>
+<dialog id="type"><form method="dialog"><h2>Texto</h2>
+  <label>Texto <textarea name="text" rows="3" required></textarea></label>
+  <div class="two"><label>Fonte <input name="font" value="Archivo" list="fonts"></label><label>Tamanho <input name="size" type="number" min="1" max="1000" value="72" required></label></div>
+  <datalist id="fonts"><option>Archivo<option>UnifrakturCook<option>Playfair Display<option>Bebas Neue<option>Caveat<option>Press Start 2P</datalist>
+  <menu><button value="" formnovalidate>Cancelar</button><button class="primary" value="ok">Escrever</button></menu></form></dialog>
+<dialog id="fx"><form method="dialog"><h2>Ajustes da camada</h2><div id="sliders"></div>
+  <menu><button value="" formnovalidate>Cancelar</button><button class="primary" value="ok">Aplicar ajustes</button></menu></form></dialog>
+<script src="webmcp.js"></script>
+<script type="module" src="draw.js"></script>
+</body>
+</html>

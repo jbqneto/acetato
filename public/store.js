@@ -21,16 +21,27 @@ const files = (mode, fn) => new Promise((ok, no) => {
   tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => no(tx.error);
 });
 
-export const listProjects = async () => LOCAL ? api('GET', 'api/projects')
-  : (await files('readonly', (s) => s.getAll(IDBKeyRange.bound('projects/', 'projects/\uffff')))).map(({ name, saved }) => ({ name, saved })).sort((a, b) => b.saved - a.saved);
+// kind: 'projects' (animações) ou 'drawings' (desenhos).
+export const listProjects = async (kind = 'projects') => LOCAL ? api('GET', `api/${kind}`)
+  : (await files('readonly', (s) => s.getAll(IDBKeyRange.bound(`${kind}/`, `${kind}/\uffff`)))).map(({ name, saved }) => ({ name, saved })).sort((a, b) => b.saved - a.saved);
 
-export const putProject = (name, text) => LOCAL ? api('PUT', `projects/${encodeURIComponent(name)}`, text)
-  : files('readwrite', (s) => s.put({ name, saved: Date.now(), text }, `projects/${name}`));
+// Em Blob o texto só é lido ao abrir: listar desenhos de vários megabytes continua rápido.
+export const putProject = (name, text, kind = 'projects') => LOCAL ? api('PUT', `${kind}/${encodeURIComponent(name)}`, text)
+  : files('readwrite', (s) => s.put({ name, saved: Date.now(), text: new Blob([text]) }, `${kind}/${name}`));
 
-export async function getProject(name) {
-  if (LOCAL) { const r = await fetch(`projects/${encodeURIComponent(name)}`); return r.ok ? r.json() : null; }
-  const p = await files('readonly', (s) => s.get(`projects/${name}`));
-  return p ? JSON.parse(p.text) : null;
+export async function getProject(name, kind = 'projects') {
+  if (LOCAL) { const r = await fetch(`${kind}/${encodeURIComponent(name)}`); return r.ok ? r.json() : null; }
+  const p = await files('readonly', (s) => s.get(`${kind}/${name}`));
+  return p ? JSON.parse(typeof p.text === 'string' ? p.text : await p.text.text()) : null;
+}
+
+export const cleanName = (n) => String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 76) || 'Sem título'; // vira nome de arquivo
+export async function freeName(name, kind) {
+  const used = new Set((await listProjects(kind)).map((p) => p.name));
+  name = cleanName(name);
+  let n = name;
+  for (let i = 2; used.has(n); i++) n = `${name} ${i}`;
+  return n;
 }
 
 export async function putAsset(file) {

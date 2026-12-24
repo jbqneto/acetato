@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ease, EASES, mix, valueAt, ranks, normalize, validate } from './public/engine.js';
+import { readFileSync } from 'node:fs';
+import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt } from './public/engine.js';
 
 test('toda curva começa em 0 e termina em 1', () => {
   for (const e of [...Object.keys(EASES), [0.2, 0.8, 0.2, 1]]) { assert.ok(Math.abs(ease(e, 0)) < 1e-6, `${e} em 0`); assert.ok(Math.abs(ease(e, 1) - 1) < 1e-6, `${e} em 1`); }
@@ -36,4 +37,21 @@ test('validate aponta erro e aceita cena boa', () => {
     assert.ok(ok([bad]).errors.length, JSON.stringify(bad));
   assert.equal(ok([{ id: 'a', type: 'rect', texto: 1 }]).warnings.length, 1);
   assert.ok(ok([{ id: 'a', type: 'rect' }, { id: 'a', type: 'rect' }]).errors.length);
+});
+test('squash: estica no voo, achata na batida e volta ao normal parado', () => {
+  const y = (t) => [0, t < 0 ? 2000 * t : t < 1 ? -2000 * t : -2000], k = (t) => squashAt(y, t, 1).reduce((p, [a, f]) => p * (Math.abs(Math.sin((a * Math.PI) / 180)) > 0.5 ? f : 1), 1);
+  assert.ok(k(-0.5) > 1.2, 'voo'); assert.ok(k(0) < 0.8, 'batida'); assert.equal(k(2), 1);
+});
+test('validate: lag, parallax e loop por letra', () => {
+  const ok = (l) => validate(normalize({ layers: [{ id: 'p', type: 'null' }, { id: 'a', type: 'text', text: 'oi', parent: 'p', ...l }] }));
+  assert.deepEqual(ok({ lag: 0.1, parallax: 0.3, squash: 1, loop: [{ prop: 'y', by: 'char' }] }), { errors: [], warnings: [] });
+  for (const bad of [{ lag: '1' }, { loop: [{ prop: 'y', by: 'letra' }] }, { loop: [{ prop: 'size', by: 'char' }] }, { type: 'rect', loop: [{ prop: 'y', by: 'char' }] }]) assert.ok(ok(bad).errors.length, JSON.stringify(bad));
+  assert.equal(ok({ parent: undefined, lag: 0.1 }).warnings.length, 1);
+});
+test('a apresentação é uma cena válida e usa todo efeito que o README promete', () => {
+  const raw = readFileSync(new URL('./public/boas-vindas.json', import.meta.url), 'utf8'), s = JSON.parse(raw);
+  assert.deepEqual(validate(normalize(s)), { errors: [], warnings: [] });
+  const names = s.layers.filter((l) => l.id.startsWith('nome-')).map((l) => l.text.replace('\n', ' ').toLowerCase());
+  const promised = readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/Peça pelo nome: (.+?)\. A apr/)[1].split(/, | e (?=parallax)/);
+  assert.deepEqual([...names].sort(), [...promised].sort());
 });

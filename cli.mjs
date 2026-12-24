@@ -38,7 +38,7 @@ try {
   const r = await send('tools/call', { name: tool.name, arguments: args });
   for (const c of r.content) {
     if (c.type === 'text') console.log(c.text);
-    else { const f = path.join(mkdtempSync(path.join(process.env.ACETATO_OUT || os.tmpdir(), 'look-')), 'look.jpg'); writeFileSync(f, Buffer.from(c.data, 'base64')); console.log(`[imagem] ${f}`); }
+    else { const f = path.join(mkdtempSync(path.join(process.env.ACETATO_OUT || os.tmpdir(), 'look-')), `look.${c.mimeType === 'image/png' ? 'png' : 'jpg'}`); writeFileSync(f, Buffer.from(c.data, 'base64')); console.log(`[imagem] ${f}`); }
   }
   quit(r.isError ? 1 : 0);
 } catch (e) { console.error(e.message); quit(1); }

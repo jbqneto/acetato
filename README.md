@@ -1,6 +1,6 @@
 # Acetato
 
-Estúdio de motion graphics operado por conversa. O agente cria e edita a animação pelas ferramentas que a própria página oferece (WebMCP); você vê na hora e ajusta com o mouse.
+Estúdio de animação e desenho operado por conversa. O agente cria e edita pelas ferramentas que a própria página oferece (WebMCP); você vê na hora e ajusta com o mouse. O seletor no topo troca entre **Animação** e **Desenho**; quem chega pela primeira vez vê a apresentação (`public/boas-vindas.json`).
 
 **Usar online:** https://jbqneto.github.io/acetato/ (clique em **Conectar agente**).
 
@@ -12,6 +12,20 @@ Estúdio de motion graphics operado por conversa. O agente cria e edita a anima�
 Precisa de Node 22+ e, para exportar, de ffmpeg. Não há `npm install`. As fontes vêm do Google Fonts (internet).
 
 Atalhos: Espaço toca, `,` e `.` andam um quadro, Ctrl+Z desfaz, Ctrl+D duplica, Delete exclui, setas movem (Shift = 10 px). O losango ao lado de um campo cria um keyframe no instante do cursor.
+
+## Efeitos
+
+Peça pelo nome: fade in, fade out, slide, pop, blur, mask, stagger, typewriter, wave, bounce, squash & stretch, anticipation, overshoot, follow through, easing, float, wiggle, morph, trim path e parallax. A apresentação mostra todos (menu de projetos, **Ver a apresentação**), e as receitas ficam no manual do agente (`guide`).
+
+No painel da camada, **Elasticidade** estica e achata conforme a velocidade. Em camada presa a outra (`parent`), **Atraso** dá inércia e **Parallax** dá profundidade.
+
+## Desenho
+
+Tela com camadas, 8 pincéis, seleção, balde, degradê, texto, ajustes e pixel art. O agente pinta na mesma tela, traço a traço, com desfazer em comum. Exemplo de pedido: “recrie a Mona Lisa pixel a pixel, num estilo gótico”.
+
+Para mandar uma imagem de base, solte o arquivo no painel **Referência**. No modo local o agente também pode copiar o arquivo para `assets/`. Uma imagem anexada só no chat não chega à página sozinha.
+
+Atalhos: B pincel, E borracha, V mover, M seleção, L laço, G balde, I conta-gotas, U formas, T texto; `[` e `]` mudam o tamanho, X troca as cores, Ctrl+roda dá zoom, Ctrl+V cola uma imagem.
 
 ## Som
 
@@ -33,8 +47,9 @@ O pacote do npm escuta a porta 4797 em todas as interfaces de rede (protegida po
 - `public/app.js`: interface, histórico, projetos.
 - `public/sounds.js`: efeitos e mixagem. `public/store.js`: pasta local ou navegador. `public/connect.js`: ligação com o agente.
 - `public/tools.js`: as ferramentas do agente e o manual do formato (`guide`).
+- `public/desenho.html`, `public/draw.js`: a aba Desenho. `public/paint.js`: motor de pintura. `public/paint-tools.js`: ferramentas `paint_*` e o manual (`paint_guide`).
 - `server.mjs`: arquivos, export por ffmpeg e ponte WebMCP. Só atende a própria máquina.
 - `mcp.mjs`: entrada MCP; sobe o servidor se preciso. `cli.mjs`: as mesmas ferramentas pelo terminal.
-- `projects/` cenas em JSON, `assets/` imagens e áudios, `exports/` vídeos.
+- `projects/` cenas em JSON, `drawings/` desenhos (fora do git), `assets/` imagens e áudios, `exports/` vídeos.
 
 Testes: `node --test`.

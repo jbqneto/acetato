@@ -1,0 +1,2850 @@
+{
+ "name": "Conheça o Acetato",
+ "width": 1920,
+ "height": 1080,
+ "fps": 30,
+ "duration": 54,
+ "background": "#e9eae5",
+ "layers": [
+  {
+   "id": "furos",
+   "name": "Furos do papel",
+   "type": "path",
+   "x": 960,
+   "y": 1020,
+   "fill": "#cfd3cc",
+   "d": "M-300 -12h90a12 12 0 0 1 0 24h-90a12 12 0 0 1 0 -24ZM210 -12h90a12 12 0 0 1 0 24h-90a12 12 0 0 1 0 -24ZM-15 0a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z",
+   "start": 0,
+   "end": 54
+  },
+  {
+   "id": "chao",
+   "name": "Chão",
+   "type": "path",
+   "x": 960,
+   "y": 624,
+   "stroke": "#22262a",
+   "strokeWidth": 7,
+   "d": "M-420 0H420",
+   "start": 2.35,
+   "end": 7.35,
+   "in": {
+    "preset": "draw",
+    "duration": 0.5,
+    "ease": "outExpo"
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "chao-2",
+   "name": "Chão",
+   "type": "path",
+   "x": 1420,
+   "y": 624,
+   "stroke": "#22262a",
+   "strokeWidth": 7,
+   "d": "M-380 0H380",
+   "start": 21,
+   "end": 27.45,
+   "in": {
+    "preset": "draw",
+    "duration": 0.5,
+    "ease": "outExpo"
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "alvo",
+   "name": "Ponto de chegada",
+   "type": "path",
+   "x": 1400,
+   "y": 545,
+   "d": "M0 -130V60",
+   "stroke": "#1877b4",
+   "strokeWidth": 6,
+   "dash": [
+    16,
+    14
+   ],
+   "cap": "butt",
+   "start": 25.3,
+   "end": 27.3,
+   "in": {
+    "preset": "fade",
+    "duration": 0.2
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "guia",
+   "name": "Guia do rabo",
+   "type": "null",
+   "x": 1400,
+   "y": 545,
+   "start": 27.3,
+   "end": 30.1,
+   "keys": {
+    "x": [
+     { "t": 0, "v": 1400 },
+     { "t": 0.45, "v": 1200, "ease": "inOut" },
+     { "t": 1.05, "v": 1640, "ease": "inOut" },
+     { "t": 1.65, "v": 1200, "ease": "inOut" },
+     { "t": 2.15, "v": 1420, "ease": "inOut" }
+    ],
+    "y": [
+     { "t": 0, "v": 545 },
+     { "t": 0.45, "v": 190, "ease": "inOut" }
+    ]
+   }
+  },
+  {
+   "id": "rabo-1",
+   "name": "Rabo 1",
+   "type": "ellipse",
+   "width": 62,
+   "height": 62,
+   "x": 0,
+   "y": 0,
+   "fill": "#1877b4",
+   "parent": "guia",
+   "lag": 0.055,
+   "start": 27.3,
+   "end": 29.95,
+   "keys": {
+    "y": [
+     { "t": 0.15, "v": 0 },
+     { "t": 0.6, "v": 118, "ease": "outBack" }
+    ],
+    "opacity": [
+     { "t": 0.1, "v": 0 },
+     { "t": 0.2, "v": 1 }
+    ]
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "rabo-2",
+   "name": "Rabo 2",
+   "type": "ellipse",
+   "width": 52,
+   "height": 52,
+   "x": 0,
+   "y": 0,
+   "fill": "#8ecfe4",
+   "parent": "rabo-1",
+   "lag": 0.055,
+   "start": 27.3,
+   "end": 29.95,
+   "keys": {
+    "y": [
+     { "t": 0.15, "v": 0 },
+     { "t": 0.6, "v": 62, "ease": "outBack" }
+    ],
+    "opacity": [
+     { "t": 0.1, "v": 0 },
+     { "t": 0.2, "v": 1 }
+    ]
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "rabo-3",
+   "name": "Rabo 3",
+   "type": "ellipse",
+   "width": 43,
+   "height": 43,
+   "x": 0,
+   "y": 0,
+   "fill": "#1877b4",
+   "parent": "rabo-2",
+   "lag": 0.055,
+   "start": 27.3,
+   "end": 29.95,
+   "keys": {
+    "y": [
+     { "t": 0.15, "v": 0 },
+     { "t": 0.6, "v": 58, "ease": "outBack" }
+    ],
+    "opacity": [
+     { "t": 0.1, "v": 0 },
+     { "t": 0.2, "v": 1 }
+    ]
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "rabo-4",
+   "name": "Rabo 4",
+   "type": "ellipse",
+   "width": 35,
+   "height": 35,
+   "x": 0,
+   "y": 0,
+   "fill": "#8ecfe4",
+   "parent": "rabo-3",
+   "lag": 0.055,
+   "start": 27.3,
+   "end": 29.95,
+   "keys": {
+    "y": [
+     { "t": 0.15, "v": 0 },
+     { "t": 0.6, "v": 54, "ease": "outBack" }
+    ],
+    "opacity": [
+     { "t": 0.1, "v": 0 },
+     { "t": 0.2, "v": 1 }
+    ]
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "rabo-5",
+   "name": "Rabo 5",
+   "type": "ellipse",
+   "width": 28,
+   "height": 28,
+   "x": 0,
+   "y": 0,
+   "fill": "#1877b4",
+   "parent": "rabo-4",
+   "lag": 0.055,
+   "start": 27.3,
+   "end": 29.95,
+   "keys": {
+    "y": [
+     { "t": 0.15, "v": 0 },
+     { "t": 0.6, "v": 50, "ease": "outBack" }
+    ],
+    "opacity": [
+     { "t": 0.1, "v": 0 },
+     { "t": 0.2, "v": 1 }
+    ]
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   }
+  },
+  {
+   "id": "trilho-1",
+   "name": "Trilho linear",
+   "type": "path",
+   "x": 1360,
+   "y": 228,
+   "d": "M-420 0H420",
+   "stroke": "#b9beb6",
+   "strokeWidth": 5,
+   "start": 30.1,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "draw",
+    "duration": 0.4
+   }
+  },
+  {
+   "id": "trilho-2",
+   "name": "Trilho ease in",
+   "type": "path",
+   "x": 1360,
+   "y": 358,
+   "d": "M-420 0H420",
+   "stroke": "#b9beb6",
+   "strokeWidth": 5,
+   "start": 30.15,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "draw",
+    "duration": 0.4
+   }
+  },
+  {
+   "id": "trilho-3",
+   "name": "Trilho ease out",
+   "type": "path",
+   "x": 1360,
+   "y": 488,
+   "d": "M-420 0H420",
+   "stroke": "#b9beb6",
+   "strokeWidth": 5,
+   "start": 30.2,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "draw",
+    "duration": 0.4
+   }
+  },
+  {
+   "id": "trilho-4",
+   "name": "Trilho ease in-out",
+   "type": "path",
+   "x": 1360,
+   "y": 618,
+   "d": "M-420 0H420",
+   "stroke": "#b9beb6",
+   "strokeWidth": 5,
+   "start": 30.25,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "draw",
+    "duration": 0.4
+   }
+  },
+  {
+   "id": "iris",
+   "name": "Bola vira o fundo",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "x": 960,
+   "y": 545,
+   "fill": "#d8402c",
+   "start": 7.2,
+   "end": 21,
+   "keys": {
+    "x": [
+     { "t": 13.32, "v": 960 },
+     { "t": 13.8, "v": 1400, "ease": "inOut" }
+    ],
+    "scale": [
+     { "t": 0, "v": 1 },
+     { "t": 0.65, "v": 15.5, "ease": "inExpo" },
+     { "t": 13.32, "v": 15.5 },
+     { "t": 13.8, "v": 1, "ease": "outExpo" }
+    ]
+   }
+  },
+  {
+   "id": "bola-fisica",
+   "name": "Bola: física",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "originY": 1,
+   "fill": "#d8402c",
+   "start": 21,
+   "end": 30.2,
+   "squash": 1,
+   "keys": {
+    "x": [
+     { "t": 0, "v": 1400 },
+     { "t": 1.95, "v": 1400 },
+     { "t": 2.35, "v": 1260, "ease": "inOut" },
+     { "t": 2.75, "v": 1260 },
+     { "t": 3.4, "v": 1150, "ease": "out" },
+     { "t": 3.68, "v": 1690, "ease": "in" },
+     { "t": 4.6, "v": 1690 },
+     { "t": 6, "v": 1400, "ease": "outElastic" },
+     { "t": 6.3, "v": 1400 },
+     { "t": 6.75, "v": 1200, "ease": "inOut" },
+     { "t": 7.35, "v": 1640, "ease": "inOut" },
+     { "t": 7.95, "v": 1200, "ease": "inOut" },
+     { "t": 8.45, "v": 1420, "ease": "inOut" },
+     { "t": 8.75, "v": 1420 },
+     { "t": 9.2, "v": 980, "ease": "inOut" }
+    ],
+    "y": [
+     { "t": 0.1, "v": 545 },
+     { "t": 0.5, "v": 165, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 0.9, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 0.95, "v": 545 },
+     { "t": 1.3, "v": 265, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 1.65, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 1.69, "v": 545 },
+     { "t": 1.87, "v": 455, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 2.05, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 6.3, "v": 545 },
+     { "t": 6.75, "v": 190, "ease": "inOut" },
+     { "t": 8.75, "v": 190 },
+     { "t": 9.2, "v": 146.5, "ease": "inOut" }
+    ],
+    "scale": [
+     { "t": 8.75, "v": 1 },
+     { "t": 9.2, "v": 0.42, "ease": "inOut" }
+    ],
+    "scaleX": [
+     { "t": 2.8, "v": 1 },
+     { "t": 3.4, "v": 1.22, "ease": "out" },
+     { "t": 3.55, "v": 1, "ease": "in" }
+    ],
+    "scaleY": [
+     { "t": 2.8, "v": 1 },
+     { "t": 3.4, "v": 0.8, "ease": "out" },
+     { "t": 3.55, "v": 1, "ease": "in" }
+    ]
+   }
+  },
+  {
+   "id": "corredor-1",
+   "name": "Bola linear",
+   "type": "ellipse",
+   "width": 63,
+   "height": 63,
+   "x": 980,
+   "y": 190,
+   "fill": "#d8402c",
+   "start": 30.2,
+   "end": 33.3,
+   "keys": {
+    "x": [
+     { "t": 0.45, "v": 980 },
+     { "t": 1.75, "v": 1740, "ease": "linear" },
+     { "t": 1.9, "v": 1740 },
+     { "t": 3, "v": 980, "ease": "linear" }
+    ]
+   }
+  },
+  {
+   "id": "corredor-2",
+   "name": "Bola ease in",
+   "type": "ellipse",
+   "width": 63,
+   "height": 63,
+   "x": 980,
+   "y": 320,
+   "fill": "#d8402c",
+   "start": 30.2,
+   "end": 33.5,
+   "in": {
+    "preset": "pop",
+    "duration": 0.3,
+    "ease": "outBack"
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   },
+   "keys": {
+    "x": [
+     { "t": 0.45, "v": 980 },
+     { "t": 1.75, "v": 1740, "ease": "in" },
+     { "t": 1.9, "v": 1740 },
+     { "t": 3, "v": 980, "ease": "in" }
+    ]
+   }
+  },
+  {
+   "id": "corredor-3",
+   "name": "Bola ease out",
+   "type": "ellipse",
+   "width": 63,
+   "height": 63,
+   "x": 980,
+   "y": 450,
+   "fill": "#d8402c",
+   "start": 30.2,
+   "end": 33.5,
+   "in": {
+    "preset": "pop",
+    "duration": 0.3,
+    "ease": "outBack"
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   },
+   "keys": {
+    "x": [
+     { "t": 0.45, "v": 980 },
+     { "t": 1.75, "v": 1740, "ease": "out" },
+     { "t": 1.9, "v": 1740 },
+     { "t": 3, "v": 980, "ease": "out" }
+    ]
+   }
+  },
+  {
+   "id": "corredor-4",
+   "name": "Bola ease in-out",
+   "type": "ellipse",
+   "width": 63,
+   "height": 63,
+   "x": 980,
+   "y": 580,
+   "fill": "#d8402c",
+   "start": 30.2,
+   "end": 33.5,
+   "in": {
+    "preset": "pop",
+    "duration": 0.3,
+    "ease": "outBack"
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2
+   },
+   "keys": {
+    "x": [
+     { "t": 0.45, "v": 980 },
+     { "t": 1.75, "v": 1740, "ease": "inOut" },
+     { "t": 1.9, "v": 1740 },
+     { "t": 3, "v": 980, "ease": "inOut" }
+    ]
+   }
+  },
+  {
+   "id": "sombra-float",
+   "name": "Sombra",
+   "type": "ellipse",
+   "width": 190,
+   "height": 26,
+   "x": 1400,
+   "y": 640,
+   "fill": "#22262a2a",
+   "start": 33.6,
+   "end": 35.5,
+   "in": {
+    "preset": "pop",
+    "duration": 0.4
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.15
+   },
+   "loop": [
+    {
+     "prop": "scale",
+     "amp": 0.18,
+     "period": 1.8,
+     "phase": 0.1667
+    }
+   ]
+  },
+  {
+   "id": "bola-float",
+   "name": "Bola: float",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "fill": "#d8402c",
+   "x": 1400,
+   "y": 400,
+   "start": 33.3,
+   "end": 35.4,
+   "loop": [
+    {
+     "prop": "y",
+     "amp": 55,
+     "period": 1.8
+    }
+   ],
+   "keys": {
+    "x": [
+     { "t": 0, "v": 980 },
+     { "t": 0.45, "v": 1400, "ease": "inOut" }
+    ],
+    "y": [
+     { "t": 0, "v": 190 },
+     { "t": 0.45, "v": 400, "ease": "inOut" }
+    ],
+    "scale": [
+     { "t": 0, "v": 0.42 },
+     { "t": 0.45, "v": 1, "ease": "inOut" }
+    ]
+   }
+  },
+  {
+   "id": "bola-wiggle",
+   "name": "Bola: wiggle",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "fill": "#d8402c",
+   "x": 1400,
+   "y": 400,
+   "start": 35.4,
+   "end": 36.8,
+   "loop": [
+    {
+     "prop": "x",
+     "amp": 60,
+     "period": 0.11,
+     "wave": "noise"
+    },
+    {
+     "prop": "y",
+     "amp": 60,
+     "period": 0.11,
+     "wave": "noise"
+    }
+   ]
+  },
+  {
+   "id": "forma",
+   "name": "Forma que se transforma",
+   "type": "path",
+   "x": 1400,
+   "y": 400,
+   "fill": "#d8402c",
+   "start": 36.8,
+   "end": 39.3,
+   "out": {
+    "preset": "spin",
+    "duration": 0.3
+   },
+   "keys": {
+    "d": [
+     { "t": 0.15, "v": "M0.0 -75.0L4.7 -74.9L9.4 -74.4L14.1 -73.7L18.7 -72.6L23.2 -71.3L27.6 -69.7L31.9 -67.9L36.1 -65.7L40.2 -63.3L44.1 -60.7L47.8 -57.8L51.3 -54.7L54.7 -51.3L57.8 -47.8L60.7 -44.1L63.3 -40.2L65.7 -36.1L67.9 -31.9L69.7 -27.6L71.3 -23.2L72.6 -18.7L73.7 -14.1L74.4 -9.4L74.9 -4.7L75.0 -0.0L74.9 4.7L74.4 9.4L73.7 14.1L72.6 18.7L71.3 23.2L69.7 27.6L67.9 31.9L65.7 36.1L63.3 40.2L60.7 44.1L57.8 47.8L54.7 51.3L51.3 54.7L47.8 57.8L44.1 60.7L40.2 63.3L36.1 65.7L31.9 67.9L27.6 69.7L23.2 71.3L18.7 72.6L14.1 73.7L9.4 74.4L4.7 74.9L0.0 75.0L-4.7 74.9L-9.4 74.4L-14.1 73.7L-18.7 72.6L-23.2 71.3L-27.6 69.7L-31.9 67.9L-36.1 65.7L-40.2 63.3L-44.1 60.7L-47.8 57.8L-51.3 54.7L-54.7 51.3L-57.8 47.8L-60.7 44.1L-63.3 40.2L-65.7 36.1L-67.9 31.9L-69.7 27.6L-71.3 23.2L-72.6 18.7L-73.7 14.1L-74.4 9.4L-74.9 4.7L-75.0 0.0L-74.9 -4.7L-74.4 -9.4L-73.7 -14.1L-72.6 -18.7L-71.3 -23.2L-69.7 -27.6L-67.9 -31.9L-65.7 -36.1L-63.3 -40.2L-60.7 -44.1L-57.8 -47.8L-54.7 -51.3L-51.3 -54.7L-47.8 -57.8L-44.1 -60.7L-40.2 -63.3L-36.1 -65.7L-31.9 -67.9L-27.6 -69.7L-23.2 -71.3L-18.7 -72.6L-14.1 -73.7L-9.4 -74.4L-4.7 -74.9Z" },
+     { "t": 0.65, "v": "M0.0 -77.5L6.3 -100.7L14.6 -115.7L24.5 -128.1L35.5 -138.1L47.4 -146.0L60.2 -151.9L73.2 -155.5L86.5 -157.0L99.4 -156.6L112.1 -154.4L124.5 -150.4L136.0 -144.9L146.8 -137.9L156.6 -129.5L165.1 -119.9L172.3 -109.3L177.9 -97.6L181.7 -85.6L183.7 -72.8L183.8 -59.8L181.9 -46.7L178.2 -33.9L172.9 -21.7L166.8 -10.6L159.7 -0.1L152.2 9.6L144.5 18.4L137.2 26.2L130.2 33.2L123.2 39.9L116.4 46.1L110.1 51.7L103.8 57.2L98.1 62.1L92.4 66.9L86.8 71.7L81.2 76.5L76.1 80.9L70.6 85.6L65.4 90.2L60.2 94.8L54.9 99.6L49.3 104.8L43.7 110.2L37.9 116.0L31.6 122.7L24.9 130.2L17.5 139.4L9.5 151.3L0.0 175.5L-9.5 151.3L-17.5 139.4L-24.9 130.2L-31.6 122.7L-37.9 116.0L-43.7 110.2L-49.3 104.8L-54.9 99.6L-60.2 94.8L-65.4 90.2L-70.6 85.6L-76.1 80.9L-81.2 76.5L-86.8 71.7L-92.4 66.9L-98.1 62.1L-103.8 57.2L-110.1 51.7L-116.4 46.1L-123.2 39.9L-130.2 33.2L-137.2 26.2L-144.5 18.4L-152.2 9.6L-159.7 -0.1L-166.8 -10.6L-172.9 -21.7L-178.2 -33.9L-181.9 -46.7L-183.8 -59.8L-183.7 -72.8L-181.7 -85.6L-177.9 -97.6L-172.3 -109.3L-165.1 -119.9L-156.6 -129.5L-146.8 -137.9L-136.0 -144.9L-124.5 -150.4L-112.1 -154.4L-99.4 -156.6L-86.5 -157.0L-73.2 -155.5L-60.2 -151.9L-47.4 -146.0L-35.5 -138.1L-24.5 -128.1L-14.6 -115.7L-6.3 -100.7Z", "ease": "inOutBack" },
+     { "t": 1.25, "v": "M0.0 -77.5L6.3 -100.7L14.6 -115.7L24.5 -128.1L35.5 -138.1L47.4 -146.0L60.2 -151.9L73.2 -155.5L86.5 -157.0L99.4 -156.6L112.1 -154.4L124.5 -150.4L136.0 -144.9L146.8 -137.9L156.6 -129.5L165.1 -119.9L172.3 -109.3L177.9 -97.6L181.7 -85.6L183.7 -72.8L183.8 -59.8L181.9 -46.7L178.2 -33.9L172.9 -21.7L166.8 -10.6L159.7 -0.1L152.2 9.6L144.5 18.4L137.2 26.2L130.2 33.2L123.2 39.9L116.4 46.1L110.1 51.7L103.8 57.2L98.1 62.1L92.4 66.9L86.8 71.7L81.2 76.5L76.1 80.9L70.6 85.6L65.4 90.2L60.2 94.8L54.9 99.6L49.3 104.8L43.7 110.2L37.9 116.0L31.6 122.7L24.9 130.2L17.5 139.4L9.5 151.3L0.0 175.5L-9.5 151.3L-17.5 139.4L-24.9 130.2L-31.6 122.7L-37.9 116.0L-43.7 110.2L-49.3 104.8L-54.9 99.6L-60.2 94.8L-65.4 90.2L-70.6 85.6L-76.1 80.9L-81.2 76.5L-86.8 71.7L-92.4 66.9L-98.1 62.1L-103.8 57.2L-110.1 51.7L-116.4 46.1L-123.2 39.9L-130.2 33.2L-137.2 26.2L-144.5 18.4L-152.2 9.6L-159.7 -0.1L-166.8 -10.6L-172.9 -21.7L-178.2 -33.9L-181.9 -46.7L-183.8 -59.8L-183.7 -72.8L-181.7 -85.6L-177.9 -97.6L-172.3 -109.3L-165.1 -119.9L-156.6 -129.5L-146.8 -137.9L-136.0 -144.9L-124.5 -150.4L-112.1 -154.4L-99.4 -156.6L-86.5 -157.0L-73.2 -155.5L-60.2 -151.9L-47.4 -146.0L-35.5 -138.1L-24.5 -128.1L-14.6 -115.7L-6.3 -100.7Z" },
+     { "t": 1.75, "v": "M0.0 -215.0L5.9 -201.6L11.8 -188.2L17.6 -174.8L23.5 -161.4L29.4 -148.0L35.3 -134.5L41.1 -121.1L47.0 -107.7L52.9 -94.3L58.8 -80.9L73.3 -79.5L87.9 -78.0L102.5 -76.6L117.1 -75.1L131.6 -73.7L146.2 -72.2L160.8 -70.8L175.3 -69.3L189.9 -67.9L204.5 -66.4L193.5 -56.7L182.6 -47.0L171.7 -37.2L160.7 -27.5L149.8 -17.8L138.9 -8.0L127.9 1.7L117.0 11.4L106.0 21.2L95.1 30.9L98.2 45.2L101.4 59.5L104.5 73.8L107.6 88.1L110.7 102.4L113.9 116.7L117.0 131.0L120.1 145.3L123.2 159.6L126.4 173.9L113.7 166.5L101.1 159.2L88.5 151.8L75.8 144.4L63.2 137.0L50.5 129.6L37.9 122.2L25.3 114.8L12.6 107.4L0.0 100.0L-12.6 107.4L-25.3 114.8L-37.9 122.2L-50.5 129.6L-63.2 137.0L-75.8 144.4L-88.5 151.8L-101.1 159.2L-113.7 166.5L-126.4 173.9L-123.2 159.6L-120.1 145.3L-117.0 131.0L-113.9 116.7L-110.7 102.4L-107.6 88.1L-104.5 73.8L-101.4 59.5L-98.2 45.2L-95.1 30.9L-106.0 21.2L-117.0 11.4L-127.9 1.7L-138.9 -8.0L-149.8 -17.8L-160.7 -27.5L-171.7 -37.2L-182.6 -47.0L-193.5 -56.7L-204.5 -66.4L-189.9 -67.9L-175.3 -69.3L-160.8 -70.8L-146.2 -72.2L-131.6 -73.7L-117.1 -75.1L-102.5 -76.6L-87.9 -78.0L-73.3 -79.5L-58.8 -80.9L-52.9 -94.3L-47.0 -107.7L-41.1 -121.1L-35.3 -134.5L-29.4 -148.0L-23.5 -161.4L-17.6 -174.8L-11.8 -188.2L-5.9 -201.6Z", "ease": "inOutBack" }
+    ],
+    "fill": [
+     { "t": 1.25, "v": "#d8402c" },
+     { "t": 1.75, "v": "#1877b4" }
+    ]
+   }
+  },
+  {
+   "id": "linha",
+   "name": "Linha desenhada",
+   "type": "path",
+   "x": 1410,
+   "y": 420,
+   "stroke": "#d8402c",
+   "strokeWidth": 20,
+   "d": "M-390 120C-300 120 -190 60 -190 -60C-190 -190 -330 -190 -330 -60C-330 70 -110 130 -10 40C80 -40 60 -190 -30 -190C-120 -190 -130 -40 -30 40C80 125 260 90 260 -60C260 -190 120 -190 120 -60C120 60 260 120 390 120",
+   "start": 39.2,
+   "end": 41.4,
+   "keys": {
+    "trimEnd": [
+     { "t": 0.1, "v": 0 },
+     { "t": 1.25, "v": 1, "ease": "inOut" }
+    ],
+    "trimStart": [
+     { "t": 1.4, "v": 0 },
+     { "t": 2.15, "v": 1, "ease": "inOut" }
+    ]
+   }
+  },
+  {
+   "id": "ceu",
+   "name": "Céu",
+   "type": "rect",
+   "width": 1920,
+   "height": 1080,
+   "fill": "#bfe3ee",
+   "start": 41.3,
+   "end": 43.95,
+   "in": {
+    "preset": "wipe",
+    "duration": 0.4,
+    "ease": "out"
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.35
+   }
+  },
+  {
+   "id": "camera",
+   "name": "Câmera",
+   "type": "null",
+   "x": 960,
+   "y": 540,
+   "start": 41.3,
+   "end": 43.95,
+   "keys": {
+    "x": [
+     { "t": 0.1, "v": 1260 },
+     { "t": 2.6, "v": 360, "ease": "inOut" }
+    ]
+   }
+  },
+  {
+   "id": "sol",
+   "name": "Sol",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "parent": "camera",
+   "parallax": 0.06,
+   "x": 400,
+   "y": -240,
+   "fill": "#d8402c",
+   "start": 41.3,
+   "end": 43.6,
+   "in": {
+    "preset": "pop",
+    "duration": 0.5,
+    "delay": 0.1,
+    "ease": "outBack"
+   }
+  },
+  {
+   "id": "morros-1",
+   "name": "Morros ao fundo",
+   "type": "path",
+   "parent": "camera",
+   "parallax": 0.3,
+   "x": 0,
+   "y": 0,
+   "d": "M-1700 700V40Q-1440 -260 -1180 40T-660 40Q-400 -260 -140 40T380 40Q640 -260 900 40T1420 40Q1680 -260 1940 40T2460 40Q2720 -260 2980 40T3500 40V700Z",
+   "fill": "#69b4d6",
+   "start": 41.3,
+   "end": 43.95,
+   "in": {
+    "duration": 0.55,
+    "delay": 0.2,
+    "ease": "outExpo",
+    "from": {
+     "y": 700
+    }
+   },
+   "out": {
+    "duration": 0.4,
+    "delay": 0.12,
+    "ease": "inExpo",
+    "from": {
+     "y": 700
+    }
+   }
+  },
+  {
+   "id": "morros-2",
+   "name": "Morros do meio",
+   "type": "path",
+   "parent": "camera",
+   "parallax": 0.65,
+   "x": 180,
+   "y": 0,
+   "d": "M-1700 700V110Q-1490 -190 -1280 110T-860 110Q-650 -190 -440 110T-20 110Q190 -190 400 110T820 110Q1030 -190 1240 110T1660 110Q1870 -190 2080 110T2500 110V700Z",
+   "fill": "#1877b4",
+   "start": 41.3,
+   "end": 43.95,
+   "in": {
+    "duration": 0.55,
+    "delay": 0.26,
+    "ease": "outExpo",
+    "from": {
+     "y": 700
+    }
+   },
+   "out": {
+    "duration": 0.4,
+    "delay": 0.06,
+    "ease": "inExpo",
+    "from": {
+     "y": 700
+    }
+   }
+  },
+  {
+   "id": "arvores",
+   "name": "Árvores da frente",
+   "type": "polygon",
+   "parent": "camera",
+   "parallax": 1.4,
+   "x": 300,
+   "y": 80,
+   "sides": 3,
+   "width": 250,
+   "height": 520,
+   "fill": "#22262a",
+   "repeat": {
+    "count": 6,
+    "x": 720
+   },
+   "start": 41.3,
+   "end": 43.95,
+   "in": {
+    "duration": 0.55,
+    "delay": 0.32,
+    "ease": "outExpo",
+    "from": {
+     "y": 700
+    }
+   },
+   "out": {
+    "duration": 0.4,
+    "delay": 0,
+    "ease": "inExpo",
+    "from": {
+     "y": 700
+    }
+   }
+  },
+  {
+   "id": "terra",
+   "name": "Chão da frente",
+   "type": "rect",
+   "x": 960,
+   "y": 880,
+   "width": 1920,
+   "height": 400,
+   "fill": "#22262a",
+   "start": 41.3,
+   "end": 43.95,
+   "in": {
+    "duration": 0.55,
+    "delay": 0.32,
+    "ease": "outExpo",
+    "from": {
+     "y": 700
+    }
+   },
+   "out": {
+    "duration": 0.4,
+    "delay": 0,
+    "ease": "inExpo",
+    "from": {
+     "y": 700
+    }
+   }
+  },
+  {
+   "id": "cebola",
+   "name": "Papel cebola",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "originY": 1,
+   "x": 960,
+   "y": 620,
+   "start": 4,
+   "end": 5.75,
+   "stroke": "#8ecfe4",
+   "strokeWidth": 4,
+   "repeat": {
+    "count": 5,
+    "delay": 0.07,
+    "opacity": 0.8
+   },
+   "in": {
+    "preset": "fade",
+    "duration": 0.2
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.2
+   },
+   "keys": {
+    "y": [
+     { "t": 0, "v": 545 },
+     { "t": 0.4, "v": 115, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 0.8, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 1.12, "v": 285, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 1.44, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] }
+    ]
+   }
+  },
+  {
+   "id": "nome-bounce",
+   "name": "Nome: Bounce",
+   "type": "text",
+   "text": "Bounce",
+   "start": 4,
+   "end": 5.85,
+   "x": 170,
+   "y": 400,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "duration": 0.95,
+    "ease": "outBounce",
+    "from": {
+     "y": -560
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-fade-in",
+   "name": "Nome: Fade in",
+   "type": "text",
+   "text": "Fade in",
+   "start": 7.8,
+   "end": 9.3,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "preset": "fade",
+    "duration": 0.9,
+    "ease": "linear"
+   }
+  },
+  {
+   "id": "nome-fade-out",
+   "name": "Nome: Fade out",
+   "type": "text",
+   "text": "Fade out",
+   "start": 9.3,
+   "end": 10.65,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "out": {
+    "preset": "fade",
+    "duration": 0.9,
+    "ease": "linear"
+   }
+  },
+  {
+   "id": "nome-slide",
+   "name": "Nome: Slide",
+   "type": "text",
+   "text": "Slide",
+   "start": 10.65,
+   "end": 11.95,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "duration": 0.5,
+    "ease": "outExpo",
+    "from": {
+     "x": -1500
+    }
+   },
+   "out": {
+    "duration": 0.32,
+    "ease": "inExpo",
+    "from": {
+     "x": 1500
+    }
+   }
+  },
+  {
+   "id": "nome-pop",
+   "name": "Nome: Pop",
+   "type": "text",
+   "text": "Pop",
+   "start": 11.95,
+   "end": 13.15,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "preset": "pop",
+    "duration": 0.5,
+    "ease": "outBack"
+   },
+   "out": {
+    "preset": "pop",
+    "duration": 0.2,
+    "ease": "inBack"
+   }
+  },
+  {
+   "id": "nome-blur",
+   "name": "Nome: Blur",
+   "type": "text",
+   "text": "Blur",
+   "start": 13.15,
+   "end": 14.45,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "duration": 0.8,
+    "ease": "out",
+    "from": {
+     "blur": 60,
+     "opacity": 0
+    }
+   },
+   "out": {
+    "duration": 0.25,
+    "from": {
+     "blur": 40,
+     "opacity": 0
+    }
+   }
+  },
+  {
+   "id": "nome-mask",
+   "name": "Nome: Mask",
+   "type": "text",
+   "text": "Mask",
+   "start": 14.45,
+   "end": 15.85,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "duration": 0.6,
+    "ease": "outExpo",
+    "preset": "reveal"
+   },
+   "out": {
+    "duration": 0.35,
+    "ease": "inExpo",
+    "preset": "drop"
+   }
+  },
+  {
+   "id": "nome-stagger",
+   "name": "Nome: Stagger",
+   "type": "text",
+   "text": "Stagger",
+   "start": 15.85,
+   "end": 17.4,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "by": "char",
+    "stagger": 0.09,
+    "duration": 0.45,
+    "ease": "outBack",
+    "from": {
+     "y": 160,
+     "scale": 0.3,
+     "opacity": 0
+    }
+   },
+   "out": {
+    "by": "char",
+    "stagger": 0.03,
+    "duration": 0.2,
+    "from": {
+     "y": -120,
+     "opacity": 0
+    }
+   }
+  },
+  {
+   "id": "nome-typewriter",
+   "name": "Nome: Typewriter",
+   "type": "text",
+   "text": "Typewriter",
+   "start": 17.4,
+   "end": 18.9,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.085,
+    "duration": 0.01
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-wave",
+   "name": "Nome: Wave",
+   "type": "text",
+   "text": "Wave",
+   "start": 18.9,
+   "end": 20.65,
+   "x": 960,
+   "y": 430,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 260,
+   "tracking": -5,
+   "fill": "#fbfbfa",
+   "in": {
+    "preset": "fade",
+    "duration": 0.2
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.2
+   },
+   "loop": [
+    {
+     "prop": "y",
+     "by": "char",
+     "amp": 48,
+     "period": 0.9,
+     "spread": -0.16
+    }
+   ]
+  },
+  {
+   "id": "nome-squash-stretch",
+   "name": "Nome: Squash & stretch",
+   "type": "text",
+   "text": "Squash &\nstretch",
+   "start": 21,
+   "end": 23.3,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-anticipation",
+   "name": "Nome: Anticipation",
+   "type": "text",
+   "text": "Anticipation",
+   "start": 23.3,
+   "end": 25.3,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-overshoot",
+   "name": "Nome: Overshoot",
+   "type": "text",
+   "text": "Overshoot",
+   "start": 25.3,
+   "end": 27.3,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-follow-through",
+   "name": "Nome: Follow through",
+   "type": "text",
+   "text": "Follow\nthrough",
+   "start": 27.3,
+   "end": 30.1,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-easing",
+   "name": "Nome: Easing",
+   "type": "text",
+   "text": "Easing",
+   "start": 30.1,
+   "end": 33.5,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "ritmo-1",
+   "name": "Ritmo linear",
+   "type": "text",
+   "text": "linear",
+   "x": 900,
+   "y": 190,
+   "align": "right",
+   "font": "Archivo",
+   "weight": 600,
+   "size": 46,
+   "fill": "#22262a",
+   "start": 30.1,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "fade",
+    "duration": 0.3
+   }
+  },
+  {
+   "id": "ritmo-2",
+   "name": "Ritmo ease in",
+   "type": "text",
+   "text": "ease in",
+   "x": 900,
+   "y": 320,
+   "align": "right",
+   "font": "Archivo",
+   "weight": 600,
+   "size": 46,
+   "fill": "#22262a",
+   "start": 30.15,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "fade",
+    "duration": 0.3
+   }
+  },
+  {
+   "id": "ritmo-3",
+   "name": "Ritmo ease out",
+   "type": "text",
+   "text": "ease out",
+   "x": 900,
+   "y": 450,
+   "align": "right",
+   "font": "Archivo",
+   "weight": 600,
+   "size": 46,
+   "fill": "#22262a",
+   "start": 30.2,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "fade",
+    "duration": 0.3
+   }
+  },
+  {
+   "id": "ritmo-4",
+   "name": "Ritmo ease in-out",
+   "type": "text",
+   "text": "ease in-out",
+   "x": 900,
+   "y": 580,
+   "align": "right",
+   "font": "Archivo",
+   "weight": 600,
+   "size": 46,
+   "fill": "#22262a",
+   "start": 30.25,
+   "end": 33.5,
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "in": {
+    "preset": "fade",
+    "duration": 0.3
+   }
+  },
+  {
+   "id": "nome-float",
+   "name": "Nome: Float",
+   "type": "text",
+   "text": "Float",
+   "start": 33.5,
+   "end": 35.4,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "loop": [
+    {
+     "prop": "y",
+     "amp": 16,
+     "period": 1.8,
+     "phase": -0.12
+    }
+   ]
+  },
+  {
+   "id": "nome-wiggle",
+   "name": "Nome: Wiggle",
+   "type": "text",
+   "text": "Wiggle",
+   "start": 35.4,
+   "end": 36.9,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   },
+   "loop": [
+    {
+     "prop": "rotation",
+     "amp": 3,
+     "period": 0.1,
+     "wave": "noise"
+    },
+    {
+     "prop": "x",
+     "amp": 9,
+     "period": 0.08,
+     "wave": "noise"
+    }
+   ]
+  },
+  {
+   "id": "nome-morph",
+   "name": "Nome: Morph",
+   "type": "text",
+   "text": "Morph",
+   "start": 36.9,
+   "end": 39.2,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-trim-path",
+   "name": "Nome: Trim path",
+   "type": "text",
+   "text": "Trim path",
+   "start": 39.2,
+   "end": 41.3,
+   "x": 170,
+   "y": 380,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "nome-parallax",
+   "name": "Nome: Parallax",
+   "type": "text",
+   "text": "Parallax",
+   "start": 41.4,
+   "end": 43.75,
+   "x": 170,
+   "y": 190,
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 118,
+   "tracking": -2,
+   "fill": "#22262a",
+   "align": "left",
+   "lineHeight": 1,
+   "in": {
+    "by": "char",
+    "stagger": 0.018,
+    "duration": 0.45,
+    "ease": "outExpo",
+    "from": {
+     "y": 150,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.14
+   }
+  },
+  {
+   "id": "chat",
+   "name": "Caixa de conversa",
+   "type": "rect",
+   "x": 960,
+   "y": 880,
+   "width": 1040,
+   "height": 124,
+   "radius": 62,
+   "fill": "#fbfbfa",
+   "start": 0.15,
+   "end": 45.85,
+   "shadow": {
+    "x": 0,
+    "y": 12,
+    "blur": 30,
+    "color": "#22262a22"
+   },
+   "in": {
+    "duration": 0.55,
+    "ease": "outExpo",
+    "from": {
+     "scaleX": 0.12,
+     "opacity": 0
+    }
+   },
+   "out": {
+    "duration": 0.35,
+    "ease": "inExpo",
+    "from": {
+     "y": 330
+    }
+   }
+  },
+  {
+   "id": "m1",
+   "name": "Pedido",
+   "type": "text",
+   "text": "desenha uma bola vermelha",
+   "start": 0.65,
+   "end": 2.25,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.045,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "up",
+    "duration": 0.18,
+    "ease": "in"
+   }
+  },
+  {
+   "id": "m2",
+   "name": "Pedido",
+   "type": "text",
+   "text": "agora faz ela quicar",
+   "start": 2.95,
+   "end": 4.2,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.045,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "up",
+    "duration": 0.18,
+    "ease": "in"
+   }
+  },
+  {
+   "id": "pedido-3",
+   "name": "Pedido",
+   "type": "text",
+   "text": "que outros efeitos você conhece?",
+   "start": 5.75,
+   "end": 7.4,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.032,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-4",
+   "name": "Pedido",
+   "type": "text",
+   "text": "faz aparecer aos poucos",
+   "start": 7.8,
+   "end": 9.3,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-5",
+   "name": "Pedido",
+   "type": "text",
+   "text": "agora some aos poucos",
+   "start": 9.3,
+   "end": 10.65,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-6",
+   "name": "Pedido",
+   "type": "text",
+   "text": "entra deslizando",
+   "start": 10.65,
+   "end": 11.95,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-7",
+   "name": "Pedido",
+   "type": "text",
+   "text": "surge com um pop",
+   "start": 11.95,
+   "end": 13.15,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-8",
+   "name": "Pedido",
+   "type": "text",
+   "text": "chega desfocado e ganha foco",
+   "start": 13.15,
+   "end": 14.45,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-9",
+   "name": "Pedido",
+   "type": "text",
+   "text": "sobe por trás de uma máscara",
+   "start": 14.45,
+   "end": 15.85,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-10",
+   "name": "Pedido",
+   "type": "text",
+   "text": "uma letra depois da outra",
+   "start": 15.85,
+   "end": 17.4,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-11",
+   "name": "Pedido",
+   "type": "text",
+   "text": "digita como máquina de escrever",
+   "start": 17.4,
+   "end": 18.9,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-12",
+   "name": "Pedido",
+   "type": "text",
+   "text": "faz as letras ondularem",
+   "start": 18.9,
+   "end": 20.65,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-13",
+   "name": "Pedido",
+   "type": "text",
+   "text": "achata no chão e estica no voo",
+   "start": 21,
+   "end": 23.3,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-14",
+   "name": "Pedido",
+   "type": "text",
+   "text": "pega impulso antes de sair",
+   "start": 23.3,
+   "end": 25.3,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-15",
+   "name": "Pedido",
+   "type": "text",
+   "text": "passa do ponto e volta",
+   "start": 25.3,
+   "end": 27.3,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-16",
+   "name": "Pedido",
+   "type": "text",
+   "text": "a cauda chega atrasada",
+   "start": 27.3,
+   "end": 30.1,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-17",
+   "name": "Pedido",
+   "type": "text",
+   "text": "muda só o ritmo do movimento",
+   "start": 30.1,
+   "end": 33.5,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-18",
+   "name": "Pedido",
+   "type": "text",
+   "text": "deixa flutuando no ar",
+   "start": 33.5,
+   "end": 35.4,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-19",
+   "name": "Pedido",
+   "type": "text",
+   "text": "treme sem se repetir",
+   "start": 35.4,
+   "end": 36.9,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-20",
+   "name": "Pedido",
+   "type": "text",
+   "text": "vira um coração, depois uma estrela",
+   "start": 36.9,
+   "end": 39.2,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-21",
+   "name": "Pedido",
+   "type": "text",
+   "text": "desenha a linha na tela",
+   "start": 39.2,
+   "end": 41.3,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-22",
+   "name": "Pedido",
+   "type": "text",
+   "text": "o fundo anda mais devagar",
+   "start": 41.3,
+   "end": 43.75,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.014,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "pedido-23",
+   "name": "Pedido",
+   "type": "text",
+   "text": "refaz a mona lisa, versão gótica",
+   "start": 44,
+   "end": 45.5,
+   "x": 500,
+   "y": 880,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 50,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "by": "char",
+    "stagger": 0.032,
+    "duration": 0.02
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.1
+   }
+  },
+  {
+   "id": "bola",
+   "name": "Bola",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "originY": 1,
+   "fill": "#d8402c",
+   "start": 0.4,
+   "end": 7.2,
+   "in": {
+    "preset": "pop",
+    "duration": 0.4
+   },
+   "keys": {
+    "x": [
+     { "t": 0, "v": 1412 },
+     { "t": 1.7, "v": 1412 },
+     { "t": 2.4, "v": 960, "ease": "linear" }
+    ],
+    "y": [
+     { "t": 0, "v": 841 },
+     { "t": 1.7, "v": 841 },
+     { "t": 1.98, "v": 125, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 2.4, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 3.6, "v": 545 },
+     { "t": 4, "v": 115, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 4.4, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 4.72, "v": 285, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 5.04, "v": 545, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] }
+    ],
+    "scale": [
+     { "t": 0, "v": 0.48 },
+     { "t": 1.45, "v": 0.48 },
+     { "t": 1.56, "v": 0.4, "ease": "out" },
+     { "t": 1.7, "v": 0.48, "ease": "out" },
+     { "t": 2.1, "v": 1, "ease": "out" }
+    ],
+    "scaleX": [
+     { "t": 0, "v": 1 },
+     { "t": 1.72, "v": 1 },
+     { "t": 2.38, "v": 0.9 },
+     { "t": 2.42, "v": 1.35, "ease": "out" },
+     { "t": 2.62, "v": 1, "ease": "outBack" },
+     { "t": 3.45, "v": 1 },
+     { "t": 3.58, "v": 1.25, "ease": "out" },
+     { "t": 3.68, "v": 0.86, "ease": "out" },
+     { "t": 4.38, "v": 0.88 },
+     { "t": 4.43, "v": 1.35, "ease": "out" },
+     { "t": 4.58, "v": 0.92, "ease": "out" },
+     { "t": 5.02, "v": 0.95 },
+     { "t": 5.08, "v": 1.25, "ease": "out" },
+     { "t": 5.35, "v": 1, "ease": "outBack" }
+    ],
+    "scaleY": [
+     { "t": 0, "v": 1 },
+     { "t": 1.72, "v": 1 },
+     { "t": 2.38, "v": 1.12 },
+     { "t": 2.42, "v": 0.68, "ease": "out" },
+     { "t": 2.62, "v": 1, "ease": "outBack" },
+     { "t": 3.45, "v": 1 },
+     { "t": 3.58, "v": 0.75, "ease": "out" },
+     { "t": 3.68, "v": 1.16, "ease": "out" },
+     { "t": 4.38, "v": 1.14 },
+     { "t": 4.43, "v": 0.68, "ease": "out" },
+     { "t": 4.58, "v": 1.1, "ease": "out" },
+     { "t": 5.02, "v": 1.06 },
+     { "t": 5.08, "v": 0.78, "ease": "out" },
+     { "t": 5.35, "v": 1, "ease": "outBack" }
+    ]
+   }
+  },
+  {
+   "id": "bola-final",
+   "name": "Bola",
+   "type": "ellipse",
+   "width": 150,
+   "height": 150,
+   "originY": 1,
+   "fill": "#d8402c",
+   "start": 43.6,
+   "end": 54,
+   "keys": {
+    "x": [
+     { "t": 0, "v": 1606.81 },
+     { "t": 0.45, "v": 960, "ease": "inOut" },
+     { "t": 1.85, "v": 960 },
+     { "t": 2.45, "v": 620, "ease": "inOut" },
+     { "t": 5.15, "v": 620 },
+     { "t": 6.1, "v": 1551, "ease": "inOut" }
+    ],
+    "y": [
+     { "t": 0, "v": 300 },
+     { "t": 0.45, "v": 545, "ease": "in" },
+     { "t": 1.85, "v": 545 },
+     { "t": 2.45, "v": 865, "ease": "inOut" },
+     { "t": 5.15, "v": 865 },
+     { "t": 5.65, "v": 255, "ease": "out" },
+     { "t": 6.1, "v": 571, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] },
+     { "t": 6.32, "v": 485, "ease": [ 0.3333, 0.6667, 0.6667, 1 ] },
+     { "t": 6.54, "v": 571, "ease": [ 0.3333, 0, 0.6667, 0.3333 ] }
+    ],
+    "scale": [
+     { "t": 1.85, "v": 1 },
+     { "t": 2.45, "v": 5.9, "ease": "inOutExpo" },
+     { "t": 5.15, "v": 5.9 },
+     { "t": 5.65, "v": 1.296, "ease": "inOutExpo" },
+     { "t": 6.1, "v": 1.296 }
+    ],
+    "scaleX": [
+     { "t": 5.7, "v": 1 },
+     { "t": 6.08, "v": 0.9 },
+     { "t": 6.13, "v": 1.25, "ease": "out" },
+     { "t": 6.25, "v": 1, "ease": "out" },
+     { "t": 6.52, "v": 1 },
+     { "t": 6.57, "v": 1.1, "ease": "out" },
+     { "t": 6.75, "v": 1, "ease": "out" }
+    ],
+    "scaleY": [
+     { "t": 5.7, "v": 1 },
+     { "t": 6.08, "v": 1.1 },
+     { "t": 6.13, "v": 0.78, "ease": "out" },
+     { "t": 6.25, "v": 1, "ease": "out" },
+     { "t": 6.52, "v": 1 },
+     { "t": 6.57, "v": 0.9, "ease": "out" },
+     { "t": 6.75, "v": 1, "ease": "out" }
+    ]
+   }
+  },
+  {
+   "id": "quadro",
+   "name": "Mona Lisa gótica",
+   "type": "image",
+   "src": "mona-lisa-gotica.png",
+   "x": 620,
+   "y": 508,
+   "width": 560,
+   "height": 784,
+   "radius": 6,
+   "start": 46,
+   "end": 48.8,
+   "shadow": {
+    "x": 0,
+    "y": 18,
+    "blur": 50,
+    "color": "#22000066"
+   },
+   "wipeDir": "down",
+   "keys": {
+    "wipe": [
+     { "t": 0, "v": 0 },
+     { "t": 1.15, "v": 1, "ease": "linear" }
+    ]
+   },
+   "out": {
+    "duration": 0.35,
+    "ease": "inExpo",
+    "from": {
+     "scale": 0.2,
+     "opacity": 0
+    }
+   }
+  },
+  {
+   "id": "varredura",
+   "name": "Linha do pincel",
+   "type": "rect",
+   "x": 620,
+   "y": 116,
+   "width": 600,
+   "height": 7,
+   "radius": 3,
+   "fill": "#fbfbfa",
+   "start": 46,
+   "end": 47.2,
+   "keys": {
+    "y": [
+     { "t": 0, "v": 116 },
+     { "t": 1.15, "v": 900, "ease": "linear" }
+    ]
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.05
+   }
+  },
+  {
+   "id": "w1",
+   "type": "text",
+   "text": "Desenhe.",
+   "start": 46.3,
+   "end": 48.9,
+   "x": 1130,
+   "y": 320,
+   "align": "left",
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 148,
+   "tracking": -3,
+   "fill": "#22262a",
+   "in": {
+    "by": "char",
+    "stagger": 0.03,
+    "duration": 0.55,
+    "ease": "outExpo",
+    "from": {
+     "y": 190,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.22
+   }
+  },
+  {
+   "id": "w2",
+   "type": "text",
+   "text": "Anime.",
+   "start": 46.65,
+   "end": 48.9,
+   "x": 1130,
+   "y": 500,
+   "align": "left",
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 148,
+   "tracking": -3,
+   "fill": "#22262a",
+   "in": {
+    "by": "char",
+    "stagger": 0.03,
+    "duration": 0.55,
+    "ease": "outExpo",
+    "from": {
+     "y": 190,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.22
+   }
+  },
+  {
+   "id": "w3",
+   "type": "text",
+   "text": "É só pedir.",
+   "start": 47,
+   "end": 48.9,
+   "x": 1130,
+   "y": 680,
+   "align": "left",
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 148,
+   "tracking": -3,
+   "fill": "#1877b4",
+   "in": {
+    "by": "char",
+    "stagger": 0.03,
+    "duration": 0.55,
+    "ease": "outExpo",
+    "from": {
+     "y": 190,
+     "clip": true
+    }
+   },
+   "out": {
+    "preset": "fade",
+    "duration": 0.22
+   }
+  },
+  {
+   "id": "mesa",
+   "name": "Máscara da linha",
+   "type": "rect",
+   "x": 960,
+   "y": 327,
+   "width": 1920,
+   "height": 654,
+   "fill": "#ffffff",
+   "hidden": true,
+   "start": 0,
+   "end": 54
+  },
+  {
+   "id": "marca",
+   "type": "text",
+   "text": "acetat",
+   "start": 49.28,
+   "end": 54,
+   "x": 273,
+   "y": 520,
+   "align": "left",
+   "font": "Bricolage Grotesque",
+   "weight": 800,
+   "size": 380,
+   "tracking": -6,
+   "fill": "#22262a",
+   "matte": "mesa",
+   "in": {
+    "by": "char",
+    "order": "end",
+    "stagger": 0.055,
+    "duration": 0.7,
+    "ease": "outExpo",
+    "from": {
+     "y": 330
+    }
+   }
+  },
+  {
+   "id": "frase",
+   "type": "text",
+   "text": "desenho e animação por conversa",
+   "start": 50.1,
+   "end": 54,
+   "x": 279,
+   "y": 745,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 62,
+   "fill": "#1877b4",
+   "in": {
+    "preset": "up",
+    "by": "word",
+    "stagger": 0.09,
+    "duration": 0.5,
+    "ease": "outExpo"
+   }
+  },
+  {
+   "id": "convite",
+   "type": "text",
+   "text": "Para começar, clique em “Conectar agente” no alto da página.",
+   "start": 51,
+   "end": 54,
+   "x": 281,
+   "y": 850,
+   "align": "left",
+   "font": "Archivo",
+   "weight": 500,
+   "size": 40,
+   "fill": "#22262a",
+   "in": {
+    "preset": "fade",
+    "duration": 0.5
+   }
+  },
+  {
+   "id": "s-tecla1",
+   "name": "♪ Digitação",
+   "type": "sound",
+   "sfx": "type",
+   "start": 0.65,
+   "volume": 0.25,
+   "repeat": {
+    "count": 12,
+    "delay": 0.092
+   }
+  },
+  {
+   "id": "s-envia1",
+   "name": "♪ Enviar",
+   "type": "sound",
+   "sfx": "click",
+   "start": 1.95,
+   "volume": 0.5
+  },
+  {
+   "id": "s-salto",
+   "name": "♪ Salto",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 2.05,
+   "volume": 0.3
+  },
+  {
+   "id": "s-pousa",
+   "name": "♪ Pouso",
+   "type": "sound",
+   "sfx": "pop",
+   "start": 2.77,
+   "volume": 0.5
+  },
+  {
+   "id": "s-tecla2",
+   "name": "♪ Digitação",
+   "type": "sound",
+   "sfx": "type",
+   "start": 2.95,
+   "volume": 0.25,
+   "repeat": {
+    "count": 10,
+    "delay": 0.088
+   }
+  },
+  {
+   "id": "s-q1",
+   "name": "♪ Quique 1",
+   "type": "sound",
+   "sfx": "boing",
+   "start": 3.98,
+   "volume": 0.4
+  },
+  {
+   "id": "s-q2",
+   "name": "♪ Quique 2",
+   "type": "sound",
+   "sfx": "boing",
+   "start": 4.79,
+   "volume": 0.5,
+   "pitch": 2
+  },
+  {
+   "id": "s-q3",
+   "name": "♪ Quique 3",
+   "type": "sound",
+   "sfx": "boing",
+   "start": 5.43,
+   "volume": 0.35,
+   "pitch": 5
+  },
+  {
+   "id": "s-cresce",
+   "name": "♪ Crescimento",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 45.4,
+   "volume": 0.45
+  },
+  {
+   "id": "s-pinta",
+   "name": "♪ Pintura",
+   "type": "sound",
+   "sfx": "tick",
+   "start": 46,
+   "volume": 0.25,
+   "repeat": {
+    "count": 14,
+    "delay": 0.082
+   }
+  },
+  {
+   "id": "s-pronto",
+   "name": "♪ Quadro pronto",
+   "type": "sound",
+   "sfx": "sparkle",
+   "start": 47.1,
+   "volume": 0.3
+  },
+  {
+   "id": "s-recolhe",
+   "name": "♪ Recolhe",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 48.6,
+   "volume": 0.4
+  },
+  {
+   "id": "s-batida",
+   "name": "♪ Pouso da marca",
+   "type": "sound",
+   "sfx": "impact",
+   "start": 49.69,
+   "volume": 0.6
+  },
+  {
+   "id": "s-final",
+   "name": "♪ Assinatura",
+   "type": "sound",
+   "sfx": "ding",
+   "start": 50.1,
+   "volume": 0.35
+  },
+  {
+   "id": "s-1",
+   "name": "♪ Digitação",
+   "type": "sound",
+   "sfx": "type",
+   "start": 5.75,
+   "volume": 0.22,
+   "repeat": {
+    "count": 11,
+    "delay": 0.095
+   }
+  },
+  {
+   "id": "s-2",
+   "name": "♪ Mergulho",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 7.385,
+   "volume": 0.45
+  },
+  {
+   "id": "s-3",
+   "name": "♪ Entra",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 10.67,
+   "volume": 0.4
+  },
+  {
+   "id": "s-4",
+   "name": "♪ Sai",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 11.75,
+   "volume": 0.35
+  },
+  {
+   "id": "s-5",
+   "name": "♪ Pop",
+   "type": "sound",
+   "sfx": "pop",
+   "start": 12.05,
+   "volume": 0.55
+  },
+  {
+   "id": "s-6",
+   "name": "♪ Máscara",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 14.5,
+   "volume": 0.3
+  },
+  {
+   "id": "s-7",
+   "name": "♪ Letras",
+   "type": "sound",
+   "sfx": "tick",
+   "start": 15.9,
+   "volume": 0.35,
+   "repeat": {
+    "count": 7,
+    "delay": 0.09
+   }
+  },
+  {
+   "id": "s-8",
+   "name": "♪ Máquina",
+   "type": "sound",
+   "sfx": "type",
+   "start": 17.4,
+   "volume": 0.35,
+   "repeat": {
+    "count": 10,
+    "delay": 0.085
+   }
+  },
+  {
+   "id": "s-9",
+   "name": "♪ Quique",
+   "type": "sound",
+   "sfx": "boing",
+   "start": 21.9,
+   "volume": 0.4
+  },
+  {
+   "id": "s-10",
+   "name": "♪ Quique",
+   "type": "sound",
+   "sfx": "boing",
+   "start": 22.65,
+   "volume": 0.3,
+   "pitch": 3
+  },
+  {
+   "id": "s-11",
+   "name": "♪ Disparo",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 24.52,
+   "volume": 0.55
+  },
+  {
+   "id": "s-12",
+   "name": "♪ Mola",
+   "type": "sound",
+   "sfx": "boing",
+   "start": 25.75,
+   "volume": 0.35,
+   "pitch": -4
+  },
+  {
+   "id": "s-13",
+   "name": "♪ Balanço",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 27.785,
+   "volume": 0.22
+  },
+  {
+   "id": "s-14",
+   "name": "♪ Balanço",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 28.385,
+   "volume": 0.22
+  },
+  {
+   "id": "s-15",
+   "name": "♪ Corrida",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 30.985,
+   "volume": 0.25
+  },
+  {
+   "id": "s-16",
+   "name": "♪ Volta",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 32.335,
+   "volume": 0.2
+  },
+  {
+   "id": "s-17",
+   "name": "♪ Tremor",
+   "type": "sound",
+   "sfx": "tick",
+   "start": 35.45,
+   "volume": 0.2,
+   "repeat": {
+    "count": 13,
+    "delay": 0.1
+   },
+   "pitch": -8
+  },
+  {
+   "id": "s-18",
+   "name": "♪ Coração",
+   "type": "sound",
+   "sfx": "pop",
+   "start": 37.25,
+   "volume": 0.45,
+   "pitch": -5
+  },
+  {
+   "id": "s-19",
+   "name": "♪ Estrela",
+   "type": "sound",
+   "sfx": "pop",
+   "start": 38.35,
+   "volume": 0.45,
+   "pitch": 2
+  },
+  {
+   "id": "s-20",
+   "name": "♪ Traço",
+   "type": "sound",
+   "sfx": "swish",
+   "start": 39.7,
+   "volume": 0.35,
+   "end": 40.5
+  },
+  {
+   "id": "s-21",
+   "name": "♪ Câmera",
+   "type": "sound",
+   "sfx": "whoosh",
+   "start": 41.285,
+   "volume": 0.3
+  },
+  {
+   "id": "s-22",
+   "name": "♪ Digitação",
+   "type": "sound",
+   "sfx": "type",
+   "start": 44,
+   "volume": 0.22,
+   "repeat": {
+    "count": 11,
+    "delay": 0.095
+   }
+  }
+ ]
+}

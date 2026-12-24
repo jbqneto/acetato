@@ -73,3 +73,5 @@ dialog h2 { font-size: 17px; margin-bottom: 8px; } dialog p { margin-bottom: 16p
 @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr) 236px; } #timeline { --label: 120px; } header { flex-wrap: wrap; } .f { grid-template-columns: 66px minmax(0, 1fr) 20px; } }
 @media (max-width: 620px) { body { height: auto; min-height: 100dvh; overflow: auto; grid-template-rows: auto auto minmax(240px, auto); } main { grid-template-columns: 1fr; } #stage { height: 46vh; } #inspector { border-left: 0; } #transport { flex-wrap: wrap; } .add { margin-left: 0; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .row.flash .bar { animation: none; } }
+.tabs { display: flex; border: 1px solid var(--rule); border-radius: 6px; background: var(--field); padding: 2px; gap: 2px; margin-right: 6px; }
+.tabs a { padding: 3px 12px; border-radius: 4px; color: var(--muted); text-decoration: none; font-weight: 600; } .tabs a:hover { color: var(--ink); } .tabs a[aria-current] { background: var(--ink); color: var(--field); }

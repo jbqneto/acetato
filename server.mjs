@@ -99,8 +99,9 @@ async function sendFile(req, res, file) {
   if (!st.size) return res.end();
   await pipeline(createReadStream(file, { start, end }), res).catch(() => {});
 }
-const listProjects = async () => {
-  const dir = path.join(ROOT, 'projects');
+const KINDS = ['projects', 'drawings'];
+const listProjects = async (kind) => {
+  const dir = path.join(ROOT, kind);
   const all = await Promise.all((await fs.readdir(dir)).filter((f) => f.endsWith('.json')).map(async (f) => ({ name: f.slice(0, -5).normalize('NFC'), saved: (await fs.stat(path.join(dir, f))).mtimeMs })));
   return all.sort((a, b) => b.saved - a.saved);
 };
@@ -111,8 +112,8 @@ async function route(req, res) {
   const json = (o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   if (req.method === 'GET') {
     if (area === 'api' && item === 'status') return json({ app: 'acetato', root: ROOT, owner: owner === url.searchParams.get('tab'), open: !!owner });
-    if (area === 'api' && item === 'projects') return json(await listProjects());
-    if (area === 'projects') return sendFile(req, res, path.join(ROOT, 'projects', safeName(item) + '.json'));
+    if (area === 'api' && KINDS.includes(item)) return json(await listProjects(item));
+    if (KINDS.includes(area)) return sendFile(req, res, path.join(ROOT, area, safeName(item) + '.json'));
     if (area === 'assets' || area === 'exports') return sendFile(req, res, path.join(ROOT, area, safeName(item)));
     const file = path.normalize(path.join(ROOT, 'public', url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
     if (!file.startsWith(path.join(ROOT, 'public') + path.sep)) throw fail(404, 'não encontrado');
@@ -120,9 +121,9 @@ async function route(req, res) {
   }
   if (req.method === 'POST' && area === 'api' && item === 'claim') { owner = String((await body(req)).toString()); return json({ token: await newToken() }); }
   if (req.headers['x-tab'] !== owner) throw fail(409, 'outra janela está no comando');
-  if (req.method === 'PUT' && area === 'projects') {
-    const text = (await body(req)).toString(); JSON.parse(text);
-    const file = path.join(ROOT, 'projects', safeName(item) + '.json');
+  if (req.method === 'PUT' && KINDS.includes(area)) {
+    const text = (await body(req, area === 'drawings' ? 3e8 : 5e6)).toString(); JSON.parse(text);
+    const file = path.join(ROOT, area, safeName(item) + '.json');
     await fs.writeFile(file + '.tmp', text); await fs.rename(file + '.tmp', file); // troca atômica: queda no meio não corrompe o projeto
     return json({ ok: true });
   }
@@ -146,7 +147,7 @@ async function route(req, res) {
   throw fail(404, 'não encontrado');
 }
 
-for (const d of ['projects', 'assets', 'exports']) await fs.mkdir(path.join(ROOT, d), { recursive: true });
+for (const d of [...KINDS, 'assets', 'exports']) await fs.mkdir(path.join(ROOT, d), { recursive: true });
 const server = http.createServer(async (req, res) => {
   try {
     // Só a própria página pode falar com o servidor (barra outros sites e DNS rebinding).

@@ -1,18 +1,41 @@
 // Ligação com o agente: painel "Conectar", ponte WebMCP e regra de uma janela por vez.
 import { LOCAL, ROOT, TAB, api } from './store.js';
-import { registerTools } from './tools.js';
+import * as animation from './tools.js';
+import * as drawing from './paint-tools.js';
 
 const $ = (q) => document.querySelector(q);
 const KEY = 'webmcp_token', SAVED = 'acetato_ponte';
 let mcp, seen = false, busy = false;
+const PAGES = {
+  animacao: { url: './', pt: 'Animação', kit: animation, title: 'Peça uma animação', ask: 'Use as ferramentas do Acetato: leia o guide e crie uma abertura de 6 segundos para o meu canal, com efeitos sonoros. Confira o resultado com look antes de responder.' },
+  desenho: { url: 'desenho.html', pt: 'Desenho', kit: drawing, title: 'Peça um desenho', ask: 'Use as ferramentas de desenho do Acetato: leia o paint_guide e recrie a Mona Lisa em pixel art, num estilo gótico. Confira o resultado com paint_look antes de responder.' },
+};
+document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>O estúdio abriu em outra janela</h2><p>Só uma janela por vez recebe os comandos do agente e salva o projeto.</p><button class="primary" onclick="location.reload()">Usar esta janela</button></dialog>
+<dialog id="connect" aria-labelledby="connect-title">
+  <form method="dialog"><h2 id="connect-title">Conectar um agente</h2><button aria-label="Fechar">✕</button></form>
+  <p id="link-state" role="status"></p>
+  <ol>
+    <li><h3>Adicione ao seu agente</h3>
+      <p>No Claude Code, rode no terminal:</p>
+      <div class="copy"><code id="cmd"></code><button data-copy="#cmd">Copiar</button></div>
+      <details><summary>Claude Desktop, Cursor e outros</summary><p>Junte isto ao arquivo de configuração MCP do aplicativo:</p><div class="copy"><code id="cfg"></code><button data-copy="#cfg">Copiar</button></div></details>
+      <p>Depois abra uma conversa nova no agente. <span id="where">Ele precisa estar neste computador, com o Node instalado.</span></p></li>
+    <li><h3>Ligue esta página</h3>
+      <p id="auto">Já está feito: esta página se liga sozinha enquanto estiver aberta.</p>
+      <form id="pair"><p>Peça ao agente:</p><div class="copy"><code id="ask-token"></code><button type="button" data-copy="#ask-token">Copiar</button></div>
+        <label for="token">Cole aqui o código que ele responder</label><div class="copy"><input id="token" autocomplete="off" spellcheck="false" required><button class="primary">Conectar</button></div><p id="pair-msg" role="status"></p></form></li>
+    <li><h3 id="ask-title"></h3>
+      <div class="copy"><code id="ask"></code><button data-copy="#ask">Copiar</button></div></li>
+  </ol>
+</dialog>`);
 
-function fill() {
+function fill({ title, ask }) {
   const [name, command, args] = LOCAL ? ['acetato', 'node', [`${ROOT}/mcp.mjs`]] : ['webmcp', 'npx', ['-y', '@jason.today/webmcp@0.1.13', '--mcp']];
   const q = (a) => (/[^\w@./-]/.test(a) ? `"${a}"` : a);
   $('#cmd').textContent = `claude mcp add --scope user ${name} -- ${[command, ...args].map(q).join(' ')}`;
   $('#cfg').textContent = JSON.stringify({ mcpServers: { [name]: { command, args } } }, null, 2);
   $('#ask-token').textContent = 'Gere um token do webmcp';
-  $('#ask').textContent = `Use as ferramentas do Acetato: leia o guide e crie uma abertura de 6 segundos para o meu canal, com efeitos sonoros. Confira o resultado com look antes de responder.`;
+  $('#ask').textContent = ask; $('#ask-title').textContent = title;
   $('#pair').hidden = LOCAL; $('#auto').hidden = !LOCAL; $('#where').hidden = LOCAL;
   for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
     await navigator.clipboard.writeText($(b.dataset.copy).textContent);
@@ -21,7 +44,7 @@ function fill() {
 }
 function show(state, label) { $('#link').dataset.on = state; $('#link').textContent = label; $('#link-state').textContent = { 2: 'Agente conectado. Pode pedir no chat dele.', 1: 'A página está pronta. Falta o agente chamar a primeira ferramenta.' }[state] ?? 'Nenhum agente ligado ainda.'; }
 const status = () => (mcp.isConnected ? (seen ? show(2, 'Agente conectado') : show(1, 'Pronto para o agente')) : show(0, LOCAL ? 'Conectando' : 'Conectar agente'));
-export function agentSeen() { seen = true; status(); }
+function agentSeen() { seen = true; status(); }
 
 const lost = () => { mcp.disconnect(); show(0, 'Em outra janela'); if (!$('#lost').open) $('#lost').showModal(); };
 const connecting = () => mcp.socket?.readyState === 0;
@@ -65,11 +88,31 @@ async function pair(e) {
   watch();
 }
 
-export async function link() {
+// As duas abas oferecem a mesma lista, para o agente não perder ferramentas ao trocar; as da outra aba abrem a página dela.
+function register(app, page) {
+  for (const [id, { url, pt, kit }] of Object.entries(PAGES)) {
+    if (id === page) kit.use(app);
+    for (const [name, [description, properties, run, required = []]] of Object.entries(kit.TOOLS)) {
+      const inputSchema = { type: 'object', properties, required }, here = id === page || name.endsWith('guide');
+      const execute = async (args) => {
+        agentSeen();
+        if (here) return { content: await run(args || {}) };
+        await app.leave();
+        setTimeout(() => location.assign(url), 300); // a resposta sai antes de a página trocar
+        return { content: [{ type: 'text', text: `Nada foi feito ainda: "${name}" é da aba ${pt}, que estou abrindo agora. Espere 3 segundos e repita a chamada.` }] };
+      };
+      mcp.registerTool(name, description, inputSchema, execute);
+      // Padrão W3C em teste no Chrome: agentes embutidos no navegador enxergam as mesmas ferramentas.
+      try { (document.modelContext ?? navigator.modelContext)?.registerTool?.({ name, description, inputSchema, execute }); } catch (e) { console.warn('modelContext', e); }
+    }
+  }
+}
+export async function link(app, page) {
   if (LOCAL) for (const k of Object.keys(sessionStorage)) if (k.startsWith('webmcp_')) sessionStorage.removeItem(k); // no modo local o token é renovado a cada abertura
   mcp = new WebMCP({ inactivityTimeout: 2 ** 31 - 1 });
-  registerTools(mcp);
-  fill(); status();
+  register(app, page);
+  fill(PAGES[page]); status();
+  for (const a of document.querySelectorAll('.tabs a[data-page]')) a.onclick = async (e) => { e.preventDefault(); try { await app.leave(); location.assign(a.href); } catch (err) { app.toast(err.message); } };
   $('#link').onclick = () => $('#connect').showModal();
   $('#pair').onsubmit = pair;
   if (LOCAL) await claim();

@@ -1,9 +1,9 @@
 // Ferramentas que a página oferece ao agente via WebMCP.
 import * as E from './engine.js';
-import * as app from './app.js';
-import { state } from './app.js';
 import { SFX } from './sounds.js';
-import { agentSeen } from './connect.js';
+
+let app, state;
+export const use = (a) => { app = a; state = a.state; };
 
 const text = (t) => ({ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t) });
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -29,8 +29,25 @@ in / out: {preset, by, duration, stagger, order, ease, delay, from:{...}}. Prese
   by (texto): char | word | line. Em camada com repeat, o stagger vale por cópia. order: ${E.ORDERS.join(' | ')}.
   from ajusta ou substitui o preset: x, y, scale, scaleX, scaleY, rotation, opacity, blur, wipe, trim, fill (cor), clip.
   out termina em end. Coloque end no instante em que a camada deve ter sumido.
-loop: [{prop, amp, period, wave: sine|noise|drift, phase, spread}]. drift soma amp a cada period (giro contínuo). spread defasa as cópias.
+loop: [{prop, amp, period, wave: sine|noise|drift, phase, spread}]. drift soma amp a cada period (giro contínuo). spread defasa as cópias. Em texto, by: char|word|line aplica o loop a cada unidade (x, y, rotation, scale, opacity) e spread defasa as letras.
+squash: (0 = desligado; 1 = normal) estica na direção do movimento e achata na batida, sozinho, a partir do x,y da própria camada. Com originY:1 a camada fica apoiada no chão.
+lag: segundos de atraso em relação ao parent (inércia; em corrente, soma). parallax: quanto do deslocamento do parent a camada acompanha (0 parada, 1 junto, >1 mais perto da câmera).
 repeat: {count, x, y} linha · {count, cols, x, y} grade · {count, radius, arc, angle, orient} círculo. Extras: rotation, scale, opacity (acumulam), delay (atrasa os keyframes de cada cópia), centered:false.
+
+## Receitas: o nome que a pessoa usa e como fazer
+A apresentação da página ("Ver a apresentação", no menu de projetos) mostra cada um com o nome.
+fade in / fade out: preset fade. slide: in.from {x:-1500}, outExpo; sai com inExpo. pop: preset pop + outBack. blur / foco: in.from {blur:60, opacity:0}. mask / reveal: preset reveal; por trás de outra forma, matte.
+stagger / cascata: by + stagger .03 a .09 (em repeat, por cópia). typewriter: preset fade, by char, stagger .05, duration .01. wave: loop [{prop:"y", by:"char", amp:40, period:.9, spread:-.16}].
+bounce / quicar: queda com ease outBounce; ou parábolas: keys.y sobe com [.3333,.6667,.6667,1] e desce com [.3333,0,.6667,.3333], cada salto mais baixo e mais curto; segure ~.05 s no chão. Some squash:1.
+squash & stretch: squash; à mão, scaleX = 1/scaleY para manter o volume.
+anticipation: ease inBack ou inOutBack; ou um keyframe curto no sentido contrário antes da ação.
+overshoot / mola: outBack (leve), spring (médio), outElastic (forte).
+follow through / inércia: filhos em corrente com lag .04 a .08; o pai para e eles chegam depois.
+easing: linear = máquina; out = chega e pousa; in = parte e some; inOut = vai de um ponto a outro.
+float: loop y sine, amp 10 a 50, period 2 a 4. wiggle / tremor: loop noise em x, y e rotation, period .1 (nervoso) a 1 (orgânico). giro contínuo: loop rotation drift amp 360.
+parallax: null "camera" com keys.x; cenário com parent:"camera" e parallax .1 ao fundo, .5 no meio, 1.4 na frente.
+morph: keys.d entre paths com os mesmos comandos; amostre as formas com o mesmo número de pontos, começando no mesmo ângulo.
+trim path: keys.trimEnd 0→1 desenha; depois trimStart 0→1 apaga. rastro: repeat com delay e opacity. contador: "{value}".
 
 ## Som
 Camada {id, type:"sound", sfx, start, volume (0..4, padrão 1), pitch (semitons), pan (-1..1), fadeIn, fadeOut, repeat:{count, delay}}. end é opcional: sem ele vale a duração natural; com ele o efeito estica. Arquivo próprio: src no lugar de sfx (música, gravação).
@@ -38,6 +55,8 @@ O efeito começa em start, mas o ponto forte vem depois. Para bater com a imagem
 Use: whoosh/swish em entradas, saídas e câmera; pop/boing em elementos que crescem ou quicam; thud/impact em pousos e títulos; type/tick com repeat no mesmo ritmo do stagger de letras ou contador; riser termina no clímax; ding/sparkle na assinatura. Poucos e baixos (volume .2 a .7) soam melhor que um em cada movimento.
 
 ## Direção
+Um quadro bem composto vem antes do movimento: hierarquia (o que se lê primeiro), contraste, espaço vazio e repetição de fontes e cores.
+Animação com peso: antecipação, ação, follow through; depois uma ação secundária discreta (sombra, rastro, som) que reforce a principal. Varie a duração das cenas: tempo igual em tudo não conta história.
 Planeje os tempos antes. Entradas de 0,4 a 0,9 s com out/outExpo; saídas mais curtas com in/inExpo. Sobreponha as ações em 0,1 a 0,2 s. Deixe ~0,3 s por palavra para leitura. Varie os presets: tudo em fade no centro parece genérico.
 Depois de editar, SEMPRE use look nos momentos-chave (inclusive no meio das transições) e corrija o que estiver cortado, sobreposto ou ilegível.`;
 
@@ -79,7 +98,7 @@ export function mergeLayer(old, patch) {
 }
 
 const LOOK = { type: 'array', items: { type: 'number' }, description: 'Instantes (s) para devolver como imagem depois da edição' };
-const TOOLS = {
+export const TOOLS = {
   guide: ['Manual do formato da cena, presets, curvas e direção de movimento. Leia antes da primeira criação.', {}, async () => [text(GUIDE)]],
   get_scene: ['Cena atual em JSON, mais o que o usuário tem selecionado, o instante do cursor e o último export. Leia antes de editar: o usuário também mexe na cena.', {}, async () => [text({ scene: state.scene, ui: { selected: state.sel, time: r1(state.T * 10) / 10, playing: state.playing }, canUndo: state.undo.length, export: state.export })]],
   set_scene: ['Substitui a cena inteira e começa a tocar. Com "name" diferente do atual, vira um projeto novo e o anterior fica salvo.', { scene: { type: 'object', description: 'Cena completa (ver guide)' }, look: LOOK }, async ({ scene, look: t }) => {
@@ -138,12 +157,3 @@ const TOOLS = {
     return [text(`Vídeo pronto: ${x.path}`)];
   }],
 };
-
-export function registerTools(mcp) {
-  for (const [name, [description, properties, run, required = []]] of Object.entries(TOOLS)) {
-    const inputSchema = { type: 'object', properties, required }, execute = async (args) => { agentSeen(); return { content: await run(args || {}) }; };
-    mcp.registerTool(name, description, inputSchema, execute);
-    // Padrão W3C em teste no Chrome: agentes embutidos no navegador enxergam as mesmas ferramentas.
-    try { (document.modelContext ?? navigator.modelContext)?.registerTool?.({ name, description, inputSchema, execute }); } catch (e) { console.warn('modelContext', e); }
-  }
-}

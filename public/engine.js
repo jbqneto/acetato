@@ -28,6 +28,7 @@ export const EASES = {
   inOutExpo: (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p < 0.5 ? 2 ** (20 * p - 10) / 2 : (2 - 2 ** (10 - 20 * p)) / 2),
   inBack: (p) => 2.70158 * p ** 3 - 1.70158 * p * p,
   outBack: (p) => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2,
+  inOutBack: (p) => { const s = 2.59491; return p < 0.5 ? ((2 * p) ** 2 * ((s + 1) * 2 * p - s)) / 2 : ((2 * p - 2) ** 2 * ((s + 1) * (2 * p - 2) + s) + 2) / 2; },
   outElastic: (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 2 ** (-10 * p) * Math.sin(((p * 10 - 0.75) * 2 * Math.PI) / 3) + 1),
   outBounce: bounce,
   spring: (p) => (p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(9 * p)),
@@ -74,6 +75,7 @@ export const PROPS = {
   x: { anim: 1 }, y: { anim: 1 },
   scale: { anim: 1, def: 1 }, scaleX: { anim: 1, def: 1 }, scaleY: { anim: 1, def: 1 },
   rotation: { anim: 1, def: 0 }, skewX: { anim: 1, def: 0 },
+  squash: { anim: 1, def: 0 }, lag: { def: 0 }, parallax: { def: 1 },
   originX: { anim: 1, def: 0.5 }, originY: { anim: 1, def: 0.5 },
   opacity: { anim: 1, def: 1 }, blur: { anim: 1, def: 0 }, wipe: { anim: 1, def: 1 }, wipeDir: { def: 'right' },
   width: { anim: 1, def: 300, on: BOXED }, height: { anim: 1, def: 300, on: BOXED },
@@ -109,6 +111,7 @@ export const PRESETS = {
   draw: () => ({ trim: 0 }),
 };
 const FX = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotation', 'opacity', 'blur', 'wipe', 'trim', 'fill', 'clip'];
+const UNITS = ['char', 'word', 'line'], UNIT_LOOP = ['x', 'y', 'rotation', 'scale', 'opacity'];
 export const ORDERS = ['start', 'end', 'center', 'edges', 'random'];
 const applies = (type, prop) => (type === 'sound' ? !!PROPS[prop]?.on?.includes('sound') : !PROPS[prop]?.on || PROPS[prop].on.includes(type));
 export const propsOf = (type) => Object.keys(PROPS).filter((p) => applies(type, p));
@@ -174,6 +177,8 @@ export function validate(s) {
     }
     if (l.loop && !Array.isArray(l.loop)) errors.push(`${at}: loop deve ser uma lista`);
     else for (const q of l.loop || []) if (typeof PROPS[q?.prop]?.def !== 'number' && !['x', 'y'].includes(q?.prop)) errors.push(`${at}: loop.prop "${q?.prop}" não é numérico`);
+    if (Array.isArray(l.loop)) for (const q of l.loop) if (q?.by && (l.type !== 'text' || !UNITS.includes(q.by) || !UNIT_LOOP.includes(q.prop))) errors.push(`${at}: loop.by vale em texto (${UNITS.join(', ')}) com prop ${UNIT_LOOP.join(', ')}`);
+    for (const k of ['lag', 'parallax']) if (l[k] !== undefined) { if (!Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`); else if (!l.parent) warnings.push(`${at}: ${k} só tem efeito em camada com parent`); }
     if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(`${at}: repeat.count deve estar entre 1 e 2000`);
     if (l.type === 'image' && !l.src) errors.push(`${at}: imagem sem src`);
     for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(`${at}: ${k} "${l[k]}" não existe ou é som`);
@@ -193,10 +198,12 @@ export function valueAt(l, prop, t) {
 }
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (p) => { const i = Math.floor(p), f = p - i, u = f * f * (3 - 2 * f); return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1; };
-function loopAt(l, prop, t, i) {
+// unit: a letra, palavra ou linha, para os loops com "by"; sem ela, valem os loops da camada.
+function loopAt(l, prop, t, i, unit) {
   let sum = 0;
   (l.loop || []).forEach((q, k) => {
-    if (q.prop !== prop) return;
+    if (q.prop !== prop || !!q.by !== !!unit) return;
+    if (unit) i = unit[q.by];
     const ph = t / (q.period || 2) + (q.phase || 0) + i * (q.spread || 0);
     sum += (q.amp ?? 10) * (q.wave === 'noise' ? noise(ph + k * 57.3 + i * 13.7) : q.wave === 'drift' ? ph : Math.sin(ph * 2 * Math.PI));
   });
@@ -264,7 +271,7 @@ export const textOf = (l, t) =>
 function layout(l, t) {
   const text = textOf(l, t), size = get(l, 'size', t), track = get(l, 'tracking', t);
   const font = fontOf(l, size), lh = (l.lineHeight ?? 1.1) * size, align = l.align ?? 'center', max = l.maxWidth || 0;
-  const split = ['char', 'word'].find((b) => l.in?.by === b || l.out?.by === b) || 'line';
+  const split = ['char', 'word'].find((b) => l.in?.by === b || l.out?.by === b || l.loop?.some((q) => q.by === b)) || 'line';
   return memo(JSON.stringify([text, font, track, lh, align, max, split]), () => {
     const c = mctx();
     c.font = font; c.letterSpacing = track + 'px';
@@ -343,7 +350,7 @@ function paint(ctx, v, b, dx = 0, dy = 0) {
 const images = new Map(), fonts = new Map();
 let resolve = (src) => src;
 export const setResolver = (fn) => { resolve = fn; };
-const loadImage = (src) => {
+export const loadImage = (src) => {
   if (!images.has(src)) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -357,7 +364,7 @@ const linkFont = (q) => new Promise((ok) => {
   el.onload = () => ok(true); el.onerror = () => { el.remove(); ok(false); };
   document.head.append(el);
 });
-function loadFont(l) {
+export function loadFont(l) {
   const fam = l.font ?? PROPS.font.def, w = l.weight ?? 700, q = encodeURIComponent(fam);
   const key = `${fam}|${w}|${!!l.italic}`;
   if (!fonts.has(key)) fonts.set(key, (async () => {
@@ -404,12 +411,19 @@ function copies(l) {
       : { ...base, x: (i - cx) * (r.x || 0), y: (i - cx) * (r.y || 0) };
   });
 }
+// Estica na direção do movimento e achata na batida, sem mudar a área. Devolve [[ângulo, fator], ...].
+export function squashAt(pos, t, amount, w = 0.045) {
+  const [a, b, c] = [pos(t - w), pos(t), pos(t + w)], v = [0, 1].map((i) => (c[i] - a[i]) / (2 * w)), dv = [0, 1].map((i) => (c[i] - 2 * b[i] + a[i]) / (2 * w));
+  const part = ([x, y], sign) => [(Math.atan2(y, x) * 180) / Math.PI, (1 + Math.min(0.5, Math.hypot(x, y) * amount * 1.6e-4)) ** sign];
+  return [part(v, 1), part(dv, -1.5)];
+}
 const byId = (scene, id) => scene.layers.find((l) => l.id === id);
 function matrixOf(l, t, c, box) {
   const g = (p) => get(l, p, t, c.i), s = g('scale') * c.scale;
   const ox = box.x + box.w * g('originX'), oy = box.y + box.h * g('originY');
-  return new DOMMatrix()
-    .translateSelf(g('x') + c.x + ox, g('y') + c.y + oy)
+  const m = new DOMMatrix().translateSelf(g('x') + c.x + ox, g('y') + c.y + oy);
+  if (l.squash || l.keys?.squash) for (const [a, k] of squashAt((p) => [get(l, 'x', p, c.i), get(l, 'y', p, c.i)], t, g('squash'))) m.rotateSelf(a).scaleSelf(k, 1 / k).rotateSelf(-a);
+  return m
     .rotateSelf(g('rotation') + c.rotation).skewXSelf(g('skewX'))
     .scaleSelf(s * g('scaleX'), s * g('scaleY')).translateSelf(-ox, -oy);
 }
@@ -417,8 +431,10 @@ const ONE = { i: 0, x: 0, y: 0, rotation: 0, scale: 1, opacity: 1 };
 export function parentMatrix(scene, l, T) {
   const p = l.parent && byId(scene, l.parent);
   if (!p) return new DOMMatrix();
-  const t = T - p.start;
-  return parentMatrix(scene, p, T).multiplySelf(matrixOf(p, t, ONE, boxOf(p, t)));
+  const at = (T) => parentMatrix(scene, p, T).multiplySelf(matrixOf(p, T - p.start, ONE, boxOf(p, T - p.start)));
+  const m = at(T - (l.lag || 0)), k = l.parallax ?? 1;
+  if (k !== 1) { const rest = at(p.start); m.e = rest.e + (m.e - rest.e) * k; m.f = rest.f + (m.f - rest.f) * k; }
+  return m;
 }
 const parentOpacity = (scene, l, T) => {
   const p = l.parent && byId(scene, l.parent);
@@ -454,12 +470,13 @@ function drawLayer(ctx, scene, l, T, S) {
     const units = text ? text.units : [{ x: box.x, w: box.w, top: box.y, h: box.h, cy: box.y + box.h / 2 }];
     for (const u of units) {
       const fx = unitFx(l, t, text ? u.h : Math.min(u.h, scene.height / 3), (a) => {
-        const by = text && ['char', 'word', 'line'].includes(a.by) ? a.by : null;
+        const by = text && UNITS.includes(a.by) ? a.by : null;
         if (!by) { const q = rankIn('copy', cs.map((k) => k.cell), a.order); return { r: q.r[c.i], max: q.max }; }
         const n = Math.max(...text.units.map((k) => k[by])) + 1;
         const q = rankIn(by, Array.from({ length: n }, (_, k) => [k, 0]), a.order);
         return { r: q.r[u[by]], max: q.max };
       });
+      if (l.loop?.some((q) => q.by)) for (const k of UNIT_LOOP) fx[k] += loopAt(l, k, t, 0, u);
       const op = alpha * clamp01(fx.opacity), blur = Math.max(0, g('blur') + fx.blur);
       if (op <= 0 || !fx.scale || !fx.scaleX || !fx.scaleY) continue;
       const cx = u.x + u.w / 2, cy = u.cy;

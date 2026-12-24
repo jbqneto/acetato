@@ -3,10 +3,11 @@ import * as E from './engine.js';
 import * as store from './store.js';
 import { SFX, audible, loadSound, mixdown, toWav } from './sounds.js';
 import { link } from './connect.js';
+import * as self from './app.js';
 
 const $ = (q) => document.querySelector(q);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
-const { api } = store;
+const { api, cleanName, freeName } = store;
 const view = $('#view').getContext('2d'), over = $('#over').getContext('2d');
 
 export const state = { scene: E.normalize({ name: 'Sem título', layers: [] }), sel: null, T: 0, playing: false, undo: [], redo: [], export: null };
@@ -65,15 +66,7 @@ export function timeTravel(from, to, label, by) {
 }
 
 // ---------- projetos ----------
-export const projects = store.listProjects;
-const cleanName = (n) => String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 76) || 'Sem título'; // vira nome de arquivo
-async function freeName(name) {
-  const used = new Set((await projects()).map((p) => p.name));
-  name = cleanName(name);
-  let n = name;
-  for (let i = 2; used.has(n); i++) n = `${name} ${i}`;
-  return n;
-}
+export const projects = () => store.listProjects();
 export async function save() {
   clearTimeout(saveTimer);
   if (!dirty) return;
@@ -82,10 +75,12 @@ export async function save() {
   catch (e) { dirty = true; throw e; }
   listProjects();
 }
+// Antes de trocar de aba.
+export async function leave() { if (state.export?.running) throw new Error('há um export em andamento; espere terminar'); play(false); await save(); }
 async function listProjects() {
   const names = (await projects()).map((p) => p.name);
   if (!names.includes(state.scene.name)) names.unshift(state.scene.name);
-  $('#project').replaceChildren(...names.map((n) => new Option(n, n, false, n === state.scene.name)), el('hr'), new Option('Novo projeto', '\0new'));
+  $('#project').replaceChildren(...names.map((n) => new Option(n, n, false, n === state.scene.name)), el('hr'), new Option('Novo projeto', '\0new'), new Option('Ver a apresentação', '\0tour'));
 }
 async function show(scene) {
   Object.assign(state, { scene, sel: null, T: 0, undo: [], redo: [] });
@@ -99,6 +94,13 @@ export async function openProject(name) {
   const s = E.normalize(saved), { errors } = E.validate(s);
   if (errors.length) throw new Error(`projeto com erro:\n${errors.join('\n')}`);
   await show(s);
+}
+// Apresentação do Acetato, para quem chega sem nenhum projeto. Só é salva se a pessoa editar.
+async function tour() {
+  await save();
+  const s = E.normalize(await (await fetch('boas-vindas.json')).json());
+  s.name = await freeName(s.name);
+  play(false); await show(s); play(true);
 }
 export async function newProject(settings) {
   const s = E.normalize({ ...settings, layers: [] }), { errors } = E.validate(s);
@@ -160,7 +162,7 @@ async function syncSound(force) {
   if (!ac) { ac = new AudioContext(); ac.onstatechange = () => syncSound(true); }
   if (ac.state !== 'running') return void ac.resume(); // o navegador só libera som depois de um clique; onstatechange retoma no ponto certo
   source?.stop();
-  source = new AudioBufferSourceNode(ac, { buffer, loop: true });
+  source = new AudioBufferSourceNode(ac, { buffer });
   source.connect(ac.destination); source.start(0, state.T % buffer.duration);
 }
 addEventListener('pointerdown', () => { if (ac?.state === 'suspended') ac.resume(); });
@@ -177,7 +179,8 @@ export function play(on = !state.playing) {
 }
 function loop() {
   if (!state.playing) return;
-  state.T = ((performance.now() - clockStart) / 1000) % state.scene.duration;
+  state.T = Math.min((performance.now() - clockStart) / 1000, state.scene.duration);
+  if (state.T === state.scene.duration) return play(false); // para no último quadro; tocar de novo recomeça
   draw();
   requestAnimationFrame(loop);
 }
@@ -284,9 +287,9 @@ $('#timeline').addEventListener('pointerdown', (e) => {
 });
 
 // ---------- inspetor ----------
-const LABEL = { text: 'Texto', font: 'Fonte', size: 'Tamanho', weight: 'Peso', italic: 'Itálico', align: 'Alinhar', tracking: 'Entreletra', lineHeight: 'Entrelinha', maxWidth: 'Largura máx.', value: 'Valor', decimals: 'Decimais', x: 'X', y: 'Y', scale: 'Escala', rotation: 'Rotação', opacity: 'Opacidade', blur: 'Desfoque', width: 'Largura', height: 'Altura', radius: 'Canto', sides: 'Lados', inner: 'Recorte', sfx: 'Efeito', volume: 'Volume', pitch: 'Tom', pan: 'Lado (E/D)', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', fill: 'Cor', stroke: 'Contorno', strokeWidth: 'Espessura', trimEnd: 'Traçado' };
-const GROUPS = [['Som', ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], ['Conteúdo', ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], ['Posição', ['x', 'y', 'scale', 'rotation', 'opacity', 'blur']], ['Cor e traço', ['fill', 'stroke', 'strokeWidth', 'trimEnd']]];
-const STEP = { scale: 0.01, opacity: 0.01, trimEnd: 0.01, inner: 0.01, lineHeight: 0.05, weight: 100, volume: 0.05, pan: 0.05, fadeIn: 0.05, fadeOut: 0.05 };
+const LABEL = { text: 'Texto', font: 'Fonte', size: 'Tamanho', weight: 'Peso', italic: 'Itálico', align: 'Alinhar', tracking: 'Entreletra', lineHeight: 'Entrelinha', maxWidth: 'Largura máx.', value: 'Valor', decimals: 'Decimais', x: 'X', y: 'Y', scale: 'Escala', rotation: 'Rotação', opacity: 'Opacidade', blur: 'Desfoque', squash: 'Elasticidade', lag: 'Atraso (s)', parallax: 'Parallax', width: 'Largura', height: 'Altura', radius: 'Canto', sides: 'Lados', inner: 'Recorte', sfx: 'Efeito', volume: 'Volume', pitch: 'Tom', pan: 'Lado (E/D)', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', fill: 'Cor', stroke: 'Contorno', strokeWidth: 'Espessura', trimEnd: 'Traçado' };
+const GROUPS = [['Som', ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], ['Conteúdo', ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], ['Posição', ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], ['Cor e traço', ['fill', 'stroke', 'strokeWidth', 'trimEnd']]];
+const STEP = { squash: 0.1, lag: 0.01, parallax: 0.05, scale: 0.01, opacity: 0.01, trimEnd: 0.01, inner: 0.01, lineHeight: 0.05, weight: 100, volume: 0.05, pan: 0.05, fadeIn: 0.05, fadeOut: 0.05 };
 const FONTS = ['Archivo', 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Space Grotesk', 'Anton', 'Bebas Neue', 'Fraunces', 'Playfair Display', 'DM Serif Display', 'JetBrains Mono', 'Caveat'];
 const PT = { left: 'Esquerda', center: 'Centro', right: 'Direita', fade: 'Esmaecer', up: 'Subir', down: 'Descer', reveal: 'Revelar por baixo', drop: 'Revelar por cima', pop: 'Crescer', zoom: 'Zoom', blur: 'Desfoque', spin: 'Girar', flip: 'Virar', wipe: 'Cortina', draw: 'Desenhar traço', char: 'Letra', word: 'Palavra', line: 'Linha', start: 'Em ordem', end: 'Ao contrário', edges: 'Das pontas', random: 'Aleatória' };
 const PRESET_PT = { ...PT, left: 'Vir da direita', right: 'Vir da esquerda' };
@@ -341,7 +344,7 @@ function inspect() {
     }
     return number(label, v ?? 0, STEP[p] ?? 1, (n) => write(l, p, n), key);
   };
-  const skip = (p) => (p === 'sfx' && l.src) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}');
+  const skip = (p) => (p === 'sfx' && l.src) || ((p === 'lag' || p === 'parallax') && !l.parent) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}');
   const anim = (side, title) => {
     const a = l[side], set = (label, fn) => edit(label, () => fn((l[side] ??= { preset: 'fade', duration: 0.6 })));
     const preset = options(Object.keys(E.PRESETS).filter((p) => p !== 'draw' || props.includes('trimEnd')), a ? a.preset ?? '' : '', PRESET_PT, a && !a.preset ? 'Personalizada' : 'Nenhuma');
@@ -467,7 +470,7 @@ async function record(s, w, h, track, x, btn) {
 }
 
 let toastTimer;
-function toast(...parts) { const t = $('#toast'); t.replaceChildren(...parts); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), parts.length > 1 ? 15000 : 6000); }
+export function toast(...parts) { const t = $('#toast'); t.replaceChildren(...parts); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), parts.length > 1 ? 15000 : 6000); }
 
 $('#play').onclick = () => play();
 $('#mute').onclick = () => { if (!muted && ac?.state === 'suspended') return void ac.resume(); muted = !muted; localStorage.setItem('mudo', +muted); syncSound(true); };
@@ -478,7 +481,7 @@ $('#format').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Nu
 $('#project').onchange = async (e) => {
   const v = e.target.value;
   if (v === '\0new') { e.target.value = state.scene.name; $('#new').returnValue = ''; $('#new form').reset(); return $('#new').showModal(); }
-  try { await openProject(v); play(true); } catch (err) { toast(err.message); listProjects(); }
+  try { if (v === '\0tour') return await tour(); await openProject(v); play(true); } catch (err) { toast(err.message); listProjects(); }
 };
 $('#new').onclose = () => { if ($('#new').returnValue === 'ok') newProject({ name: $('#new [name=name]').value, width: state.scene.width, height: state.scene.height }).catch((e) => toast(e.message)); };
 for (const b of document.querySelectorAll('[data-add]')) b.onclick = () => add({ type: b.dataset.add, ...structuredClone(BASE[b.dataset.add]) });
@@ -506,8 +509,8 @@ addEventListener('beforeunload', (e) => { if (dirty) { save().catch(() => {}); e
 // ---------- partida ----------
 E.setResolver(store.resolve);
 try {
-  await link();
+  await link(self, 'animacao');
   const [last] = await projects();
-  if (last) await openProject(last.name); else refresh();
+  if (last) await openProject(last.name); else await tour();
   listProjects();
 } catch (e) { toast(e.message); refresh(); }
