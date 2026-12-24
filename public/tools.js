@@ -162,7 +162,7 @@ export const TOOLS = {
     if (!id) {
       if (!query?.trim()) throw new Error(say('give a query to search or an id to add'));
       const { items } = await search(kind, query.trim(), { volume: solid, limit: 40 });
-      return [text(items.length ? items.map((x) => (kind === '3d' || x.id.startsWith('circle-flags') ? `${x.id} (${x.name})` : x.id)).join('\n') : say('Nothing found. Search in English, in one or two words: rocket, credit card.'))];
+      return [text(items.length ? items.map((x) => (x.id.startsWith('circle-flags') ? `${x.id} (${x.name})` : x.id)).join('\n') : say('Nothing found. Search in English, in one or two words: rocket, credit card.'))];
     }
     if (size !== undefined && !(size >= 1 && size <= 8192)) throw new Error(say('size goes from 1 to 8192'));
     const project = state.scene.name, made = await app.fromLibrary(id, { size, color, solid });

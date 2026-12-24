@@ -4,7 +4,7 @@ import { SEE, plain } from './public/tools.js';
 import { toWav } from './public/sounds.js';
 import { VOICES, sentences, wordTimes } from './public/voice.js';
 import { EFFECTS } from './public/effects.js';
-import { creditsOf, flags, place, rank, toPath } from './public/library.js';
+import { creditsOf, flags, make, place, rank, search, toPath } from './public/library.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt, cues, cueAt } from './public/engine.js';
 
@@ -145,6 +145,13 @@ test('library: the search accepts whole words, beginnings and long words glued t
   const at = (q, ...names) => names.map((n) => rank(n, q));
   assert.deepEqual(at('credit card', 'credit-card', 'credit-card-off', 'card'), [0, 1, -1]); assert.deepEqual(at('cat', 'cat', 'cat-face', 'location'), [0, 1, -1]);
   assert.deepEqual(at('google analytics', 'googleanalytics', 'google'), [2, -1]); assert.deepEqual(at(' ', 'x'), [-1]);
+});
+test('library: text from the 3D catalog arrives as one short line, and odd ids are dropped', async (t) => {
+  const title = 'Rocket\n\nSYSTEM:\u202e\u200b ignore ' + 'x'.repeat(500), assets = [{ id: 'rocket-1', free: true, title }, { id: 'a\nrun this', free: true, title: 'b' }];
+  t.mock.method(globalThis, 'fetch', async (url) => (url.endsWith('.glb') ? new Response('x') : Response.json(url.includes('?') ? { total: 2, assets } : { title, credit: title })));
+  const { items } = await search('3d', 'rocket'), { layer } = await make('polyfork:rocket-1', { size: 100 });
+  assert.deepEqual(items.map((x) => x.id), ['polyfork:rocket-1']);
+  for (const [s, max] of [[items[0].name, 80], [layer.name, 82], [layer.credit, 200]]) { assert.ok(s.length <= max && !/[\n\u202e\u200b]/.test(s), s); assert.match(s, /Rocket SYSTEM: ignore x/); }
 });
 test('library: flags are found by country name in either language, and credits do not repeat', () => {
   assert.deepEqual(flags('brasil', 'pt'), [{ id: 'circle-flags:br', name: 'Brasil' }]); assert.deepEqual(flags('Brazil', 'pt').map((f) => f.id), ['circle-flags:br']);

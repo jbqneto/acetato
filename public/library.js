@@ -26,6 +26,9 @@ async function get(url, signal) {
   return r;
 }
 
+// Polyfork text reaches the agent: one short line, without control or invisible characters, leaves little room for hidden instructions.
+const clean = (s, max) => String(s ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim().slice(0, max);
+
 // Country names in the page's language and in English. Withdrawn codes have a name but no flag.
 const names = (l) => new Intl.DisplayNames(l, { type: 'region', fallback: 'none' });
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
@@ -67,7 +70,7 @@ export async function search(kind, query, { volume, limit = 96, signal } = {}) {
   if (!KINDS.includes(kind)) throw new Error(say`kind "${kind}" does not exist (${KINDS.join(', ')})`);
   if (kind === '3d') {
     const { total, assets } = await (await get(`${POLYFORK}/api/assets?${new URLSearchParams({ q: query, free: 1, per_page: Math.min(limit, 48) })}`, signal)).json();
-    return { total, items: assets.filter((a) => a.free).map((a) => ({ id: `polyfork:${a.id}`, name: a.title, thumb: a.thumbnail })) };
+    return { total, items: assets.filter((a) => a.free && /^[a-z0-9-]{1,80}$/.test(a.id)).map((a) => ({ id: `polyfork:${a.id}`, name: clean(a.title, 80), thumb: a.thumbnail })) };
   }
   const countries = kind === 'emoji' ? flags(query) : [], from = Object.keys(SETS).filter((s) => SETS[s].kind === kind && (s === 'circle-flags' ? countries.length : !volume || SETS[s].filled));
   const all = Object.fromEntries(await Promise.all(from.map(async (s) => [s, await collection(s)])));
@@ -136,7 +139,7 @@ export async function make(id, { size, color = '#f1f1ee', solid } = {}) {
   const [set, name] = split(id), base = { name: (set === 'circle-flags' && names(lang).of(name.toUpperCase())) || name.replaceAll('-', ' '), credit: SETS[set].credit };
   if (set === 'polyfork') {
     const a = await (await get(`${POLYFORK}/api/assets/${name}`)).json(), file = new File([await (await get(`${POLYFORK}/cdn/${name}.glb`)).blob()], `${name}.glb`);
-    return { file, layer: { ...base, type: '3d', name: `⬡ ${a.title}`, credit: a.credit, width: size, height: size, rotateX: 15, rotateY: -30, floor: 0.3, in: { preset: 'fade', duration: 0.5 } } };
+    return { file, layer: { ...base, type: '3d', name: `⬡ ${clean(a.title, 80)}`, credit: clean(a.credit, 200), width: size, height: size, rotateX: 15, rotateY: -30, floor: 0.3, in: { preset: 'fade', duration: 0.5 } } };
   }
   if (solid && !hasVolume(id)) throw new Error(say`"${id}" cannot become 3D: only filled one-color items can (fa7-solid, simple-icons and tabler names ending in -filled)`);
   const svg = drawing(await collection(set), name);
