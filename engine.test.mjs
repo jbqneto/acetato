@@ -91,3 +91,10 @@ test('narration: every voice has a sample, and the intro has its lines in both l
   assert.ok(lines.length);
   lines.forEach((l, i) => { has(`${l.id}-en`); has(`${l.id}-pt`); assert.ok(l.start >= (lines[i - 1]?.end ?? 0), l.id); });
 });
+test('narration: remote code only runs through the list of hashes', () => {
+  const src = readFileSync(new URL('./public/voice-worker.js', import.meta.url), 'utf8');
+  assert.deepEqual([...src.matchAll(/import\(([^)]*)\)/g)].filter((m) => m[1] !== 'u').map((m) => m[0]), []);
+  const listed = new Set([...src.matchAll(/^  '([^']+)': '[A-Za-z0-9+/]{43}=',$/gm)].map((m) => m[1]));
+  const used = [...src.matchAll(/(lib|blobUrl|wasmPaths)\('([^']+)'\)/g)].flatMap(([, f, path]) => (f === 'wasmPaths' ? [`${path}.mjs`, `${path}.wasm`] : [path]));
+  assert.deepEqual([...listed].sort(), used.sort());
+});
