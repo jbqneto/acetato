@@ -95,12 +95,16 @@ export async function openProject(name) {
   if (errors.length) throw new Error(`projeto com erro:\n${errors.join('\n')}`);
   await show(s);
 }
-// Apresentação do Acetato, para quem chega sem nenhum projeto. Só é salva se a pessoa editar.
-async function tour() {
+// Apresentação do Acetato: toca sozinha na primeira visita. Só é salva se a pessoa editar.
+async function tour(auto = true) {
   await save();
   const s = E.normalize(await (await fetch('boas-vindas.json')).json());
   s.name = await freeName(s.name);
-  play(false); await show(s); play(true);
+  play(false); await show(s);
+  if (!auto) return seek(s.duration); // já viu: fica no último quadro, e tocar recomeça
+  if (document.hidden) await new Promise((ok) => addEventListener('visibilitychange', ok, { once: true })); // aba aberta em segundo plano: espera a pessoa chegar
+  if (state.scene !== s) return;
+  play(true); localStorage.setItem('apresentacao', '1');
 }
 export async function newProject(settings) {
   const s = E.normalize({ ...settings, layers: [] }), { errors } = E.validate(s);
@@ -510,7 +514,7 @@ addEventListener('beforeunload', (e) => { if (dirty) { save().catch(() => {}); e
 E.setResolver(store.resolve);
 try {
   await link(self, 'animacao');
-  const [last] = await projects();
-  if (last) await openProject(last.name); else await tour();
+  const [last] = await projects(), seen = localStorage.getItem('apresentacao');
+  if (seen && last) await openProject(last.name); else await tour(!seen);
   listProjects();
 } catch (e) { toast(e.message); refresh(); }

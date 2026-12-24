@@ -1,6 +1,6 @@
 # Acetato
 
-Estúdio de animação e desenho operado por conversa. O agente cria e edita pelas ferramentas que a própria página oferece (WebMCP); você vê na hora e ajusta com o mouse. O seletor no topo troca entre **Animação** e **Desenho**; quem chega pela primeira vez vê a apresentação (`public/boas-vindas.json`).
+Estúdio de animação e desenho operado por conversa. O agente cria e edita pelas ferramentas que a própria página oferece (WebMCP); você vê na hora e ajusta com o mouse. O seletor no topo troca entre **Animação** e **Desenho**; na primeira visita, a apresentação (`public/boas-vindas.json`) toca sozinha, e o navegador guarda que ela já foi vista.
 
 **Usar online:** https://jbqneto.github.io/acetato/ (clique em **Conectar agente**).
 
