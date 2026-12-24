@@ -36,6 +36,21 @@ The object is a layer like any other: entrances, exits, masks, blur, repetition 
 
 It requires WebGL. Models compressed with Draco, Meshopt or KTX2 do not open; export the `.glb` without compression. Fonts for 3D text come from Fontsource (internet connection required).
 
+## Library
+
+The **Library** button searches ready-made icons, emojis, country flags, logos and 3D models; a click adds the item at the playhead. The agent does the same with the `library` tool, so "put a rocket next to the title" brings a finished drawing. Search in English (country names also work in the page's language).
+
+One-color icons and logos become editable paths: color, stroke, trim path, and, for filled ones, 3D with volume. Emojis, flags and color logos come in as images, and 3D models as `.glb`. The library needs internet; the chosen item is saved with your project.
+
+| Kind | Source | License |
+|---|---|---|
+| Icons | [Font Awesome Free](https://fontawesome.com), [Lucide](https://lucide.dev), [Tabler](https://tabler.io/icons) | CC BY 4.0, ISC, MIT |
+| Emojis and flags | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), [circle-flags](https://github.com/HatScripts/circle-flags) | MIT |
+| Logos | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) | CC0 1.0; the brands keep their trademarks |
+| 3D models | [Polyfork](https://polyfork.dev), free low-poly models only | CC BY 4.0 or the [Polyfork license](https://polyfork.dev/licensing) |
+
+Each layer keeps its source in `credit`, and **Copy credits**, in the library window, copies the list for the description of your video. Icons, emojis and logos come from the collections packaged by [Iconify](https://iconify.design), downloaded from jsDelivr the first time each kind is opened (0.6 MB for icons, 0.9 MB for emojis, 4.6 MB for logos) and kept by the browser, so searching them happens on the page itself. No item is stored in this repository.
+
 ## Drawing
 
 A canvas with layers, 8 brushes, selection, paint bucket, gradient, text, adjustments and pixel art. The agent paints on the same canvas, stroke by stroke, sharing your undo history. Example request: "recreate the Mona Lisa pixel by pixel, in a gothic style".
@@ -73,6 +88,7 @@ The npm package listens on port 4797 on every network interface (protected by a 
 - `public/engine.js`: the engine. `render(ctx, scene, t)` is the same in the preview, in `look` and in the export.
 - `public/scene3d.js`: 3D layers. `public/three.js`: three.js and opentype.js in a single file, downloaded only when the scene has 3D. To rebuild it, in an empty folder: `npm i three@0.188.0 opentype.js@1.3.4 esbuild`, copy `vendor/three/entry.js` there and run `npx esbuild entry.js --bundle --minify --format=esm --legal-comments=none --outfile=three.js`.
 - `public/app.js`: interface, history, projects.
+- `public/library.js`: the library: search, and conversion of each item into a layer.
 - `public/i18n.js`: languages. The English sentence is the dictionary key.
 - `public/sounds.js`: sound effects and mixing. `public/voice.js`: narration; `public/voice-worker.js` runs the voice outside the page. `public/store.js`: local folder or browser storage. `public/connect.js`: link to the agent.
 - `public/tools.js`: the agent's tools and the scene format manual (`guide`).

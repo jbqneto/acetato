@@ -101,7 +101,7 @@ export const PROPS = {
   sfx: { on: ['sound'] }, volume: { def: 1, on: ['sound'] }, pitch: { def: 0, on: ['sound'] }, pan: { def: 0, on: ['sound'] }, fadeIn: { def: 0, on: ['sound'] }, fadeOut: { def: 0, on: ['sound'] },
   speech: { on: ['sound'] }, voice: { on: ['sound'] }, speed: { on: ['sound'] }, words: { on: ['sound'] }, // what the narration in src was made from, and [[start, word], ...]
 };
-const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
+const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'credit', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
 // Entrances/exits: the "out" state; h is the height of the animated unit.
 export const PRESETS = {
   fade: () => ({ opacity: 0 }),

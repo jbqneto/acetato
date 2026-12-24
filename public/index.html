@@ -42,7 +42,7 @@
     <button id="mute">♪ Sound on</button>
     <output id="clock">0.00 s</output>
     <span class="add">Add
-      <button data-add="text">Text</button><button data-add="rect">Rectangle</button><button data-add="ellipse">Ellipse</button><button data-add="polygon">Polygon</button><button data-add="3d">3D</button><button data-add="sound">Sound</button><button id="narration" class="mic">Narration</button><button id="add-image" title="Image, audio or 3D model (.glb) from your computer">File</button>
+      <button data-add="text">Text</button><button data-add="rect">Rectangle</button><button data-add="ellipse">Ellipse</button><button data-add="polygon">Polygon</button><button data-add="3d">3D</button><button data-add="sound">Sound</button><button id="narration" class="mic">Narration</button><button id="open-library" title="Ready-made icons, emojis, logos and 3D models">Library</button><button id="add-image" title="Image, audio or 3D model (.glb) from your computer">File</button>
       <input type="file" id="file" accept="image/*,audio/*,.glb" multiple hidden>
     </span>
   </div>
@@ -51,6 +51,12 @@
 <div id="toast" role="alert" hidden></div>
 <dialog id="new"><form method="dialog"><h2>New project</h2><label>Name <input name="name" required maxlength="80"></label><menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Create project</button></menu></form></dialog>
 <dialog id="narrate"><form method="dialog"><h2 class="mic">Narration</h2><fieldset><label>Text to be narrated <textarea name="text" rows="6" maxlength="5000" required></textarea></label><div class="pick-voice"><label>Voice <select name="voice"></select></label><button type="button" id="hear">▶ Sample</button></div><label>Speed <input name="speed" type="number" min="0.5" max="2" step="0.05" value="1" required></label></fieldset><p id="narrate-status" role="status"></p><menu><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Create narration</button></menu></form></dialog>
+<dialog id="library" aria-labelledby="library-title"><form method="dialog"><h2 id="library-title">Library</h2><button aria-label="Close">✕</button></form>
+  <form id="find"><fieldset class="tabs" aria-label="Kind of item"><label><input type="radio" name="kind" value="icon" checked>Icons</label><label><input type="radio" name="kind" value="emoji">Emojis and flags</label><label><input type="radio" name="kind" value="logo">Logos</label><label><input type="radio" name="kind" value="3d">3D models</label></fieldset>
+    <div class="search"><input type="search" name="query" maxlength="60" autocomplete="off" aria-label="Search the library"><label><input type="checkbox" name="solid"> Add in 3D</label></div></form>
+  <p id="found" role="status"></p>
+  <div id="items"></div>
+  <p class="terms">Free to use, also in commercial videos; some ask for credit. Logos belong to their brands. <button id="credits">Copy credits</button></p></dialog>
 <script src="webmcp.js"></script>
 <script type="module" src="app.js"></script>
 </body>

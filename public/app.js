@@ -4,6 +4,7 @@ import * as E from './engine.js';
 import * as store from './store.js';
 import { SFX, audible, loadSound, mixdown, toWav } from './sounds.js';
 import { VOICES, hear, speak, voiceFor } from './voice.js';
+import * as library from './library.js';
 import { link } from './connect.js';
 import * as self from './app.js';
 
@@ -403,7 +404,7 @@ function inspect() {
 }
 
 // ---------- actions ----------
-const freeId = (base) => { let n = base, i = 2; while (layer(n)) n = `${base}-${i++}`; return n; };
+export const freeId = (base) => { let n = base, i = 2; while (layer(n)) n = `${base}-${i++}`; return n; };
 function add(l) {
   const s = state.scene;
   if (state.playing) play(false);
@@ -443,6 +444,13 @@ async function addFile(file) {
     const s = state.scene, k = Math.min(1, (s.width * 0.6) / img.naturalWidth, (s.height * 0.6) / img.naturalHeight);
     add({ type: 'image', name: file.name, src, width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k), in: { preset: 'fade', duration: 0.5 } });
   } catch (e) { toast(say`The file was not added: ${e.message}`); }
+}
+
+// Downloads an item of the library and returns the fields of its layer, with the file already stored in the project's assets.
+export async function fromLibrary(id, { size = Math.round(Math.min(state.scene.width, state.scene.height) * 0.3), ...o } = {}) {
+  const { layer: l, file } = await library.make(id, { size, ...o });
+  if (file) l.src = await store.putAsset(file);
+  return l;
 }
 
 // Creates the narration as a sound layer, or remakes the one with this id.
@@ -568,6 +576,35 @@ talkForm.onsubmit = async (e) => {
     if (x.warnings.length) toast(x.warnings.join('\n'));
   } catch (err) { if (!signal.aborted) { out.textContent = err.message; talkBusy(false); } }
 };
+// ---------- library ----------
+const shelf = $('#library'), find = $('#find'), EXAMPLES = { icon: 'heart', emoji: 'face', logo: 'google', '3d': '' }; // what is shown before the first search
+let searching, typing;
+async function lookUp() {
+  clearTimeout(typing); searching?.abort();
+  const { signal } = (searching = new AbortController()), kind = find.kind.value, query = find.query.value.trim(), out = $('#found');
+  find.solid.closest('label').hidden = kind !== 'icon' && kind !== 'logo';
+  out.textContent = say('Searching…');
+  try {
+    const { items, total } = await library.search(kind, query || EXAMPLES[kind], { volume: !find.solid.closest('label').hidden && find.solid.checked, signal });
+    out.textContent = !items.length ? say('Nothing found. Search in English, in one or two words: rocket, credit card.') : !query ? say('Type to search, in English: rocket, credit card.') : total > items.length ? say`${items.length} of ${total}. Use a more specific word to see others.` : say`Found: ${items.length}`;
+    $('#items').replaceChildren(...items.map((x) => el('button', { title: x.id.startsWith('polyfork') ? x.name : `${x.name} (${x.id.split(':')[0]})`, onclick: (e) => pick(x, e.currentTarget) }, el('img', { src: x.thumb, alt: '', loading: 'lazy' }), el('span', { textContent: x.name }))));
+    $('#items').scrollTop = 0;
+  } catch (e) { if (!signal.aborted) { $('#items').replaceChildren(); out.textContent = e.message; } }
+}
+async function pick(x, btn) {
+  const all = $('#items'), project = state.scene.name;
+  all.inert = true; btn.classList.add('busy'); $('#found').textContent = say`Adding ${x.name}…`;
+  try {
+    const l = await fromLibrary(x.id, { solid: !find.solid.closest('label').hidden && find.solid.checked });
+    if (!shelf.open || state.scene.name !== project) return; // closed or switched while it was downloading
+    shelf.close(); add(l);
+  } catch (e) { $('#found').textContent = e.message; } finally { all.inert = false; btn.classList.remove('busy'); }
+}
+find.onsubmit = (e) => { e.preventDefault(); lookUp(); };
+find.query.oninput = () => { clearTimeout(typing); typing = setTimeout(lookUp, 250); };
+find.onchange = (e) => { if (e.target !== find.query) lookUp(); };
+$('#open-library').onclick = () => { if (state.playing) play(false); $('#credits').disabled = !library.creditsOf(state.scene).length; shelf.showModal(); find.query.focus(); lookUp(); };
+$('#credits').onclick = async (e) => { const b = e.currentTarget; await navigator.clipboard.writeText(library.creditsOf(state.scene).join('\n')); b.textContent = say('Copied'); setTimeout(() => (b.textContent = say('Copy credits')), 1500); };
 $('#add-image').onclick = () => $('#file').click();
 $('#file').onchange = (e) => { for (const f of e.target.files) addFile(f); e.target.value = ''; };
 $('#stage').ondragover = (e) => { e.preventDefault(); $('#stage').classList.add('drop'); };

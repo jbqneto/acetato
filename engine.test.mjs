@@ -4,6 +4,7 @@ import { SEE, plain } from './public/tools.js';
 import { toWav } from './public/sounds.js';
 import { VOICES, sentences, wordTimes } from './public/voice.js';
 import { EFFECTS } from './public/effects.js';
+import { creditsOf, flags, place, rank, toPath } from './public/library.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt, cues, cueAt } from './public/engine.js';
 
@@ -126,4 +127,27 @@ test('narration: remote code only runs through the list of hashes', () => {
 test('browser agents: images become a hint and errors keep their message', async () => {
   assert.equal(await plain(async () => ({ content: [{ type: 'text', text: 'Done' }, { type: 'image', data: 'AAAA' }] }), SEE), `Done\n${SEE}`);
   assert.equal(await plain(async () => { throw new Error('layers not found: x'); }, SEE), 'Error: layers not found: x');
+});
+
+test('library: place scales and shifts absolute points, and only scales relative ones', () => {
+  assert.equal(place('m1 2 3 4h1V5z', 10, 100, 200), 'M110 220l30 40h10V250z');
+  assert.equal(place('M0 0a1 2 30 01.5.5A1 1 0 1 1 2 3', 10, 1, 2), 'M1 2a10 20 30 0 1 5 5A10 10 0 1 1 21 32');
+  assert.equal(place('M1e1-.5L.5.5', 2, 0, 0), 'M20 -1L1 1');
+});
+test('library: an icon becomes a centered path, and what a path cannot hold is refused', () => {
+  const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">${body}</svg>`;
+  assert.deepEqual(toPath(svg('<path fill="currentColor" d="M0 0h24v24H0z"/>'), 240), { d: 'M-120 -120h240v240H-120z' });
+  assert.deepEqual(toPath(svg('<g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><rect width="4" height="2" x="1" y="1" rx="1"/></g>'), 240), { d: 'M-30 0a30 30 0 1 0 60 0a30 30 0 1 0 -60 0zM-100 -110h20a10 10 0 0 1 10 10v0a10 10 0 0 1 -10 10h-20a10 10 0 0 1 -10 -10v0a10 10 0 0 1 10 -10z', strokeWidth: 20 });
+  assert.equal(toPath(svg('<g fill="none"><path d="M0 0h24v24H0z"/><path fill="currentColor" d="M12 12h1z"/></g>'), 240).d, 'M0 0h10z', 'the invisible frame stays out');
+  for (const body of ['<path fill-rule="evenodd" fill="currentColor" d="M0 0h1z"/>', '<use href="#a"/>', '<g fill="none" stroke="currentColor"><path d="M0 0h1"/><path fill="currentColor" stroke="none" d="M0 0h1z"/></g>', '<g transform="scale(2)"><path fill="currentColor" d="M0 0h1z"/></g>']) assert.equal(toPath(svg(body), 240), null);
+});
+test('library: the search accepts whole words, beginnings and long words glued to others', () => {
+  const at = (q, ...names) => names.map((n) => rank(n, q));
+  assert.deepEqual(at('credit card', 'credit-card', 'credit-card-off', 'card'), [0, 1, -1]); assert.deepEqual(at('cat', 'cat', 'cat-face', 'location'), [0, 1, -1]);
+  assert.deepEqual(at('google analytics', 'googleanalytics', 'google'), [2, -1]); assert.deepEqual(at(' ', 'x'), [-1]);
+});
+test('library: flags are found by country name in either language, and credits do not repeat', () => {
+  assert.deepEqual(flags('brasil', 'pt'), [{ id: 'circle-flags:br', name: 'Brasil' }]); assert.deepEqual(flags('Brazil', 'pt').map((f) => f.id), ['circle-flags:br']);
+  assert.deepEqual(flags('states', 'en').map((f) => f.id), ['circle-flags:us']); assert.deepEqual(flags('br', 'pt'), []);
+  assert.deepEqual(creditsOf({ layers: [{ credit: 'A' }, {}, { credit: 'A' }, { credit: 'B' }] }), ['A', 'B']);
 });
