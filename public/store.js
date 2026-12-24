@@ -1,4 +1,6 @@
 // Onde projetos e arquivos ficam: na pasta, quando o servidor local está no ar; no navegador, quando o site está hospedado.
+import { say } from './i18n.js';
+
 export const TAB = crypto.randomUUID();
 const info = await fetch('api/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export const LOCAL = info?.app === 'acetato';
@@ -7,7 +9,7 @@ export const ROOT = info?.root;
 export async function api(method, path, body) {
   const r = await fetch(path, { method, body, headers: { 'X-Tab': TAB } });
   const j = await r.json();
-  if (!r.ok) throw new Error(j.error);
+  if (!r.ok) throw new Error(say(j.error));
   return j;
 }
 
@@ -35,7 +37,7 @@ export async function getProject(name, kind = 'projects') {
   return p ? JSON.parse(typeof p.text === 'string' ? p.text : await p.text.text()) : null;
 }
 
-export const cleanName = (n) => String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 76) || 'Sem título'; // vira nome de arquivo
+export const cleanName = (n) => String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^\.+/, '').trim().slice(0, 76) || say('Sem título'); // vira nome de arquivo
 export async function freeName(name, kind) {
   const used = new Set((await listProjects(kind)).map((p) => p.name));
   name = cleanName(name);

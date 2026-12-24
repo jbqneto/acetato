@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23a9dcec'/><path d='M7 24 16 7l9 17' fill='none' stroke='%23d8402c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap">
+<script type="module" src="i18n.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desenho.css">
 </head>
@@ -18,6 +19,7 @@
   <button id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
   <button id="redo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">↷</button>
   <p id="activity" role="status"></p>
+  <nav class="tabs" aria-label="Idioma"><a href="?lang=pt" data-page lang="pt">PT</a><a href="?lang=en" data-page lang="en">EN</a></nav>
   <button id="link" data-on="0">Conectar agente</button>
   <select id="kind" aria-label="Formato do arquivo"><option value="png,1">PNG</option><option value="png,4">PNG 4×</option><option value="png,8">PNG 8×</option><option value="jpeg,1">JPG</option></select>
   <button id="export" class="primary">Exportar</button>

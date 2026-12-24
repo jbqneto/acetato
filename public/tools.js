@@ -1,4 +1,5 @@
 // Ferramentas que a página oferece ao agente via WebMCP.
+import { guideFor, lang, say } from './i18n.js';
 import * as E from './engine.js';
 import { SFX } from './sounds.js';
 
@@ -9,7 +10,7 @@ const text = (t) => ({ type: 'text', text: typeof t === 'string' ? t : JSON.stri
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export const GUIDE = `# Acetato: formato da cena
-cena = {name, width, height, fps, duration, background, layers:[...]}. background: "#hex", degradê ou null (transparente). layers[0] fica atrás; a última fica na frente. Tempo em segundos, ângulo em graus, medidas em px da cena.
+cena = {name, width, height, fps, duration, background, layers:[...]}. background: "#hex", degradê ou null (transparente). layers[0] fica atrás; a última fica na frente. lang: "pt" ou "en", separador dos números em {value}. Tempo em segundos, ângulo em graus, medidas em px da cena.
 
 ## Camada
 {id, type, name?, start, end, x, y, ...props}
@@ -90,11 +91,11 @@ async function look({ times, width } = {}) {
   // Caixas de repouso (sem in/out) ajudam a conferir alinhamento sem adivinhar pela imagem.
   const boxes = ts.length > 2 ? [] : ts.map((t) => `${t.toFixed(2)} s: ` + s.layers.filter((l) => !l.hidden && E.isVisual(l) && E.visibleAt(l, t)).map((l) => {
     const q = E.quadOf(s, l, t), X = q.map((p) => p.x), Y = q.map((p) => p.y), a = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)].map(r1);
-    return `${l.id} [${a.join(', ')}]${a[0] < 0 || a[1] < 0 || a[2] > s.width || a[3] > s.height ? ' (passa da borda)' : ''}`;
+    return `${l.id} [${a.join(', ')}]${a[0] < 0 || a[1] < 0 || a[2] > s.width || a[3] > s.height ? say(' (passa da borda)') : ''}`;
   }).join('; '));
   return [{ type: 'image', data, mimeType: 'image/jpeg' }, ...(boxes.length ? [text(`Caixas em repouso [esq, topo, dir, base]\n${boxes.join('\n')}`)] : [])];
 }
-const report = async (msg, warnings, times) => [text([msg, ...warnings.map((w) => `Aviso: ${w}`)].join('\n')), ...(times?.length ? await look({ times }) : [])];
+const report = async (msg, warnings, times) => [text([msg, ...warnings.map((w) => say`Aviso: ${w}`)].join('\n')), ...(times?.length ? await look({ times }) : [])];
 
 // Mescla: campos novos substituem; null apaga; keys mescla por propriedade.
 export function mergeLayer(old, patch) {
@@ -109,13 +110,13 @@ export function mergeLayer(old, patch) {
 
 const LOOK = { type: 'array', items: { type: 'number' }, description: 'Instantes (s) para devolver como imagem depois da edição' };
 export const TOOLS = {
-  guide: ['Manual do formato da cena, presets, curvas e direção de movimento. Leia antes da primeira criação.', {}, async () => [text(GUIDE)]],
+  guide: ['Manual do formato da cena, presets, curvas e direção de movimento. Leia antes da primeira criação.', {}, async () => [text(guideFor(GUIDE))]],
   get_scene: ['Cena atual em JSON, mais o que o usuário tem selecionado, o instante do cursor e o último export. Leia antes de editar: o usuário também mexe na cena.', {}, async () => [text({ scene: state.scene, ui: { selected: state.sel, time: r1(state.T * 10) / 10, playing: state.playing }, canUndo: state.undo.length, export: state.export })]],
   set_scene: ['Substitui a cena inteira e começa a tocar. Com "name" diferente do atual, vira um projeto novo e o anterior fica salvo.', { scene: { type: 'object', description: 'Cena completa (ver guide)' }, look: LOOK }, async ({ scene, look: t }) => {
-    if (!scene || !Array.isArray(scene.layers)) throw new Error('scene.layers deve ser uma lista');
-    const w = await app.apply({ ...scene, name: scene.name || state.scene.name }, `criou a cena com ${scene.layers.length} camadas`, app.AGENT, scene.layers.map((l) => l.id));
+    if (!scene || !Array.isArray(scene.layers)) throw new Error(say('scene.layers deve ser uma lista'));
+    const w = await app.apply({ lang: !scene.name || scene.name === state.scene.name ? state.scene.lang : lang, ...scene, name: scene.name || state.scene.name }, say`criou a cena com ${scene.layers.length} camadas`, app.AGENT, scene.layers.map((l) => l.id));
     app.play(false); app.seek(0); app.play(true);
-    return report(`Cena "${state.scene.name}" no ar: ${state.scene.layers.length} camadas, ${state.scene.duration} s.`, w, t);
+    return report(say`Cena "${state.scene.name}" no ar: ${state.scene.layers.length} camadas, ${state.scene.duration} s.`, w, t);
   }, ['scene']],
   edit_scene: ['Edita parte da cena: ajustes gerais, camadas novas ou alteradas (mescladas por id), remoções e ordem. Um passo de desfazer por chamada.', {
     settings: { type: 'object', description: 'width, height, fps, duration, background' },
@@ -126,44 +127,44 @@ export const TOOLS = {
     const s = structuredClone(state.scene), { layers: _, name: __, ...rest } = settings;
     Object.assign(s, rest);
     const lost = remove.filter((id) => !s.layers.some((l) => l.id === id));
-    if (lost.length) throw new Error(`camadas não encontradas: ${lost.join(', ')}`);
+    if (lost.length) throw new Error(say`camadas não encontradas: ${lost.join(', ')}`);
     s.layers = s.layers.filter((l) => !remove.includes(l.id));
     for (const p of upsert) {
       const i = s.layers.findIndex((l) => l.id === p.id);
       if (i >= 0) s.layers[i] = mergeLayer(s.layers[i], p);
-      else if (!p.type) throw new Error(`camada "${p.id}" não existe; para criar, informe type`);
+      else if (!p.type) throw new Error(say`camada "${p.id}" não existe; para criar, informe type`);
       else s.layers.push(mergeLayer({}, p));
     }
     if (order) { const at = (l) => { const i = order.indexOf(l.id); return i < 0 ? Infinity : i; }; s.layers = s.layers.map((l, i) => [l, i]).sort((a, b) => (at(a[0]) === at(b[0]) ? a[1] - b[1] : at(a[0]) - at(b[0]))).map((q) => q[0]); }
-    const what = [upsert.length && `${upsert.length} editada(s)`, remove.length && `${remove.length} removida(s)`, order && 'ordem', Object.keys(rest).length && 'ajustes gerais'].filter(Boolean).join(', ') || 'nada mudou';
-    const w = await app.apply(s, `editou: ${what}`, app.AGENT, upsert.map((l) => l.id));
-    return report(`Pronto: ${what}.`, w, t);
+    const what = [upsert.length && say`${upsert.length} editada(s)`, remove.length && say`${remove.length} removida(s)`, order && say('ordem'), Object.keys(rest).length && say('ajustes gerais')].filter(Boolean).join(', ') || say('nada mudou');
+    const w = await app.apply(s, say`editou: ${what}`, app.AGENT, upsert.map((l) => l.id));
+    return report(say`Pronto: ${what}.`, w, t);
   }],
   look: ['Mostra a animação como imagem: um quadro ou uma folha com vários instantes. Com 1 ou 2 instantes, devolve também a caixa de cada camada.', { times: { type: 'array', items: { type: 'number' }, description: 'Instantes em segundos, até 16. Padrão: 6 distribuídos.' }, width: { type: 'number', description: 'Largura de cada quadro em px' } }, look],
   playback: ['Controla o player que o usuário vê.', { action: { type: 'string', enum: ['play', 'pause', 'seek'] }, time: { type: 'number' }, select: { type: 'string', description: 'id da camada a selecionar' } }, async ({ action, time, select }) => {
     if (action === 'pause' || action === 'seek') app.play(false);
     if (time !== undefined) app.seek(time);
-    if (select !== undefined) { if (select && !app.layer(select)) throw new Error(`camada "${select}" não existe`); app.select(select || null); }
+    if (select !== undefined) { if (select && !app.layer(select)) throw new Error(say`camada "${select}" não existe`); app.select(select || null); }
     if (action === 'play') app.play(true);
-    return [text(`${state.playing ? 'Tocando' : 'Pausado'} em ${state.T.toFixed(2)} s`)];
+    return [text(say`${state.playing ? say('Tocando') : say('Pausado')} em ${state.T.toFixed(2)} s`)];
   }],
   history: ['Desfaz ou refaz a última edição, do usuário ou do agente.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => {
-    const ok = action === 'redo' ? app.timeTravel('redo', 'undo', 'refez', app.AGENT) : app.timeTravel('undo', 'redo', 'desfez', app.AGENT);
-    return [text(ok ? 'Feito.' : 'Não há o que desfazer ou refazer.')];
+    const ok = action === 'redo' ? app.timeTravel('redo', 'undo', say('refez'), app.AGENT) : app.timeTravel('undo', 'redo', say('desfez'), app.AGENT);
+    return [text(ok ? say('Feito.') : say('Não há o que desfazer ou refazer.'))];
   }, ['action']],
   project: ['Lista, abre ou cria projetos. Tudo é salvo sozinho.', { action: { type: 'string', enum: ['list', 'open', 'new'] }, name: { type: 'string' }, settings: { type: 'object', description: 'Para new: width, height, fps, duration, background' } }, async ({ action, name, settings }) => {
     if (action === 'open') await app.openProject(name);
     else if (action === 'new') await app.newProject({ ...settings, name });
-    else return [text((await app.projects()).map((p) => p.name).join('\n') || 'Nenhum projeto salvo.')];
-    return [text(`Projeto aberto: ${state.scene.name}`)];
+    else return [text((await app.projects()).map((p) => p.name).join('\n') || say('Nenhum projeto salvo.'))];
+    return [text(say`Projeto aberto: ${state.scene.name}`)];
   }, ['action']],
   export_video: ['Exporta para arquivo: mp4 (H.264) ou webm (fundo transparente, para sobrepor em editores), com a trilha sonora. Se responder "em andamento", chame de novo para acompanhar.', { format: { type: 'string', enum: ['mp4', 'webm'] }, scale: { type: 'number', description: '1 = tamanho da cena; 2 = dobro' } }, async ({ format = 'mp4', scale = 1 }) => {
     if (!state.export?.running && !(state.export?.unread)) { app.exportVideo(format, scale).catch(() => {}); state.export.unread = true; }
     const x = state.export;
     for (let i = 0; i < 100 && x.running; i++) await new Promise((r) => setTimeout(r, 200)); // o WebMCP corta chamadas em 30 s
-    if (x.running) return [text(`Em andamento: ${x.done} de ${x.total} quadros.`)];
+    if (x.running) return [text(say`Em andamento: ${x.done} de ${x.total} quadros.`)];
     x.unread = false;
     if (x.error) throw new Error(x.error);
-    return [text(`Vídeo pronto: ${x.path}`)];
+    return [text(say`Vídeo pronto: ${x.path}`)];
   }],
 };

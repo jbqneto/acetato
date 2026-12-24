@@ -45,7 +45,7 @@ export const SFX = {
     tone(ac, o, t, d, 'triangle', f, [[0, 0], [0.008, 0.75], [d, 0]]);
   } },
   ding: { pt: 'Sino', dur: 1.4, peak: 0, make: (ac, o, t, d, k) => bell(ac, o, t, d, 1046 * k, 0.45) },
-  sparkle: { pt: 'Brilho', dur: 1.2, peak: 0.3, make: (ac, o, t, d, k) => [1568, 1760, 2093, 2349, 2637, 3136].forEach((f, i) => bell(ac, o, t + i * d * 0.07, d * 0.6, f * k, 0.2)) },
+  sparkle: { pt: 'Brilho mágico', dur: 1.2, peak: 0.3, make: (ac, o, t, d, k) => [1568, 1760, 2093, 2349, 2637, 3136].forEach((f, i) => bell(ac, o, t + i * d * 0.07, d * 0.6, f * k, 0.2)) },
   riser: { pt: 'Subida', dur: 1.5, peak: 0.96, make: (ac, o, t, d, k, s) => { hiss(ac, o, t, d, 'bandpass', 1.4, [[0, 250 * k], [d, 5500 * k]], [[0, 0.01], [d * 0.96, 0.9], [d, 0]], s); tone(ac, o, t, d, 'triangle', [[0, 130 * k], [d, 520 * k]], [[0, 0.01], [d * 0.96, 0.3], [d, 0]]); } },
 };
 

@@ -1,4 +1,5 @@
 // Estado e interface do estúdio. O agente e o usuário editam a mesma cena, com o mesmo desfazer.
+import { lang, locale, say, sayAll, switched } from './i18n.js';
 import * as E from './engine.js';
 import * as store from './store.js';
 import { SFX, audible, loadSound, mixdown, toWav } from './sounds.js';
@@ -10,20 +11,20 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const { api, cleanName, freeName } = store;
 const view = $('#view').getContext('2d'), over = $('#over').getContext('2d');
 
-export const state = { scene: E.normalize({ name: 'Sem título', layers: [] }), sel: null, T: 0, playing: false, undo: [], redo: [], export: null };
+export const state = { scene: E.normalize({ name: say('Sem título'), layers: [] }), sel: null, T: 0, playing: false, undo: [], redo: [], export: null };
 export const AGENT = 'agente';
 let draft = null, saveTimer, dirty = false, S = 1;
 
 export const layer = (id = state.sel) => state.scene.layers.find((l) => l.id === id);
 const frameTime = (t) => +(Math.round(t * state.scene.fps) / state.scene.fps).toFixed(4);
-const sec = (t) => t.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sec = (t) => t.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // ---------- edição e histórico ----------
 function changed(label, by, ids = []) {
   dirty = true;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => save().catch((e) => toast(`Não salvou: ${e.message}`)), 400);
-  if (label) $('#activity').replaceChildren(...(by === AGENT ? [el('b', { textContent: 'Agente ' })] : []), label);
+  saveTimer = setTimeout(() => save().catch((e) => toast(say`Não salvou: ${e.message}`)), 400);
+  if (label) $('#activity').replaceChildren(...(by === AGENT ? [el('b', { textContent: say('Agente ') })] : []), label);
   if (state.sel && !layer()) state.sel = null;
   refresh();
   if (by === AGENT) for (const id of ids) $(`.row[data-id="${CSS.escape(id)}"]`)?.classList.add('flash');
@@ -70,19 +71,20 @@ export const projects = () => store.listProjects();
 export async function save() {
   clearTimeout(saveTimer);
   if (!dirty) return;
-  dirty = false;
+  dirty = false; sessionStorage.removeItem('apresentacao');
   try { await store.putProject(state.scene.name, JSON.stringify(state.scene, null, 1)); }
   catch (e) { dirty = true; throw e; }
   listProjects();
 }
 // Antes de trocar de aba.
-export async function leave() { if (state.export?.running) throw new Error('há um export em andamento; espere terminar'); play(false); await save(); }
+export async function leave() { if (state.export?.running) throw new Error(say('há um export em andamento; espere terminar')); play(false); await save(); }
 async function listProjects() {
   const names = (await projects()).map((p) => p.name);
   if (!names.includes(state.scene.name)) names.unshift(state.scene.name);
-  $('#project').replaceChildren(...names.map((n) => new Option(n, n, false, n === state.scene.name)), el('hr'), new Option('Novo projeto', '\0new'), new Option('Ver a apresentação', '\0tour'));
+  $('#project').replaceChildren(...names.map((n) => new Option(n, n, false, n === state.scene.name)), el('hr'), new Option(say('Novo projeto'), '\0new'), new Option(say('Ver a apresentação'), '\0tour'));
 }
 async function show(scene) {
+  sessionStorage.removeItem('apresentacao');
   Object.assign(state, { scene, sel: null, T: 0, undo: [], redo: [] });
   await E.preload(scene);
   refresh(); listProjects();
@@ -90,24 +92,25 @@ async function show(scene) {
 export async function openProject(name) {
   await save();
   const saved = await store.getProject(name);
-  if (!saved) throw new Error(`projeto "${name}" não existe`);
+  if (!saved) throw new Error(say`projeto "${name}" não existe`);
   const s = E.normalize(saved), { errors } = E.validate(s);
-  if (errors.length) throw new Error(`projeto com erro:\n${errors.join('\n')}`);
+  if (errors.length) throw new Error(say`projeto com erro:\n${errors.join('\n')}`);
   await show(s);
 }
 // Apresentação do Acetato: toca sozinha na primeira visita. Só é salva se a pessoa editar.
 async function tour(auto = true) {
   await save();
   const s = E.normalize(await (await fetch('boas-vindas.json')).json());
-  s.name = await freeName(s.name);
-  play(false); await show(s);
+  for (const o of [s, ...s.layers]) for (const k of ['name', 'text']) if (o[k]) o[k] = say(o[k]);
+  s.lang = lang; s.name = await freeName(s.name);
+  play(false); await show(s); sessionStorage.setItem('apresentacao', '1'); // recarregar ou trocar de idioma volta para ela
   if (!auto) return seek(s.duration); // já viu: fica no último quadro, e tocar recomeça
   if (document.hidden) await new Promise((ok) => addEventListener('visibilitychange', ok, { once: true })); // aba aberta em segundo plano: espera a pessoa chegar
   if (state.scene !== s) return;
   play(true); localStorage.setItem('apresentacao', '1');
 }
 export async function newProject(settings) {
-  const s = E.normalize({ ...settings, layers: [] }), { errors } = E.validate(s);
+  const s = E.normalize({ lang, ...settings, layers: [] }), { errors } = E.validate(s);
   if (errors.length) throw new Error(errors.join('\n'));
   await save();
   s.name = await freeName(s.name);
@@ -158,7 +161,7 @@ let ac, source, wanted, muted = localStorage.getItem('mudo') === '1';
 async function syncSound(force) {
   const btn = $('#mute');
   btn.disabled = !audible(state.scene).length;
-  btn.textContent = muted ? '♪ Mudo' : ac?.state === 'suspended' && !btn.disabled ? '♪ Ativar som' : '♪ Som ligado';
+  btn.textContent = muted ? say('♪ Mudo') : ac?.state === 'suspended' && !btn.disabled ? say('♪ Ativar som') : say('♪ Som ligado');
   btn.ariaPressed = !muted;
   const buffer = state.playing && !muted ? await mixdown(state.scene, store.resolve) : null;
   if (!state.playing || muted || !buffer) { source?.stop(); source = wanted = null; return; }
@@ -177,7 +180,7 @@ export function play(on = !state.playing) {
   clockStart = performance.now() - state.T * 1000;
   const was = state.playing;
   state.playing = on;
-  $('#play').textContent = on ? '❚❚' : '▶'; $('#play').ariaLabel = on ? 'Pausar' : 'Tocar';
+  $('#play').textContent = on ? '❚❚' : '▶'; $('#play').ariaLabel = on ? say('Pausar') : say('Tocar');
   if (on && !was) requestAnimationFrame(loop);
   syncSound(true);
   if (!on) { state.T = frameTime(state.T); inspect(); draw(); }
@@ -216,11 +219,11 @@ over.canvas.addEventListener('pointerdown', (e) => {
     const c = knob(q);
     if (cur.type === '3d' && Math.hypot(c.x - p.x, c.y - p.y) < 14 * p.k) {
       const at = (k) => E.valueAt(cur, k, T - cur.start), ry = at('rotateY'), rx = at('rotateX');
-      return drag(e, (ev) => { const n = hit(ev); begin(); write(cur, 'rotateY', Math.round(ry + ((n.x - p.x) / p.k) * 0.5)); if (!ev.shiftKey) write(cur, 'rotateX', Math.round(rx + ((n.y - p.y) / p.k) * 0.5)); draw(); }, () => commit('Objeto girado'));
+      return drag(e, (ev) => { const n = hit(ev); begin(); write(cur, 'rotateY', Math.round(ry + ((n.x - p.x) / p.k) * 0.5)); if (!ev.shiftKey) write(cur, 'rotateX', Math.round(rx + ((n.y - p.y) / p.k) * 0.5)); draw(); }, () => commit(say('Objeto girado')));
     }
     if (q.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 9 * p.k)) {
       const cx = c.x, cy = c.y, d0 = Math.hypot(p.x - cx, p.y - cy) || 1, s0 = E.valueAt(cur, 'scale', T - cur.start);
-      return drag(e, (ev) => { const n = hit(ev); begin(); write(cur, 'scale', +Math.max(0.01, (s0 * Math.hypot(n.x - cx, n.y - cy)) / d0).toFixed(3)); draw(); }, () => commit('Escala alterada'));
+      return drag(e, (ev) => { const n = hit(ev); begin(); write(cur, 'scale', +Math.max(0.01, (s0 * Math.hypot(n.x - cx, n.y - cy)) / d0).toFixed(3)); draw(); }, () => commit(say('Escala alterada')));
     }
   }
   const l = [...state.scene.layers].reverse().find((k) => !k.hidden && E.isVisual(k) && E.visibleAt(k, T) && inside(p, E.quadOf(state.scene, k, T)));
@@ -235,7 +238,7 @@ over.canvas.addEventListener('pointerdown', (e) => {
     begin();
     write(l, 'x', Math.round(x0 + inv.a * dx + inv.c * dy)); write(l, 'y', Math.round(y0 + inv.b * dx + inv.d * dy));
     draw();
-  }, () => commit('Camada movida'));
+  }, () => commit(say('Camada movida')));
 });
 
 // ---------- linha do tempo ----------
@@ -252,20 +255,20 @@ function timeline() {
   const s = state.scene, tr = $('#ruler .track'), px = tr.clientWidth / s.duration || 50;
   const step = [0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60].find((v) => v * px >= 56) || 120;
   tr.replaceChildren(...Array.from({ length: Math.floor(s.duration / step + 1e-6) + 1 }, (_, i) => {
-    const n = el('i', {}, el('span', { textContent: (+(i * step).toFixed(2)).toLocaleString('pt-BR') })); n.style.left = pct(i * step); return n;
+    const n = el('i', {}, el('span', { textContent: (+(i * step).toFixed(2)).toLocaleString(locale) })); n.style.left = pct(i * step); return n;
   }));
   $('#rows').replaceChildren(...[...s.layers].reverse().map((l) => {
-    const len = l.end - l.start, bar = el('div', { className: { sound: 'bar snd', '3d': 'bar solid' }[l.type] ?? 'bar', title: `${sec(l.start)} a ${sec(l.end)} s` });
+    const len = l.end - l.start, bar = el('div', { className: { sound: 'bar snd', '3d': 'bar solid' }[l.type] ?? 'bar', title: say`${sec(l.start)} a ${sec(l.end)} s` });
     bar.style.left = pct(l.start); bar.style.width = pct(Math.min(l.end, s.duration) - l.start);
     for (const [side, a] of [['l', l.in], ['r', l.out]]) {
       if (a) { const r = el('div', { className: `ramp ${side}` }); r.style.width = pct(Math.min(len, (a.duration ?? 0.6) + (a.delay || 0)), len); bar.append(r); }
       bar.append(el('div', { className: `edge ${side}` }));
     }
-    for (const t of new Set(Object.values(l.keys || {}).flat().map((k) => k.t))) { const k = el('div', { className: 'key', title: `Keyframe em ${sec(l.start + t)} s` }); k.dataset.t = t; k.style.left = pct(t, len); bar.append(k); }
+    for (const t of new Set(Object.values(l.keys || {}).flat().map((k) => k.t))) { const k = el('div', { className: 'key', title: say`Keyframe em ${sec(l.start + t)} s` }); k.dataset.t = t; k.style.left = pct(t, len); bar.append(k); }
     const row = el('div', { className: `row${l.id === state.sel ? ' sel' : ''}${l.hidden ? ' off' : ''}` },
       el('div', { className: 'name' },
-        el('button', { className: 'pick', textContent: l.name || (l.type === 'text' && l.text?.replace(/\n/g, ' ')) || (l.type === 'sound' && `♪ ${SFX[l.sfx]?.pt ?? l.id}`) || (l.type === '3d' && `⬡ ${l.id}`) || l.id, onclick: () => select(l.id) }),
-        el('button', { className: 'eye', textContent: l.hidden ? '○' : '●', title: l.hidden ? 'Mostrar' : 'Ocultar', ariaLabel: `${l.hidden ? 'Mostrar' : 'Ocultar'} ${l.name || l.id}`, onclick: () => edit(l.hidden ? 'Camada visível' : 'Camada oculta', () => { l.hidden = !l.hidden; }) })),
+        el('button', { className: 'pick', textContent: l.name || (l.type === 'text' && l.text?.replace(/\n/g, ' ')) || (l.type === 'sound' && `♪ ${say(SFX[l.sfx]?.pt) ?? l.id}`) || (l.type === '3d' && `⬡ ${l.id}`) || l.id, onclick: () => select(l.id) }),
+        el('button', { className: 'eye', textContent: l.hidden ? '○' : '●', title: l.hidden ? say('Mostrar') : say('Ocultar'), ariaLabel: `${l.hidden ? say('Mostrar') : say('Ocultar')} ${l.name || l.id}`, onclick: () => edit(l.hidden ? say('Camada visível') : say('Camada oculta'), () => { l.hidden = !l.hidden; }) })),
       el('div', { className: 'track' }, bar));
     row.dataset.id = l.id;
     return row;
@@ -295,16 +298,16 @@ $('#timeline').addEventListener('pointerdown', (e) => {
     else { l.start = Math.max(0, frameTime(start + d)); l.end = +(l.start + end - start).toFixed(4); }
     if (keys) for (const ks of Object.values(l.keys)) ks.sort((a, b) => a.t - b.t);
     timeline(); draw();
-  }, () => { if (moved) commit('Tempo ajustado'); else { if (keys) seek(l.start + keyT); refresh(); } });
+  }, () => { if (moved) commit(say('Tempo ajustado')); else { if (keys) seek(l.start + keyT); refresh(); } });
 });
 
 // ---------- inspetor ----------
-const LABEL = { text: 'Texto', font: 'Fonte', size: 'Tamanho', weight: 'Peso', italic: 'Itálico', align: 'Alinhar', tracking: 'Entreletra', lineHeight: 'Entrelinha', maxWidth: 'Largura máx.', value: 'Valor', decimals: 'Decimais', x: 'X', y: 'Y', scale: 'Escala', rotation: 'Rotação', opacity: 'Opacidade', blur: 'Desfoque', squash: 'Elasticidade', lag: 'Atraso (s)', parallax: 'Parallax', width: 'Largura', height: 'Altura', radius: 'Canto', sides: 'Lados', inner: 'Recorte', sfx: 'Efeito', volume: 'Volume', pitch: 'Tom', pan: 'Lado (E/D)', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', fill: 'Cor', stroke: 'Contorno', strokeWidth: 'Espessura', trimEnd: 'Traçado', shape: 'Forma', rotateX: 'Tombar', rotateY: 'Girar', depth: 'Profundidade', bevel: 'Chanfro', explode: 'Desmontar', fov: 'Perspectiva', metalness: 'Metal', roughness: 'Aspereza', light: 'Luz', floor: 'Sombra no chão' };
-const GROUPS = [['Som', ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], ['Objeto 3D', ['shape', 'rotateY', 'rotateX', 'depth', 'bevel', 'explode', 'fov']], ['Conteúdo', ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], ['Posição', ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], ['Cor e traço', ['fill', 'stroke', 'strokeWidth', 'trimEnd']], ['Material e luz', ['metalness', 'roughness', 'light', 'floor']]];
+const LABEL = sayAll({ text: 'Texto', font: 'Fonte', size: 'Tamanho', weight: 'Peso', italic: 'Itálico', align: 'Alinhar', tracking: 'Entreletra', lineHeight: 'Entrelinha', maxWidth: 'Largura máx.', value: 'Valor', decimals: 'Decimais', x: 'X', y: 'Y', scale: 'Escala', rotation: 'Rotação', opacity: 'Opacidade', blur: 'Desfoque', squash: 'Elasticidade', lag: 'Atraso (s)', parallax: 'Parallax', width: 'Largura', height: 'Altura', radius: 'Canto', sides: 'Lados', inner: 'Recorte', sfx: 'Efeito', volume: 'Volume', pitch: 'Tom', pan: 'Lado (E/D)', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', fill: 'Cor', stroke: 'Contorno', strokeWidth: 'Espessura', trimEnd: 'Traçado', shape: 'Forma', rotateX: 'Tombar', rotateY: 'Girar', depth: 'Profundidade', bevel: 'Chanfro', explode: 'Desmontar', fov: 'Perspectiva', metalness: 'Metal', roughness: 'Aspereza', light: 'Luz', floor: 'Sombra no chão' });
+const GROUPS = [[say('Som'), ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], [say('Objeto 3D'), ['shape', 'rotateY', 'rotateX', 'depth', 'bevel', 'explode', 'fov']], [say('Conteúdo'), ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], [say('Posição'), ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], [say('Cor e traço'), ['fill', 'stroke', 'strokeWidth', 'trimEnd']], [say('Material e luz'), ['metalness', 'roughness', 'light', 'floor']]];
 const STEP = { squash: 0.1, lag: 0.01, parallax: 0.05, scale: 0.01, opacity: 0.01, trimEnd: 0.01, inner: 0.01, lineHeight: 0.05, weight: 100, volume: 0.05, pan: 0.05, fadeIn: 0.05, fadeOut: 0.05, depth: 0.01, bevel: 0.01, explode: 0.01, metalness: 0.01, roughness: 0.01, light: 0.05, floor: 0.01 };
 const FONTS = ['Archivo', 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Space Grotesk', 'Anton', 'Bebas Neue', 'Fraunces', 'Playfair Display', 'DM Serif Display', 'JetBrains Mono', 'Caveat'];
-const PT = { left: 'Esquerda', center: 'Centro', right: 'Direita', fade: 'Esmaecer', up: 'Subir', down: 'Descer', reveal: 'Revelar por baixo', drop: 'Revelar por cima', pop: 'Crescer', zoom: 'Zoom', blur: 'Desfoque', spin: 'Girar', flip: 'Virar', wipe: 'Cortina', draw: 'Desenhar traço', char: 'Letra', word: 'Palavra', line: 'Linha', start: 'Em ordem', end: 'Ao contrário', edges: 'Das pontas', random: 'Aleatória', turn: 'Giro 3D', box: 'Caixa', sphere: 'Esfera', cylinder: 'Cilindro', cone: 'Cone', torus: 'Anel', text: 'Texto', path: 'Desenho SVG' };
-const PRESET_PT = { ...PT, left: 'Vir da direita', right: 'Vir da esquerda' };
+const PT = sayAll({ left: 'Esquerda', center: 'Centro', right: 'Direita', fade: 'Esmaecer', up: 'Subir', down: 'Descer', reveal: 'Revelar por baixo', drop: 'Revelar por cima', pop: 'Crescer', zoom: 'Zoom', blur: 'Desfoque', spin: 'Girar', flip: 'Virar', wipe: 'Cortina', draw: 'Desenhar traço', char: 'Letra', word: 'Palavra', line: 'Linha', start: 'Em ordem', end: 'Ao contrário', edges: 'Das pontas', random: 'Aleatória', turn: 'Giro 3D', box: 'Caixa', sphere: 'Esfera', cylinder: 'Cilindro', cone: 'Cone', torus: 'Anel', text: 'Texto', path: 'Desenho SVG' });
+const PRESET_PT = { ...PT, left: say('Vir da direita'), right: say('Vir da esquerda') };
 const field = (label, input, key) => { const s = el('span', { textContent: label }); return [el('label', { className: 'f' }, s, input, key ?? el('i')), s]; };
 const options = (list, value, names = PT, empty) => { const s = el('select'); if (empty) s.add(new Option(empty, '')); for (const v of list) s.add(new Option(names[v] ?? v, v)); s.value = value ?? ''; return s; };
 function number(label, value, step, set, key) {
@@ -326,18 +329,18 @@ function inspect() {
   const group = (title, ...kids) => el('fieldset', {}, el('legend', { textContent: title }), ...kids);
   if (!l) {
     const name = el('input', { value: s.name, maxLength: 76 });
-    name.onchange = async () => { try { await apply({ ...structuredClone(s), name: name.value }, 'Projeto salvo com outro nome'); } catch (e) { toast(e.message); } };
+    name.onchange = async () => { try { await apply({ ...structuredClone(s), name: name.value }, say('Projeto salvo com outro nome')); } catch (e) { toast(e.message); } };
     const bg = typeof s.background === 'string' ? s.background : null, color = el('input', { type: 'color', value: bg?.slice(0, 7) || '#000000' });
-    color.oninput = () => { begin(); s.background = color.value; draw(); }; color.onchange = () => commit('Fundo alterado');
-    return box.replaceChildren(group('Projeto', field('Nome', name)[0], number('Duração (s)', s.duration, 0.5, (v) => { if (v > 0) { const old = s.duration; s.duration = v; for (const k of s.layers) if (k.end === old || k.end > v) k.end = Math.max(k.start + 0.04, v); } }), number('Quadros/s', s.fps, 1, (v) => { if (v >= 1) s.fps = v; }), field('Fundo', color)[0]),
-      el('p', { className: 'hint', textContent: s.layers.length ? 'Selecione uma camada no quadro ou na linha do tempo para editar.' : 'Peça uma animação ao seu agente ou adicione uma camada abaixo.' }));
+    color.oninput = () => { begin(); s.background = color.value; draw(); }; color.onchange = () => commit(say('Fundo alterado'));
+    return box.replaceChildren(group(say('Projeto'), field(say('Nome'), name)[0], number(say('Duração (s)'), s.duration, 0.5, (v) => { if (v > 0) { const old = s.duration; s.duration = v; for (const k of s.layers) if (k.end === old || k.end > v) k.end = Math.max(k.start + 0.04, v); } }), number(say('Quadros/s'), s.fps, 1, (v) => { if (v >= 1) s.fps = v; }), field(say('Fundo'), color)[0]),
+      el('p', { className: 'hint', textContent: s.layers.length ? say('Selecione uma camada no quadro ou na linha do tempo para editar.') : say('Peça uma animação ao seu agente ou adicione uma camada abaixo.') }));
   }
   const t = shown() - l.start, props = E.propsOf(l.type);
   const keyButton = (p) => {
     const ks = l.keys?.[p], here = ks?.find((k) => Math.abs(k.t - t) < 0.5 / s.fps);
-    const b = el('button', { type: 'button', className: 'k', title: here ? 'Remover keyframe' : 'Criar keyframe neste instante' });
+    const b = el('button', { type: 'button', className: 'k', title: here ? say('Remover keyframe') : say('Criar keyframe neste instante') });
     b.dataset.k = here ? 'here' : ks?.length ? 'some' : 'none'; b.ariaLabel = `${b.title}: ${LABEL[p]}`;
-    b.onclick = (e) => { e.preventDefault(); edit(here ? 'Keyframe removido' : 'Keyframe criado', () => {
+    b.onclick = (e) => { e.preventDefault(); edit(here ? say('Keyframe removido') : say('Keyframe criado'), () => {
       if (!here) { const v = E.valueAt(l, p, t); (l.keys ??= {})[p] ??= []; l.keys[p].push({ t: frameTime(t), v }); l.keys[p].sort((a, c) => a.t - c.t); }
       else { l.keys[p] = ks.filter((k) => k !== here); if (!l.keys[p].length) { l[p] = here.v; delete l.keys[p]; } }
     }); };
@@ -345,18 +348,18 @@ function inspect() {
   };
   const control = (p) => {
     const v = E.valueAt(l, p, t), key = E.PROPS[p].anim && t >= 0 ? keyButton(p) : null, label = LABEL[p];
-    const live = (i, read, ev = 'oninput') => { i[ev] = () => { begin(); write(l, p, read()); draw(); if (ev === 'onchange') commit(`${label} alterado`); }; if (ev === 'oninput') i.onchange = () => commit(`${label} alterado`); return field(label, i, key)[0]; };
+    const live = (i, read, ev = 'oninput') => { i[ev] = () => { begin(); write(l, p, read()); draw(); if (ev === 'onchange') commit(say`${label} alterado`); }; if (ev === 'oninput') i.onchange = () => commit(say`${label} alterado`); return field(label, i, key)[0]; };
     if (p === 'text') { const i = el('textarea', { value: v }); return live(i, () => i.value); }
     if (p === 'font') { const i = el('input', { value: v }); i.setAttribute('list', 'fonts'); return live(i, () => i.value.trim() || 'Archivo', 'onchange'); }
-    if (p === 'sfx') { const i = options(Object.keys(SFX), v, Object.fromEntries(Object.entries(SFX).map(([k, x]) => [k, x.pt]))); i.onchange = () => { edit('Efeito trocado', () => { l.sfx = i.value; l.end = +(l.start + SFX[i.value].dur).toFixed(4); }); listen(l); }; return field(label, i)[0]; }
-    if (p === 'shape') { const i = options(E.SOLIDS, v); i.onchange = () => edit(`Forma: ${PT[i.value]}`, () => { l.shape = i.value; if (i.value !== 'box' && l.depth === 1) l.depth = 0.3; if (i.value === 'text') l.text ||= '3D'; if (i.value === 'path') l.d ||= STAR; }); return field(label, i)[0]; }
+    if (p === 'sfx') { const i = options(Object.keys(SFX), v, Object.fromEntries(Object.entries(SFX).map(([k, x]) => [k, say(x.pt)]))); i.onchange = () => { edit(say('Efeito trocado'), () => { l.sfx = i.value; l.end = +(l.start + SFX[i.value].dur).toFixed(4); }); listen(l); }; return field(label, i)[0]; }
+    if (p === 'shape') { const i = options(E.SOLIDS, v); i.onchange = () => edit(say`Forma: ${PT[i.value]}`, () => { l.shape = i.value; if (i.value !== 'box' && l.depth === 1) l.depth = 0.3; if (i.value === 'text') l.text ||= '3D'; if (i.value === 'path') l.d ||= STAR; }); return field(label, i)[0]; }
     if (p === 'italic') { const i = el('input', { type: 'checkbox', checked: !!v }); return live(i, () => i.checked, 'onchange'); }
     if (p === 'align') { const i = options(['left', 'center', 'right'], v); return live(i, () => i.value, 'onchange'); }
     if (p === 'fill' || p === 'stroke') {
-      if (v && typeof v === 'object') return field(label, el('span', { textContent: 'Degradê (edite no código)' }), key)[0];
-      const c = el('input', { type: 'color', value: /^#[0-9a-f]{6}/i.test(v || '') ? v.slice(0, 7) : '#000000', ariaLabel: `${label}, seletor` }), i = el('input', { value: v ?? '', placeholder: 'nenhum' });
+      if (v && typeof v === 'object') return field(label, el('span', { textContent: say('Degradê (edite no código)') }), key)[0];
+      const c = el('input', { type: 'color', value: /^#[0-9a-f]{6}/i.test(v || '') ? v.slice(0, 7) : '#000000', ariaLabel: say`${label}, seletor` }), i = el('input', { value: v ?? '', placeholder: 'nenhum' });
       const set = (x) => { begin(); write(l, p, x || null); if (p === 'stroke' && x && !l.strokeWidth && !l.keys?.strokeWidth) l.strokeWidth = 6; draw(); };
-      c.oninput = () => set((i.value = c.value)); i.oninput = () => (!i.value || CSS.supports('color', i.value)) && set(i.value); c.onchange = i.onchange = () => commit(`${label} alterado`);
+      c.oninput = () => set((i.value = c.value)); i.oninput = () => (!i.value || CSS.supports('color', i.value)) && set(i.value); c.onchange = i.onchange = () => commit(say`${label} alterado`);
       return field(label, el('span', { className: 'color' }, c, i), key)[0];
     }
     return number(label, v ?? 0, STEP[p] ?? 1, (n) => write(l, p, n), key);
@@ -365,33 +368,33 @@ function inspect() {
   const skip = (p) => (solid && !fits(solid, p)) || (p === 'sfx' && l.src) || ((p === 'lag' || p === 'parallax') && !l.parent) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}');
   const anim = (side, title) => {
     const a = l[side], set = (label, fn) => edit(label, () => fn((l[side] ??= { preset: 'fade', duration: 0.6 })));
-    const preset = options(Object.keys(E.PRESETS).filter((p) => (p !== 'draw' || props.includes('trimEnd')) && (p !== 'turn' || solid)), a ? a.preset ?? '' : '', PRESET_PT, a && !a.preset ? 'Personalizada' : 'Nenhuma');
-    preset.onchange = () => (preset.value ? set(`${title}: ${preset.selectedOptions[0].text}`, (k) => { k.preset = preset.value; }) : edit(`${title} removida`, () => { delete l[side]; }));
-    const rows = [field('Tipo', preset)[0]];
+    const preset = options(Object.keys(E.PRESETS).filter((p) => (p !== 'draw' || props.includes('trimEnd')) && (p !== 'turn' || solid)), a ? a.preset ?? '' : '', PRESET_PT, a && !a.preset ? say('Personalizada') : say('Nenhuma'));
+    preset.onchange = () => (preset.value ? set(`${title}: ${preset.selectedOptions[0].text}`, (k) => { k.preset = preset.value; }) : edit(say`${title} removida`, () => { delete l[side]; }));
+    const rows = [field(say('Tipo'), preset)[0]];
     if (a) {
       const units = l.type === 'text' ? ['char', 'word', 'line'] : [];
-      if (units.length) { const i = options(units, a.by, PT, 'Bloco inteiro'); i.onchange = () => set(`${title} por ${i.selectedOptions[0].text.toLowerCase()}`, (k) => { if (i.value) { k.by = i.value; k.stagger ||= 0.04; } else delete k.by; }); rows.push(field('Por', i)[0]); }
-      rows.push(number('Duração', a.duration ?? 0.6, 0.05, (v) => { a.duration = Math.max(0.01, v); }));
-      if (a.by || l.repeat) { rows.push(number('Intervalo', a.stagger ?? 0, 0.01, (v) => { a.stagger = Math.max(0, v); })); const o = options(E.ORDERS, a.order ?? 'start'); o.onchange = () => set(`${title}: ordem`, (k) => { k.order = o.value; }); rows.push(field('Ordem', o)[0]); }
-      const e = options(Object.keys(E.EASES), Array.isArray(a.ease) ? '' : a.ease ?? (side === 'in' ? 'out' : 'in'), {}, Array.isArray(a.ease) ? 'Curva própria' : undefined); e.onchange = () => set(`${title}: curva`, (k) => { k.ease = e.value; }); rows.push(field('Curva', e)[0]);
+      if (units.length) { const i = options(units, a.by, PT, say('Bloco inteiro')); i.onchange = () => set(say`${title} por ${i.selectedOptions[0].text.toLowerCase()}`, (k) => { if (i.value) { k.by = i.value; k.stagger ||= 0.04; } else delete k.by; }); rows.push(field(say('Por'), i)[0]); }
+      rows.push(number(say('Duração'), a.duration ?? 0.6, 0.05, (v) => { a.duration = Math.max(0.01, v); }));
+      if (a.by || l.repeat) { rows.push(number(say('Intervalo'), a.stagger ?? 0, 0.01, (v) => { a.stagger = Math.max(0, v); })); const o = options(E.ORDERS, a.order ?? 'start'); o.onchange = () => set(say`${title}: ordem`, (k) => { k.order = o.value; }); rows.push(field(say('Ordem'), o)[0]); }
+      const e = options(Object.keys(E.EASES), Array.isArray(a.ease) ? '' : a.ease ?? (side === 'in' ? 'out' : 'in'), {}, Array.isArray(a.ease) ? say('Curva própria') : undefined); e.onchange = () => set(say`${title}: curva`, (k) => { k.ease = e.value; }); rows.push(field(say('Curva'), e)[0]);
     }
     return group(title, ...rows);
   };
-  const move = (d) => edit('Ordem das camadas alterada', () => { const i = s.layers.indexOf(l), j = i + d; if (j >= 0 && j < s.layers.length) { s.layers.splice(i, 1); s.layers.splice(j, 0, l); } });
-  const code = el('textarea', { value: JSON.stringify(l, null, 1), spellcheck: false, ariaLabel: 'Código da camada' });
+  const move = (d) => edit(say('Ordem das camadas alterada'), () => { const i = s.layers.indexOf(l), j = i + d; if (j >= 0 && j < s.layers.length) { s.layers.splice(i, 1); s.layers.splice(j, 0, l); } });
+  const code = el('textarea', { value: JSON.stringify(l, null, 1), spellcheck: false, ariaLabel: say('Código da camada') });
   const open = box.querySelector('details')?.open, top = box.scrollTop;
   box.replaceChildren(
-    el('div', { className: 'row-actions' }, el('button', { textContent: 'Duplicar', onclick: duplicate }), el('button', { textContent: 'Excluir', onclick: remove }), el('button', { textContent: 'Trazer', title: 'Trazer para a frente', onclick: () => move(1) }), el('button', { textContent: 'Recuar', title: 'Enviar para trás', onclick: () => move(-1) })),
+    el('div', { className: 'row-actions' }, el('button', { textContent: say('Duplicar'), onclick: duplicate }), el('button', { textContent: say('Excluir'), onclick: remove }), el('button', { textContent: say('Trazer'), title: say('Trazer para a frente'), onclick: () => move(1) }), el('button', { textContent: say('Recuar'), title: say('Enviar para trás'), onclick: () => move(-1) })),
     ...GROUPS.map(([title, list]) => { const has = list.filter((p) => props.includes(p) && !skip(p)); return has.length ? group(title, ...has.map(control)) : null; }).filter(Boolean),
-    ...(solid === 'parts' ? [group('Peças', ...l.parts.map((p) => {
+    ...(solid === 'parts' ? [group(say('Peças'), ...l.parts.map((p) => {
       if (p.keys?.color || (p.src && E.isModel(p.src))) return null;
       const label = p.name || PT[p.shape], c = el('input', { type: 'color', value: /^#[0-9a-f]{6}/i.test(p.color ?? l.fill ?? '') ? (p.color ?? l.fill).slice(0, 7) : '#000000' });
-      c.oninput = () => { begin(); p.color = c.value; draw(); }; c.onchange = () => commit(`${label}: cor alterada`);
+      c.oninput = () => { begin(); p.color = c.value; draw(); }; c.onchange = () => commit(say`${label}: cor alterada`);
       return field(label, c)[0];
     }).filter(Boolean))] : []),
-    ...(l.type === 'sound' ? [el('button', { textContent: '▶ Ouvir', onclick: () => listen(l) })] : [anim('in', 'Entrada'), anim('out', 'Saída')]),
-    el('details', { open: !!open }, el('summary', { textContent: 'Código da camada' }), code, el('button', { textContent: 'Aplicar código', onclick: async () => {
-      try { const n = JSON.parse(code.value), c = structuredClone(s); c.layers[s.layers.indexOf(l)] = n; for (const w of await apply(c, 'Código aplicado')) toast(w); state.sel = n.id; refresh(); } catch (e) { toast(e.message); }
+    ...(l.type === 'sound' ? [el('button', { textContent: say('▶ Ouvir'), onclick: () => listen(l) })] : [anim('in', say('Entrada')), anim('out', say('Saída'))]),
+    el('details', { open: !!open }, el('summary', { textContent: say('Código da camada') }), code, el('button', { textContent: say('Aplicar código'), onclick: async () => {
+      try { const n = JSON.parse(code.value), c = structuredClone(s); c.layers[s.layers.indexOf(l)] = n; for (const w of await apply(c, say('Código aplicado'))) toast(w); state.sel = n.id; refresh(); } catch (e) { toast(e.message); }
     } })),
     el('datalist', { id: 'fonts' }, ...FONTS.map((f) => new Option(f))));
   box.scrollTop = top;
@@ -406,11 +409,11 @@ function add(l) {
   if (l.type === 'sound') l.end ??= +(l.start + SFX[l.sfx].dur).toFixed(4);
   else
   if (l.end - l.start < 0.2) l.start = Math.max(0, frameTime(l.end - 1));
-  begin(); s.layers.push(l); state.sel = l.id; commit('Camada adicionada');
+  begin(); s.layers.push(l); state.sel = l.id; commit(say('Camada adicionada'));
 }
-const BASE = { sound: { sfx: 'whoosh' }, text: { text: 'Seu texto', size: 140, fill: '#f1f1ee', in: { preset: 'reveal', by: 'char', stagger: 0.03, duration: 0.6, ease: 'outExpo' } }, rect: { width: 480, height: 270, fill: '#cf3a26', in: { preset: 'wipe', duration: 0.6, ease: 'outExpo' } }, ellipse: { width: 320, height: 320, fill: '#a9dcec', in: { preset: 'pop', duration: 0.6, ease: 'outBack' } }, polygon: { width: 360, height: 360, sides: 5, inner: 0.5, fill: '#e8b13a', in: { preset: 'spin', duration: 0.7, ease: 'outBack' } }, '3d': { shape: 'box', depth: 1, width: 460, height: 460, fill: '#cf3a26', rotateX: 22, rotateY: -35, floor: 0.3, in: { preset: 'turn', duration: 0.9, ease: 'outBack' } } };
-function duplicate() { const l = layer(); if (l) { const c = structuredClone(l); c.id = freeId(l.id); if (l.type !== 'sound') { c.x += 40; c.y += 40; } begin(); state.scene.layers.splice(state.scene.layers.indexOf(l) + 1, 0, c); state.sel = c.id; commit('Camada duplicada'); } }
-function remove() { const l = layer(); if (l) edit('Camada excluída', (s) => { s.layers = s.layers.filter((k) => k !== l); for (const k of s.layers) for (const r of ['parent', 'matte']) if (k[r] === l.id) delete k[r]; }); }
+const BASE = { sound: { sfx: 'whoosh' }, text: { text: say('Seu texto'), size: 140, fill: '#f1f1ee', in: { preset: 'reveal', by: 'char', stagger: 0.03, duration: 0.6, ease: 'outExpo' } }, rect: { width: 480, height: 270, fill: '#cf3a26', in: { preset: 'wipe', duration: 0.6, ease: 'outExpo' } }, ellipse: { width: 320, height: 320, fill: '#a9dcec', in: { preset: 'pop', duration: 0.6, ease: 'outBack' } }, polygon: { width: 360, height: 360, sides: 5, inner: 0.5, fill: '#e8b13a', in: { preset: 'spin', duration: 0.7, ease: 'outBack' } }, '3d': { shape: 'box', depth: 1, width: 460, height: 460, fill: '#cf3a26', rotateX: 22, rotateY: -35, floor: 0.3, in: { preset: 'turn', duration: 0.9, ease: 'outBack' } } };
+function duplicate() { const l = layer(); if (l) { const c = structuredClone(l); c.id = freeId(l.id); if (l.type !== 'sound') { c.x += 40; c.y += 40; } begin(); state.scene.layers.splice(state.scene.layers.indexOf(l) + 1, 0, c); state.sel = c.id; commit(say('Camada duplicada')); } }
+function remove() { const l = layer(); if (l) edit(say('Camada excluída'), (s) => { s.layers = s.layers.filter((k) => k !== l); for (const k of s.layers) for (const r of ['parent', 'matte']) if (k[r] === l.id) delete k[r]; }); }
 // Toca uma camada de som isolada.
 async function listen(l) {
   ac ??= new AudioContext(); await ac.resume();
@@ -423,7 +426,7 @@ async function addFile(file) {
     const src = await store.putAsset(file);
     if (file.type.startsWith('audio/')) {
       const b = await loadSound(src, store.resolve);
-      if (!b) throw new Error('o navegador não abriu este áudio');
+      if (!b) throw new Error(say('o navegador não abriu este áudio'));
       const at = frameTime(shown());
       return add({ type: 'sound', name: `♪ ${file.name}`, src, start: at, end: +Math.min(state.scene.duration, at + b.duration).toFixed(4) });
     }
@@ -431,20 +434,20 @@ async function addFile(file) {
     const img = new Image(); img.src = await store.resolve(src); await img.decode();
     const s = state.scene, k = Math.min(1, (s.width * 0.6) / img.naturalWidth, (s.height * 0.6) / img.naturalHeight);
     add({ type: 'image', name: file.name, src, width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k), in: { preset: 'fade', duration: 0.5 } });
-  } catch (e) { toast(`O arquivo não entrou: ${e.message}`); }
+  } catch (e) { toast(say`O arquivo não entrou: ${e.message}`); }
 }
 
 export async function exportVideo(format = 'mp4', scale = 1) {
-  if (state.export?.running) throw new Error('já existe um export em andamento');
+  if (state.export?.running) throw new Error(say('já existe um export em andamento'));
   const s = structuredClone(state.scene), w = Math.round((s.width * scale) / 2) * 2, h = Math.round((s.height * scale) / 2) * 2, total = Math.round(s.duration * s.fps);
-  if (w > 8192 || h > 8192) throw new Error('resolução acima de 8192 px');
+  if (w > 8192 || h > 8192) throw new Error(say('resolução acima de 8192 px'));
   if (format === 'webm') s.background = null;
   const x = (state.export = { running: true, done: 0, total, format }), btn = $('#export');
   let started = false;
   try {
     await E.preload(s);
     const track = await mixdown(s, store.resolve);
-    if (!store.LOCAL) { Object.assign(x, await record(s, w, h, track, x, btn)); toast(`Vídeo baixado: ${x.file}`); return; }
+    if (!store.LOCAL) { Object.assign(x, await record(s, w, h, track, x, btn)); toast(say`Vídeo baixado: ${x.file}`); return; }
     if (track) await api('POST', 'export/audio', toWav(track));
     await api('POST', 'export/start', JSON.stringify({ name: s.name, width: w, height: h, fps: s.fps, format, audio: !!track })); started = true;
     const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
@@ -453,25 +456,25 @@ export async function exportVideo(format = 'mp4', scale = 1) {
       await api('POST', 'export/frame', c.getImageData(0, 0, w, h).data);
       x.done = i + 1; btn.textContent = `${Math.round((x.done / total) * 100)}%`;
     }
-    btn.textContent = 'Finalizando';
+    btn.textContent = say('Finalizando');
     Object.assign(x, await api('POST', 'export/end'));
-    toast('Vídeo pronto: ', el('a', { href: x.url, target: '_blank', textContent: x.file }));
+    toast(say('Vídeo pronto: '), el('a', { href: x.url, target: '_blank', textContent: x.file }));
   } catch (e) { x.error = e.message; if (started) api('POST', 'export/cancel').catch(() => {}); throw e; }
-  finally { x.running = false; btn.textContent = 'Exportar'; }
+  finally { x.running = false; btn.textContent = say('Exportar'); }
 }
 
 // Export do site hospedado, sem ffmpeg: grava o canvas enquanto toca.
 // shortcut: grava em tempo real e pode pular quadros em cena pesada; trocar por WebCodecs (Mediabunny) se isso aparecer.
 async function record(s, w, h, track, x, btn) {
   const type = (x.format === 'webm' ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'] : ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/mp4']).find((t) => MediaRecorder.isTypeSupported(t));
-  if (!type) throw new Error('este navegador não grava nesse formato; tente o outro ou use o Chrome');
+  if (!type) throw new Error(say('este navegador não grava nesse formato; tente o outro ou use o Chrome'));
   play(false);
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d'), stream = c.canvas.captureStream(0), video = stream.getVideoTracks()[0];
   let node;
   if (track) {
     ac ??= new AudioContext(); ac.resume();
     for (let i = 0; i < 10 && ac.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 100));
-    if (ac.state !== 'running') throw new Error('clique uma vez na página para o navegador liberar o som e exporte de novo');
+    if (ac.state !== 'running') throw new Error(say('clique uma vez na página para o navegador liberar o som e exporte de novo'));
     const out = new MediaStreamAudioDestinationNode(ac);
     node = new AudioBufferSourceNode(ac, { buffer: track }); node.connect(out); stream.addTrack(out.stream.getAudioTracks()[0]);
   }
@@ -483,7 +486,7 @@ async function record(s, w, h, track, x, btn) {
   const t0 = performance.now();
   for (let done = 0; done < x.total - 1; ) {
     await new Promise(requestAnimationFrame);
-    if (document.hidden) { rec.stop(); node?.stop(); throw new Error('mantenha a aba visível durante o export'); }
+    if (document.hidden) { rec.stop(); node?.stop(); throw new Error(say('mantenha a aba visível durante o export')); }
     const i = Math.min(x.total - 1, Math.floor(((performance.now() - t0) / 1000) * s.fps));
     if (i > done) { E.render(c, s, i / s.fps, w / s.width); video.requestFrame(); done = i; x.done = i + 1; btn.textContent = `${Math.round((x.done / x.total) * 100)}%`; }
   }
@@ -491,7 +494,7 @@ async function record(s, w, h, track, x, btn) {
   rec.stop(); node?.stop(); await stopped;
   const file = `${s.name}.${x.format === 'webm' ? 'webm' : 'mp4'}`, a = el('a', { href: URL.createObjectURL(new Blob(parts, { type })), download: file });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  return { file, path: `${file} (pasta de downloads do navegador)` };
+  return { file, path: say`${file} (pasta de downloads do navegador)` };
 }
 
 let toastTimer;
@@ -499,10 +502,10 @@ export function toast(...parts) { const t = $('#toast'); t.replaceChildren(...pa
 
 $('#play').onclick = () => play();
 $('#mute').onclick = () => { if (!muted && ac?.state === 'suspended') return void ac.resume(); muted = !muted; localStorage.setItem('mudo', +muted); syncSound(true); };
-$('#undo').onclick = () => timeTravel('undo', 'redo', 'Desfeito');
-$('#redo').onclick = () => timeTravel('redo', 'undo', 'Refeito');
-$('#export').onclick = () => exportVideo($('#kind').value).catch((e) => toast(`O export falhou: ${e.message}`));
-$('#format').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); edit('Formato alterado', (s) => { const dx = (w - s.width) / 2, dy = (h - s.height) / 2; for (const l of s.layers) if (!l.parent) { l.x += dx; l.y += dy; for (const k of l.keys?.x || []) k.v += dx; for (const k of l.keys?.y || []) k.v += dy; } s.width = w; s.height = h; }); };
+$('#undo').onclick = () => timeTravel('undo', 'redo', say('Desfeito'));
+$('#redo').onclick = () => timeTravel('redo', 'undo', say('Refeito'));
+$('#export').onclick = () => exportVideo($('#kind').value).catch((e) => toast(say`O export falhou: ${e.message}`));
+$('#format').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); edit(say('Formato alterado'), (s) => { const dx = (w - s.width) / 2, dy = (h - s.height) / 2; for (const l of s.layers) if (!l.parent) { l.x += dx; l.y += dy; for (const k of l.keys?.x || []) k.v += dx; for (const k of l.keys?.y || []) k.v += dy; } s.width = w; s.height = h; }); };
 $('#project').onchange = async (e) => {
   const v = e.target.value;
   if (v === '\0new') { e.target.value = state.scene.name; $('#new').returnValue = ''; $('#new form').reset(); return $('#new').showModal(); }
@@ -526,7 +529,7 @@ addEventListener('keydown', (e) => {
   if ((k === 'delete' || k === 'backspace') && layer()) remove();
   if (k === ',' || k === '.') { if (state.playing) play(false); seek(frameTime(state.T + (k === '.' ? 1 : -1) / state.scene.fps)); }
   const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k], l = layer();
-  if (d && l && e.target === over.canvas) { e.preventDefault(); const n = e.shiftKey ? 10 : 1, t = shown() - l.start; edit('Camada movida', () => { write(l, 'x', E.valueAt(l, 'x', t) + d[0] * n); write(l, 'y', E.valueAt(l, 'y', t) + d[1] * n); }); }
+  if (d && l && e.target === over.canvas) { e.preventDefault(); const n = e.shiftKey ? 10 : 1, t = shown() - l.start; edit(say('Camada movida'), () => { write(l, 'x', E.valueAt(l, 'x', t) + d[0] * n); write(l, 'y', E.valueAt(l, 'y', t) + d[1] * n); }); }
 });
 new ResizeObserver(() => { fit(); timeline(); draw(); }).observe($('#stage'));
 addEventListener('beforeunload', (e) => { if (dirty) { save().catch(() => {}); e.preventDefault(); } });
@@ -535,7 +538,7 @@ addEventListener('beforeunload', (e) => { if (dirty) { save().catch(() => {}); e
 E.setResolver(store.resolve);
 try {
   await link(self, 'animacao');
-  const [last] = await projects(), seen = localStorage.getItem('apresentacao');
-  if (seen && last) await openProject(last.name); else await tour(!seen);
+  const [last] = await projects(), seen = localStorage.getItem('apresentacao'), here = sessionStorage.getItem('apresentacao');
+  if (seen && last && !here) await openProject(last.name); else await tour(!seen || (here && switched));
   listProjects();
 } catch (e) { toast(e.message); refresh(); }

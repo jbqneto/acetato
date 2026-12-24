@@ -1,4 +1,5 @@
 // Ferramentas da aba Desenho que a página oferece ao agente via WebMCP.
+import { guideFor, say } from './i18n.js';
 import * as P from './paint.js';
 
 let app, state;
@@ -42,21 +43,21 @@ Uma cor dominante e um destaque. Sombra tem cor (fria se a luz é quente). Varie
 const pack64 = (blob) => new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(blob); });
 async function look({ region, width, layer, source } = {}) {
   const { doc } = state; let src;
-  if (source === 'reference') { src = doc.reference; if (!src) throw new Error('não há imagem de referência'); }
-  else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(`camada "${layer}" não existe`); }
+  if (source === 'reference') { src = doc.reference; if (!src) throw new Error(say('não há imagem de referência')); }
+  else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(say`camada "${layer}" não existe`); }
   else { src = P.canvas(doc.width, doc.height); P.compose(doc, src.getContext('2d')); }
   const [x, y, w, h] = region || [0, 0, src.width, src.height];
-  if (![x, y, w, h].every(Number.isFinite) || !(w > 0 && h > 0)) throw new Error('region é [x, y, largura, altura]');
+  if (![x, y, w, h].every(Number.isFinite) || !(w > 0 && h > 0)) throw new Error(say('region é [x, y, largura, altura]'));
   const crisp = source !== 'reference' && doc.pixel, max = Math.min(1400, width || (crisp || region ? 1000 : 1200)), k = Math.min(max / Math.max(w, h), crisp ? Math.max(1, Math.floor(max / Math.max(w, h))) : region ? 6 : 1);
   const out = P.canvas(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))), c = out.getContext('2d');
   c.fillStyle = '#c9cbc7'; c.fillRect(0, 0, out.width, out.height); // cinza = transparente
   c.imageSmoothingEnabled = !crisp; c.imageSmoothingQuality = 'high'; c.drawImage(src, x, y, w, h, 0, 0, out.width, out.height);
   const blob = await new Promise((ok) => out.toBlob(ok, crisp ? 'image/png' : 'image/jpeg', 0.9));
-  return [text(`${source === 'reference' ? 'Referência' : layer ? `Camada ${layer}` : 'Desenho'}, região ${x},${y} ${w}×${h} px, ${+k.toFixed(2)}× no tamanho da imagem.`), { type: 'image', data: await pack64(blob), mimeType: blob.type }];
+  return [text(say`${source === 'reference' ? say('Referência') : layer ? say`Camada ${layer}` : say('Desenho')}, região ${x},${y} ${w}×${h} px, ${+k.toFixed(2)}× no tamanho da imagem.`), { type: 'image', data: await pack64(blob), mimeType: blob.type }];
 }
 const REGION = { type: 'array', items: { type: 'number' }, description: '[x, y, largura, altura] em px' };
 export const TOOLS = {
-  paint_guide: ['Desenho: manual das operações de pintura, pincéis, pixel art e como recriar uma imagem em outro estilo. Leia antes do primeiro desenho.', {}, async () => [text(GUIDE)]],
+  paint_guide: ['Desenho: manual das operações de pintura, pincéis, pixel art e como recriar uma imagem em outro estilo. Leia antes do primeiro desenho.', {}, async () => [text(guideFor(GUIDE))]],
   paint_get: ['Desenho: estado atual (tamanho, camadas de baixo para cima, camada ativa, seleção da pessoa, referência e cores).', {}, async () => {
     const { doc } = state, b = doc.selection?.points, xs = b?.map((p) => p[0]), ys = b?.map((p) => p[1]);
     return [text({ name: doc.name, width: doc.width, height: doc.height, pixel: doc.pixel, active: doc.active, layers: doc.layers.map(({ canvas, ...l }) => l), selection: b ? [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map(Math.round) : null, reference: doc.reference ? { width: doc.reference.width, height: doc.reference.height } : null, undo: state.undo.length })];
@@ -64,21 +65,21 @@ export const TOOLS = {
   paint_draw: ['Desenho: pinta na tela. Executa uma lista de operações (stroke, path, pixels, trace, layer, filter...) descritas em paint_guide; a pessoa vê os traços aparecerem.', {
     ops: { type: 'array', items: { type: 'object' }, description: 'Operações em ordem, cada uma com "op"' }, label: { type: 'string', description: 'O que foi pintado, em poucas palavras; aparece para a pessoa' }, instant: { type: 'boolean', description: 'true pula a animação dos traços' }, look: { type: 'boolean', description: 'true devolve a imagem depois de pintar' },
   }, async ({ ops, label, instant, look: see }) => {
-    if (!Array.isArray(ops) || !ops.length) throw new Error('informe ops');
-    await app.run(ops, `pintou: ${label || ops.map((o) => o?.op).slice(0, 4).join(', ')}`, { by: app.AGENT, instant });
-    return [text(`Pronto: ${ops.length} operação(ões).${ops.some((o) => o.op === 'trace') ? ` Paleta usada: ${state.doc.traced.join(' ')}` : ''}`), ...(see ? await look() : [])];
+    if (!Array.isArray(ops) || !ops.length) throw new Error(say('informe ops'));
+    await app.run(ops, say`pintou: ${label || ops.map((o) => o?.op).slice(0, 4).join(', ')}`, { by: app.AGENT, instant });
+    return [text(say`Pronto: ${ops.length} operação(ões).${ops.some((o) => o.op === 'trace') ? say` Paleta usada: ${state.doc.traced.join(' ')}` : ''}`), ...(see ? await look() : [])];
   }, ['ops']],
   paint_look: ['Desenho: mostra a tela como imagem, inteira ou uma região ampliada. Também mostra a referência ou uma camada só.', { region: REGION, source: { type: 'string', enum: ['drawing', 'reference'] }, layer: { type: 'string' }, width: { type: 'number', description: 'Lado maior da imagem, até 1400' } }, look],
   paint_read: ['Desenho: lê a tela ou a referência como texto, numa grade de cores, no mesmo formato da operação pixels. Serve para medir posições e editar pixel a pixel.', {
     source: { type: 'string', enum: ['drawing', 'reference'] }, layer: { type: 'string' }, region: REGION, cols: { type: 'number', description: 'Colunas da grade, até 160. Padrão: 1 por pixel quando couber.' }, colors: { type: 'number', description: 'Quantas cores, até 48. Padrão 16.' }, palette: { type: 'array', items: { type: 'string' }, description: 'Usar estas cores' },
   }, async ({ source, layer, region, cols, colors = 16, palette }) => {
     const { doc } = state; let src;
-    if (source === 'reference') { src = doc.reference; if (!src) throw new Error('não há imagem de referência'); }
-    else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(`camada "${layer}" não existe`); }
+    if (source === 'reference') { src = doc.reference; if (!src) throw new Error(say('não há imagem de referência')); }
+    else if (layer) { src = P.layerOf(doc, layer)?.canvas; if (!src) throw new Error(say`camada "${layer}" não existe`); }
     else { src = P.canvas(doc.width, doc.height); P.compose(doc, src.getContext('2d', { willReadFrequently: true })); }
-    if (palette && (!palette.length || palette.length > P.KEYS.length || !palette.every(P.isColor))) throw new Error(`palette tem de 1 a ${P.KEYS.length} cores "#rrggbb"`);
+    if (palette && (!palette.length || palette.length > P.KEYS.length || !palette.every(P.isColor))) throw new Error(say`palette tem de 1 a ${P.KEYS.length} cores "#rrggbb"`);
     const crop = region || [0, 0, src.width, src.height];
-    if (crop.length !== 4 || !crop.every(Number.isFinite) || !(crop[2] > 0 && crop[3] > 0)) throw new Error('region é [x, y, largura, altura]');
+    if (crop.length !== 4 || !crop.every(Number.isFinite) || !(crop[2] > 0 && crop[3] > 0)) throw new Error(say('region é [x, y, largura, altura]'));
     const n = Math.max(1, Math.min(160, Math.round(cols || crop[2]))), rows = Math.max(1, Math.min(320, Math.round((n * crop[3]) / crop[2])));
     const g = P.readGrid(src, { cols: n, rows, crop, palette, colors: Math.max(2, Math.min(48, colors)) }), at = (i) => (i === 255 ? '.' : P.KEYS[i]);
     return [text({ cols: n, rows: rows, cell: +(crop[2] / n).toFixed(3), palette: Object.fromEntries(g.palette.map((c, i) => [P.KEYS[i], c])), grid: Array.from({ length: rows }, (_, y) => P.pack(Array.from(g.index.subarray(y * n, (y + 1) * n), at))) })];
@@ -86,14 +87,14 @@ export const TOOLS = {
   paint_reference: ['Desenho: carrega ou retira a imagem de referência que a pessoa mandou. Aceita URL que permita uso externo, data: ou assets/arquivo (estúdio local).', { src: { type: 'string', description: 'Vazio para retirar' } }, async ({ src }) => {
     const c = src ? await app.loadPicture(src) : null;
     app.setReference(c, app.AGENT);
-    return c ? [text(`Referência: ${c.width}×${c.height} px.`), ...(await look({ source: 'reference', width: 900 })).slice(1)] : [text('Sem referência.')];
+    return c ? [text(say`Referência: ${c.width}×${c.height} px.`), ...(await look({ source: 'reference', width: 900 })).slice(1)] : [text(say('Sem referência.'))];
   }],
-  paint_history: ['Desenho: desfaz ou refaz o último passo, da pessoa ou do agente.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => [text((action === 'redo' ? app.timeTravel('redo', 'undo', 'refez', app.AGENT) : app.timeTravel('undo', 'redo', 'desfez', app.AGENT)) ? 'Feito.' : 'Não há o que desfazer ou refazer.')], ['action']],
+  paint_history: ['Desenho: desfaz ou refaz o último passo, da pessoa ou do agente.', { action: { type: 'string', enum: ['undo', 'redo'] } }, async ({ action }) => [text((action === 'redo' ? app.timeTravel('redo', 'undo', say('refez'), app.AGENT) : app.timeTravel('undo', 'redo', say('desfez'), app.AGENT)) ? say('Feito.') : say('Não há o que desfazer ou refazer.'))], ['action']],
   paint_project: ['Desenho: lista, abre ou cria desenhos. Tudo é salvo sozinho.', { action: { type: 'string', enum: ['list', 'open', 'new'] }, name: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' }, background: { type: ['string', 'null'], description: '"#rrggbb" ou null para transparente' }, pixel: { type: 'boolean', description: 'Pixel art: sem suavizar. Padrão true em telas até 256 px.' } }, async ({ action, name, ...settings }) => {
     if (action === 'open') await app.openProject(name);
     else if (action === 'new') await app.newProject({ ...settings, name });
-    else return [text((await app.projects()).map((p) => p.name).join('\n') || 'Nenhum desenho salvo.')];
-    return [text(`Desenho aberto: ${state.doc.name}, ${state.doc.width}×${state.doc.height} px${state.doc.reference ? ', com referência' : ''}.`)];
+    else return [text((await app.projects()).map((p) => p.name).join('\n') || say('Nenhum desenho salvo.'))];
+    return [text(say`Desenho aberto: ${state.doc.name}, ${state.doc.width}×${state.doc.height} px${state.doc.reference ? say(', com referência') : ''}.`)];
   }, ['action']],
-  paint_export: ['Desenho: baixa a imagem no navegador da pessoa.', { format: { type: 'string', enum: ['png', 'jpeg'] }, scale: { type: 'number', description: '1 a 16; use 4 ou mais em pixel art' } }, async ({ format = 'png', scale = 1 }) => [text(`Baixado: ${await app.exportImage(format, Math.max(1, Math.min(16, Math.round(scale))))} (pasta de downloads do navegador)`)]],
+  paint_export: ['Desenho: baixa a imagem no navegador da pessoa.', { format: { type: 'string', enum: ['png', 'jpeg'] }, scale: { type: 'number', description: '1 a 16; use 4 ou mais em pixel art' } }, async ({ format = 'png', scale = 1 }) => [text(say`Baixado: ${await app.exportImage(format, Math.max(1, Math.min(16, Math.round(scale))))} (pasta de downloads do navegador)`)]],
 };

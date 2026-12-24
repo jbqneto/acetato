@@ -19,6 +19,10 @@ Peça pelo nome: fade in, fade out, slide, pop, blur, mask, stagger, typewriter,
 
 No painel da camada, **Elasticidade** estica e achata conforme a velocidade. Em camada presa a outra (`parent`), **Atraso** dá inércia e **Parallax** dá profundidade.
 
+## Idiomas
+
+A página, os avisos, as ferramentas do agente e a apresentação estão em português e inglês. A primeira visita segue o idioma do navegador; **PT | EN**, no topo, troca e guarda a escolha. Para mandar um link já em inglês, use `?lang=en`. Nomes e textos que você escreveu não são traduzidos.
+
 ## 3D
 
 Botão **3D**: caixa, esfera, cilindro, cone, anel, texto e desenho SVG com volume, feitos com o [three.js](https://threejs.org). **Arquivo** aceita modelos `.glb`, com a animação deles. Arraste a esfera no meio do objeto para girar; **Girar**, **Tombar**, profundidade, material, luz e sombra ficam no painel e aceitam keyframes.
@@ -54,6 +58,7 @@ O pacote do npm escuta a porta 4797 em todas as interfaces de rede (protegida po
 - `public/engine.js`: motor. `render(ctx, cena, t)` é o mesmo no preview, no `look` e no export.
 - `public/tres.js`: camadas 3D. `public/three.js`: three.js e opentype.js num arquivo só, baixado apenas quando a cena tem 3D. Para gerar de novo, numa pasta vazia: `npm i three@0.188.0 opentype.js@1.3.4 esbuild`, copie `vendor/three/entry.js` para ela e rode `npx esbuild entry.js --bundle --minify --format=esm --legal-comments=none --outfile=three.js`.
 - `public/app.js`: interface, histórico, projetos.
+- `public/i18n.js`: idiomas. A frase em português é a chave do dicionário. Texto novo na interface passa por `say()` ou vai direto no HTML, e a tradução entra nesse arquivo; `node --test` acusa a que faltar.
 - `public/sounds.js`: efeitos e mixagem. `public/store.js`: pasta local ou navegador. `public/connect.js`: ligação com o agente.
 - `public/tools.js`: as ferramentas do agente e o manual do formato (`guide`).
 - `public/desenho.html`, `public/draw.js`: a aba Desenho. `public/paint.js`: motor de pintura. `public/paint-tools.js`: ferramentas `paint_*` e o manual (`paint_guide`).

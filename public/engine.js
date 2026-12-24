@@ -1,5 +1,6 @@
 // Motor do Acetato: render(ctx, cena, tempo) é determinístico. Preview, visão do agente e export usam a mesma função.
 
+import { say } from './i18n.js';
 import { SFX, loadSound } from './sounds.js';
 
 // ---------- curvas ----------
@@ -126,7 +127,7 @@ export const propsOf = (type) => Object.keys(PROPS).filter((p) => applies(type, 
 // ---------- normalização e validação ----------
 export function normalize(input) {
   const s = structuredClone(input);
-  s.name ??= 'Sem título'; s.width ??= 1920; s.height ??= 1080; s.fps ??= 30; s.duration ??= 6;
+  s.name ??= say('Sem título'); s.width ??= 1920; s.height ??= 1080; s.fps ??= 30; s.duration ??= 6;
   if (s.background === undefined) s.background = '#1d2024';
   s.layers = (s.layers || []).map((l, i) => {
     l.id ??= `${l.type}-${i + 1}`;
@@ -147,66 +148,66 @@ const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFini
 // Peças de uma camada 3d. O segundo valor diz se aceita keyframes.
 const PART = { name: [isStr], shape: [(v) => SOLIDS.includes(v)], size: [(v) => isVec(v) && v.every((n) => n > 0)], pos: [isVec, 1], rot: [isVec, 1], scale: [isNum, 1], explode: [isVec], color: [isStr, 1], opacity: [isNum, 1], metalness: [isNum], roughness: [isNum], bevel: [isNum], radius: [isNum], text: [isStr], font: [isStr], weight: [isNum], italic: [(v) => typeof v === 'boolean'], d: [isStr], src: [isStr], clip: [isStr] };
 function partErrors(p, okEase) {
-  if (!p || typeof p !== 'object') return ['deve ser um objeto'];
+  if (!p || typeof p !== 'object') return [say('deve ser um objeto')];
   const out = [], { keys = {}, ...own } = p;
-  for (const [k, v] of Object.entries(own)) if (!PART[k]) out.push(`não tem "${k}" (use ${Object.keys(PART).join(', ')}, keys)`); else if (!PART[k][0](v)) out.push(`${k} inválido`);
-  if (!own.shape && !isModel(own.src)) out.push(`precisa de shape (${SOLIDS.join(', ')}) ou src .glb`);
-  for (const [k, ks] of Object.entries(keys)) if (!PART[k]?.[1]) out.push(`"${k}" não aceita keyframes`); else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !isNum(q?.t) || !PART[k][0](q.v) || !okEase(q.ease))) out.push(`keys.${k} inválido`);
+  for (const [k, v] of Object.entries(own)) if (!PART[k]) out.push(say`não tem "${k}" (use ${Object.keys(PART).join(', ')}, keys)`); else if (!PART[k][0](v)) out.push(say`${k} inválido`);
+  if (!own.shape && !isModel(own.src)) out.push(say`precisa de shape (${SOLIDS.join(', ')}) ou src .glb`);
+  for (const [k, ks] of Object.entries(keys)) if (!PART[k]?.[1]) out.push(say`"${k}" não aceita keyframes`); else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !isNum(q?.t) || !PART[k][0](q.v) || !okEase(q.ease))) out.push(say`keys.${k} inválido`);
   return out;
 }
 export function validate(s) {
   const errors = [], warnings = [];
-  for (const k of ['width', 'height']) if (!Number.isInteger(s[k]) || s[k] < 16 || s[k] > 4096 || s[k] % 2) errors.push(`${k} deve ser inteiro par entre 16 e 4096`);
-  if (!(s.fps >= 1 && s.fps <= 120)) errors.push('fps deve estar entre 1 e 120');
-  if (!(s.duration > 0 && s.duration <= 600)) errors.push('duration deve estar entre 0 e 600 s');
+  for (const k of ['width', 'height']) if (!Number.isInteger(s[k]) || s[k] < 16 || s[k] > 4096 || s[k] % 2) errors.push(say`${k} deve ser inteiro par entre 16 e 4096`);
+  if (!(s.fps >= 1 && s.fps <= 120)) errors.push(say('fps deve estar entre 1 e 120'));
+  if (!(s.duration > 0 && s.duration <= 600)) errors.push(say('duration deve estar entre 0 e 600 s'));
   const ids = new Map();
   for (const l of s.layers) {
-    if (typeof l.id !== 'string' || ids.has(l.id)) errors.push(`id repetido ou inválido: ${l.id}`);
+    if (typeof l.id !== 'string' || ids.has(l.id)) errors.push(say`id repetido ou inválido: ${l.id}`);
     ids.set(l.id, l);
   }
   const okEase = (e) => e === undefined || e in EASES || (Array.isArray(e) && e.length === 4 && e.every(Number.isFinite));
   for (const l of s.layers) {
-    const at = `camada "${l.id}"`;
-    if (!TYPES.includes(l.type)) { errors.push(`${at}: type "${l.type}" não existe (${TYPES.join(', ')})`); continue; }
-    if (!Number.isFinite(l.start) || !(l.end > l.start)) errors.push(`${at}: end precisa ser maior que start`);
-    for (const k of Object.keys(l)) if (!META.includes(k) && !(PROPS[k] && applies(l.type, k))) warnings.push(`${at}: propriedade "${k}" não se aplica e foi ignorada`);
-    for (const [k, p] of Object.entries(PROPS)) if (p.anim && typeof p.def === 'number' && l[k] !== undefined && !Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`);
+    const at = say`camada "${l.id}"`;
+    if (!TYPES.includes(l.type)) { errors.push(say`${at}: type "${l.type}" não existe (${TYPES.join(', ')})`); continue; }
+    if (!Number.isFinite(l.start) || !(l.end > l.start)) errors.push(say`${at}: end precisa ser maior que start`);
+    for (const k of Object.keys(l)) if (!META.includes(k) && !(PROPS[k] && applies(l.type, k))) warnings.push(say`${at}: propriedade "${k}" não se aplica e foi ignorada`);
+    for (const [k, p] of Object.entries(PROPS)) if (p.anim && typeof p.def === 'number' && l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`);
     if (l.type === 'sound') {
-      if (!l.src && !SFX[l.sfx]) errors.push(`${at}: sfx "${l.sfx}" não existe (${Object.keys(SFX).join(', ')}); ou informe src`);
-      for (const k of ['volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']) if (l[k] !== undefined && !Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`);
-      if (l.volume < 0 || l.volume > 4 || Math.abs(l.pitch) > 48) errors.push(`${at}: volume vai de 0 a 4 e pitch de -48 a 48`);
-    } else for (const k of ['x', 'y']) if (!Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`);
+      if (!l.src && !SFX[l.sfx]) errors.push(say`${at}: sfx "${l.sfx}" não existe (${Object.keys(SFX).join(', ')}); ou informe src`);
+      for (const k of ['volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']) if (l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`);
+      if (l.volume < 0 || l.volume > 4 || Math.abs(l.pitch) > 48) errors.push(say`${at}: volume vai de 0 a 4 e pitch de -48 a 48`);
+    } else for (const k of ['x', 'y']) if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`);
     for (const [k, ks] of Object.entries(l.keys || {})) {
-      if (!PROPS[k]?.anim || !applies(l.type, k)) errors.push(`${at}: "${k}" não aceita keyframes`);
-      else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !Number.isFinite(q?.t) || q.v === undefined)) errors.push(`${at}: keys.${k} deve ser [{t, v, ease?}]`);
+      if (!PROPS[k]?.anim || !applies(l.type, k)) errors.push(say`${at}: "${k}" não aceita keyframes`);
+      else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !Number.isFinite(q?.t) || q.v === undefined)) errors.push(say`${at}: keys.${k} deve ser [{t, v, ease?}]`);
       else {
-        if ((typeof PROPS[k].def === 'number' || k === 'x' || k === 'y') && ks.some((q) => !Number.isFinite(q.v))) errors.push(`${at}: keys.${k} precisa de valores numéricos`);
-        if (ks.some((q) => !okEase(q.ease))) errors.push(`${at}: ease desconhecido em keys.${k}`);
-        if (ks.at(-1).t > l.end - l.start + 1e-6) warnings.push(`${at}: keys.${k} passa do fim da camada (t é relativo ao start)`);
+        if ((typeof PROPS[k].def === 'number' || k === 'x' || k === 'y') && ks.some((q) => !Number.isFinite(q.v))) errors.push(say`${at}: keys.${k} precisa de valores numéricos`);
+        if (ks.some((q) => !okEase(q.ease))) errors.push(say`${at}: ease desconhecido em keys.${k}`);
+        if (ks.at(-1).t > l.end - l.start + 1e-6) warnings.push(say`${at}: keys.${k} passa do fim da camada (t é relativo ao start)`);
       }
     }
     for (const side of ['in', 'out']) {
       const a = l[side];
       if (!a) continue;
-      if (a.preset && !PRESETS[a.preset]) errors.push(`${at}: preset "${a.preset}" não existe (${Object.keys(PRESETS).join(', ')})`);
-      if (!okEase(a.ease)) errors.push(`${at}: ease desconhecido em ${side}`);
-      if (a.order && !ORDERS.includes(a.order)) errors.push(`${at}: order "${a.order}" não existe (${ORDERS.join(', ')})`);
-      for (const k of Object.keys(a.from || {})) if (!FX.includes(k)) warnings.push(`${at}: ${side}.from.${k} ignorado (use ${FX.join(', ')})`);
+      if (a.preset && !PRESETS[a.preset]) errors.push(say`${at}: preset "${a.preset}" não existe (${Object.keys(PRESETS).join(', ')})`);
+      if (!okEase(a.ease)) errors.push(say`${at}: ease desconhecido em ${side}`);
+      if (a.order && !ORDERS.includes(a.order)) errors.push(say`${at}: order "${a.order}" não existe (${ORDERS.join(', ')})`);
+      for (const k of Object.keys(a.from || {})) if (!FX.includes(k)) warnings.push(say`${at}: ${side}.from.${k} ignorado (use ${FX.join(', ')})`);
     }
-    if (l.loop && !Array.isArray(l.loop)) errors.push(`${at}: loop deve ser uma lista`);
-    else for (const q of l.loop || []) if (typeof PROPS[q?.prop]?.def !== 'number' && !['x', 'y'].includes(q?.prop)) errors.push(`${at}: loop.prop "${q?.prop}" não é numérico`);
-    if (Array.isArray(l.loop)) for (const q of l.loop) if (q?.by && (l.type !== 'text' || !UNITS.includes(q.by) || !UNIT_LOOP.includes(q.prop))) errors.push(`${at}: loop.by vale em texto (${UNITS.join(', ')}) com prop ${UNIT_LOOP.join(', ')}`);
-    for (const k of ['lag', 'parallax']) if (l[k] !== undefined) { if (!Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`); else if (!l.parent) warnings.push(`${at}: ${k} só tem efeito em camada com parent`); }
-    if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(`${at}: repeat.count deve estar entre 1 e 2000`);
+    if (l.loop && !Array.isArray(l.loop)) errors.push(say`${at}: loop deve ser uma lista`);
+    else for (const q of l.loop || []) if (typeof PROPS[q?.prop]?.def !== 'number' && !['x', 'y'].includes(q?.prop)) errors.push(say`${at}: loop.prop "${q?.prop}" não é numérico`);
+    if (Array.isArray(l.loop)) for (const q of l.loop) if (q?.by && (l.type !== 'text' || !UNITS.includes(q.by) || !UNIT_LOOP.includes(q.prop))) errors.push(say`${at}: loop.by vale em texto (${UNITS.join(', ')}) com prop ${UNIT_LOOP.join(', ')}`);
+    for (const k of ['lag', 'parallax']) if (l[k] !== undefined) { if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} deve ser número`); else if (!l.parent) warnings.push(say`${at}: ${k} só tem efeito em camada com parent`); }
+    if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(say`${at}: repeat.count deve estar entre 1 e 2000`);
     if (l.type === '3d') {
-      if (!SOLIDS.includes(l.shape ?? 'box')) errors.push(`${at}: shape "${l.shape}" não existe (${SOLIDS.join(', ')})`);
-      if ([l.fill, ...(l.keys?.fill || []).map?.((q) => q.v) ?? []].some((v) => v && typeof v !== 'string')) errors.push(`${at}: fill em 3d é uma cor, sem degradê`);
-      if (l.parts !== undefined && !(Array.isArray(l.parts) && l.parts.length && l.parts.length <= 200)) errors.push(`${at}: parts deve ser uma lista de 1 a 200 peças`);
+      if (!SOLIDS.includes(l.shape ?? 'box')) errors.push(say`${at}: shape "${l.shape}" não existe (${SOLIDS.join(', ')})`);
+      if ([l.fill, ...(l.keys?.fill || []).map?.((q) => q.v) ?? []].some((v) => v && typeof v !== 'string')) errors.push(say`${at}: fill em 3d é uma cor, sem degradê`);
+      if (l.parts !== undefined && !(Array.isArray(l.parts) && l.parts.length && l.parts.length <= 200)) errors.push(say`${at}: parts deve ser uma lista de 1 a 200 peças`);
       else (l.parts || []).forEach((p, i) => errors.push(...partErrors(p, okEase).map((e) => `${at}: parts[${i}] ${e}`)));
     }
-    if (l.type === 'image' && !l.src) errors.push(`${at}: imagem sem src`);
-    for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(`${at}: ${k} "${l[k]}" não existe ou é som`);
-    for (let p = l, n = 0; p?.parent; p = ids.get(p.parent)) if (++n > 50) { errors.push(`${at}: ciclo de parent`); break; }
+    if (l.type === 'image' && !l.src) errors.push(say`${at}: imagem sem src`);
+    for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(say`${at}: ${k} "${l[k]}" não existe ou é som`);
+    for (let p = l, n = 0; p?.parent; p = ids.get(p.parent)) if (++n > 50) { errors.push(say`${at}: ciclo de parent`); break; }
   }
   return { errors, warnings };
 }
@@ -286,10 +287,11 @@ const memo = (key, make) => {
 };
 const fontOf = (l, size) => `${l.italic ? 'italic ' : ''}${l.weight ?? 700} ${size}px "${l.font ?? PROPS.font.def}", sans-serif`;
 const seg = new Intl.Segmenter('pt', { granularity: 'grapheme' });
+let digits = 'pt-BR'; // formato dos números de {value}: é da cena, para o vídeo sair igual em qualquer idioma de página
 export const textOf = (l, t) =>
   String(l.text ?? '').replace('{value}', () => {
     const d = l.decimals ?? 0;
-    return get(l, 'value', t).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return get(l, 'value', t).toLocaleString(digits, { minimumFractionDigits: d, maximumFractionDigits: d });
   });
 
 function layout(l, t) {
@@ -379,7 +381,7 @@ export const loadImage = (src) => {
   if (!images.has(src)) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    images.set(src, { img, ready: new Promise((ok) => { img.onload = () => ok(null); img.onerror = () => { images.delete(src); ok(`imagem não carregou: ${src}`); }; }) });
+    images.set(src, { img, ready: new Promise((ok) => { img.onload = () => ok(null); img.onerror = () => { images.delete(src); ok(say`imagem não carregou: ${src}`); }; }) });
     Promise.resolve(resolve(src)).then((url) => { img.src = url; });
   }
   return images.get(src);
@@ -406,11 +408,11 @@ export async function preload(scene) {
   const notes = solids.length ? (tres ??= await import('./tres.js')).load(solids) : [];
   const out = await Promise.all(scene.layers.map(async (l) => {
     if (l.type === 'image') return loadImage(l.src).ready;
-    if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : `som não carregou: ${l.src}`;
+    if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : say`som não carregou: ${l.src}`;
     if (l.type !== 'text') return null;
     const ok = await loadFont(l);
     await document.fonts.load(fontOf(l, 40), `${l.text}0123456789.,-H`).catch(() => {});
-    return ok ? null : `fonte "${l.font}" não veio do Google Fonts; usando a instalada ou a padrão`;
+    return ok ? null : say`fonte "${l.font}" não veio do Google Fonts; usando a instalada ou a padrão`;
   }));
   clearCaches();
   return [...new Set([...out, ...(await notes)].filter(Boolean))];
@@ -576,6 +578,7 @@ const buf = (i, w, h) => {
 };
 export const visibleAt = (l, T) => T >= l.start && T < l.end;
 export function render(ctx, scene, T, S = 1) {
+  digits = scene.lang === 'en' ? 'en-US' : 'pt-BR';
   const { width: w, height: h } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);

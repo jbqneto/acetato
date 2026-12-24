@@ -1,4 +1,5 @@
 // Ligação com o agente: painel "Conectar", ponte WebMCP e regra de uma janela por vez.
+import { say, translate } from './i18n.js';
 import { LOCAL, ROOT, TAB, api } from './store.js';
 import * as animation from './tools.js';
 import * as drawing from './paint-tools.js';
@@ -7,8 +8,8 @@ const $ = (q) => document.querySelector(q);
 const KEY = 'webmcp_token', SAVED = 'acetato_ponte';
 let mcp, seen = false, busy = false;
 const PAGES = {
-  animacao: { url: './', pt: 'Animação', kit: animation, title: 'Peça uma animação', ask: 'Use as ferramentas do Acetato: leia o guide e crie uma abertura de 6 segundos para o meu canal, com efeitos sonoros. Confira o resultado com look antes de responder.' },
-  desenho: { url: 'desenho.html', pt: 'Desenho', kit: drawing, title: 'Peça um desenho', ask: 'Use as ferramentas de desenho do Acetato: leia o paint_guide e recrie a Mona Lisa em pixel art, num estilo gótico. Confira o resultado com paint_look antes de responder.' },
+  animacao: { url: './', pt: say('Animação'), kit: animation, title: say('Peça uma animação'), ask: say('Use as ferramentas do Acetato: leia o guide e crie uma abertura de 6 segundos para o meu canal, com efeitos sonoros. Confira o resultado com look antes de responder.') },
+  desenho: { url: 'desenho.html', pt: say('Desenho'), kit: drawing, title: say('Peça um desenho'), ask: say('Use as ferramentas de desenho do Acetato: leia o paint_guide e recrie a Mona Lisa em pixel art, num estilo gótico. Confira o resultado com paint_look antes de responder.') },
 };
 document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>O estúdio abriu em outra janela</h2><p>Só uma janela por vez recebe os comandos do agente e salva o projeto.</p><button class="primary" onclick="location.reload()">Usar esta janela</button></dialog>
 <dialog id="connect" aria-labelledby="connect-title">
@@ -28,25 +29,26 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>O estúdio 
       <div class="copy"><code id="ask"></code><button data-copy="#ask">Copiar</button></div></li>
   </ol>
 </dialog>`);
+translate(document.querySelector('#lost')); translate(document.querySelector('#connect'));
 
 function fill({ title, ask }) {
   const [name, command, args] = LOCAL ? ['acetato', 'node', [`${ROOT}/mcp.mjs`]] : ['webmcp', 'npx', ['-y', '@jason.today/webmcp@0.1.13', '--mcp']];
   const q = (a) => (/[^\w@./-]/.test(a) ? `"${a}"` : a);
   $('#cmd').textContent = `claude mcp add --scope user ${name} -- ${[command, ...args].map(q).join(' ')}`;
   $('#cfg').textContent = JSON.stringify({ mcpServers: { [name]: { command, args } } }, null, 2);
-  $('#ask-token').textContent = 'Gere um token do webmcp';
+  $('#ask-token').textContent = say('Gere um token do webmcp');
   $('#ask').textContent = ask; $('#ask-title').textContent = title;
   $('#pair').hidden = LOCAL; $('#auto').hidden = !LOCAL; $('#where').hidden = LOCAL;
   for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
     await navigator.clipboard.writeText($(b.dataset.copy).textContent);
-    b.textContent = 'Copiado'; setTimeout(() => (b.textContent = 'Copiar'), 1500);
+    b.textContent = say('Copiado'); setTimeout(() => (b.textContent = say('Copiar')), 1500);
   };
 }
-function show(state, label) { $('#link').dataset.on = state; $('#link').textContent = label; $('#link-state').textContent = { 2: 'Agente conectado. Pode pedir no chat dele.', 1: 'A página está pronta. Falta o agente chamar a primeira ferramenta.' }[state] ?? 'Nenhum agente ligado ainda.'; }
-const status = () => (mcp.isConnected ? (seen ? show(2, 'Agente conectado') : show(1, 'Pronto para o agente')) : show(0, LOCAL ? 'Conectando' : 'Conectar agente'));
+function show(state, label) { $('#link').dataset.on = state; $('#link').textContent = label; $('#link-state').textContent = { 2: say('Agente conectado. Pode pedir no chat dele.'), 1: say('A página está pronta. Falta o agente chamar a primeira ferramenta.') }[state] ?? say('Nenhum agente ligado ainda.'); }
+const status = () => (mcp.isConnected ? (seen ? show(2, say('Agente conectado')) : show(1, say('Pronto para o agente'))) : show(0, LOCAL ? say('Conectando') : say('Conectar agente')));
 function agentSeen() { seen = true; status(); }
 
-const lost = () => { mcp.disconnect(); show(0, 'Em outra janela'); if (!$('#lost').open) $('#lost').showModal(); };
+const lost = () => { mcp.disconnect(); show(0, say('Em outra janela')); if (!$('#lost').open) $('#lost').showModal(); };
 const connecting = () => mcp.socket?.readyState === 0;
 async function claim() {
   const { token } = await api('POST', 'api/claim', TAB);
@@ -67,7 +69,7 @@ async function watch() {
       await mcp.connect(JSON.parse(sessionStorage.getItem(SAVED)).token);
     }
     status();
-  } catch { show(0, LOCAL ? 'Servidor parado' : 'Conectar agente'); } finally { busy = false; }
+  } catch { show(0, LOCAL ? say('Servidor parado') : say('Conectar agente')); } finally { busy = false; }
 }
 const blocked = () => Promise.any(['loopback-network', 'local-network-access'].map((name) => navigator.permissions.query({ name }))).then((p) => p.state === 'denied', () => false);
 async function pair(e) {
@@ -75,15 +77,15 @@ async function pair(e) {
   const input = $('#token'), out = $('#pair-msg'), token = input.value.trim();
   let ok = false;
   try { ok = /^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(JSON.parse(atob(token)).server); } catch {}
-  if (!ok) return void (out.textContent = 'Isso não parece um token. Copie o código inteiro que o agente mostrou.');
-  out.textContent = 'Conectando. Se o navegador pedir para acessar apps deste computador, clique em Permitir.';
+  if (!ok) return void (out.textContent = say('Isso não parece um token. Copie o código inteiro que o agente mostrou.'));
+  out.textContent = say('Conectando. Se o navegador pedir para acessar apps deste computador, clique em Permitir.');
   mcp.disconnect(); sessionStorage.removeItem(SAVED);
   busy = true;
   let answered = false;
   mcp.connect(token).finally(() => (answered = true)); // fica pendente enquanto o aviso de permissão está aberto
   for (let i = 0; i < 20 && !mcp.isConnected; i += +answered) await new Promise((r) => setTimeout(r, 250));
   busy = false;
-  out.textContent = mcp.isConnected ? 'Página ligada.' : (await blocked()) ? 'O navegador bloqueou o acesso a este computador. Libere nas permissões do site, no ícone ao lado do endereço, e tente de novo.' : 'Não conectou. Cada token vale uma vez só: peça outro e confira se o agente está aberto.';
+  out.textContent = mcp.isConnected ? say('Página ligada.') : (await blocked()) ? say('O navegador bloqueou o acesso a este computador. Libere nas permissões do site, no ícone ao lado do endereço, e tente de novo.') : say('Não conectou. Cada token vale uma vez só: peça outro e confira se o agente está aberto.');
   if (mcp.isConnected) input.value = '';
   watch();
 }
@@ -92,14 +94,14 @@ async function pair(e) {
 function register(app, page) {
   for (const [id, { url, pt, kit }] of Object.entries(PAGES)) {
     if (id === page) kit.use(app);
-    for (const [name, [description, properties, run, required = []]] of Object.entries(kit.TOOLS)) {
-      const inputSchema = { type: 'object', properties, required }, here = id === page || name.endsWith('guide');
+    for (const [name, [about, properties, run, required = []]] of Object.entries(kit.TOOLS)) {
+      const description = say(about), inputSchema = { type: 'object', properties: JSON.parse(JSON.stringify(properties), (k, v) => (k === 'description' ? say(v) : v)), required }, here = id === page || name.endsWith('guide');
       const execute = async (args) => {
         agentSeen();
         if (here) return { content: await run(args || {}) };
         await app.leave();
         setTimeout(() => location.assign(url), 300); // a resposta sai antes de a página trocar
-        return { content: [{ type: 'text', text: `Nada foi feito ainda: "${name}" é da aba ${pt}, que estou abrindo agora. Espere 3 segundos e repita a chamada.` }] };
+        return { content: [{ type: 'text', text: say`Nada foi feito ainda: "${name}" é da aba ${pt}, que estou abrindo agora. Espere 3 segundos e repita a chamada.` }] };
       };
       mcp.registerTool(name, description, inputSchema, execute);
       // Padrão W3C em teste no Chrome: agentes embutidos no navegador enxergam as mesmas ferramentas.

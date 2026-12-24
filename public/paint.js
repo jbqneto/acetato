@@ -1,4 +1,5 @@
 // Motor de desenho. Usuário e agente pintam pelo mesmo caminho: cada operação vira passos pequenos, que a tela mostra um a um.
+import { say } from './i18n.js';
 export const BRUSHES = {
   pencil: { pt: 'Lápis', spacing: 0.08 }, brush: { pt: 'Pincel macio', spacing: 0.08 }, ink: { pt: 'Nanquim', spacing: 0.05 },
   oil: { pt: 'Óleo', spacing: 0.06 }, marker: { pt: 'Marcador', spacing: 0.05 }, charcoal: { pt: 'Carvão', spacing: 0.12 },
@@ -71,9 +72,9 @@ export const pack = (chars) => { let s = ''; for (let i = 0; i < chars.length;) 
 
 // ---------- documento ----------
 export const newLayer = (doc, id, name = id) => ({ id, name, opacity: 1, blend: 'source-over', visible: true, canvas: canvas(doc.width, doc.height) });
-export function newDoc({ name = 'Sem título', width = 1200, height = 900, background = '#ffffff', pixel = width <= 256 && height <= 256 } = {}) {
+export function newDoc({ name = say('Sem título'), width = 1200, height = 900, background = '#ffffff', pixel = width <= 256 && height <= 256 } = {}) {
   const doc = { name, width, height, pixel, layers: [], active: 'fundo', selection: null, reference: null };
-  const l = newLayer(doc, 'fundo', 'Fundo'); doc.layers.push(l);
+  const l = newLayer(doc, 'fundo', say('Fundo')); doc.layers.push(l);
   if (background) { const c = ctxOf(l.canvas); c.fillStyle = background; c.fillRect(0, 0, width, height); }
   return doc;
 }
@@ -282,42 +283,42 @@ export function readGrid(src, { cols, rows, crop, palette, colors = 16, dither, 
 const num = (v) => Number.isFinite(v), str = (v) => typeof v === 'string' && v !== '';
 const box = ['x', 'y', 'width', 'height'];
 const OPS = {
-  stroke: [['color'], [], (o) => (o.points || o.lines || o.d ? null : 'informe points, lines ou d')],
-  smudge: [[], [], (o) => (o.points || o.d ? null : 'informe points ou d')],
-  path: [[], [], (o) => (str(o.d) ? null : 'informe d')], rect: [[], box], ellipse: [[], box], line: [[], ['x', 'y', 'x2', 'y2']], polygon: [[], [], (o) => (Array.isArray(o.points) ? null : 'informe points')],
-  fill: [[], [], (o) => (o.fill ? null : 'informe fill')], bucket: [['color'], ['x', 'y']],
-  text: [['color'], ['x', 'y', 'size'], (o) => (str(o.text) ? null : 'informe text')],
-  pixels: [[], ['x', 'y'], (o) => (!Array.isArray(o.rows) ? 'informe rows' : !o.palette || typeof o.palette !== 'object' ? 'informe palette' : Object.entries(o.palette).find(([k, c]) => [...k].length !== 1 || /[\d. ]/.test(k) || !isColor(c)) ? 'palette é {"a":"#rrggbb"}: chave de 1 caractere, sem número, ponto ou espaço' : [...new Set(o.rows.flatMap(unpack))].filter((k) => k !== '.' && k !== ' ' && !o.palette[k]).map((k) => `"${k}" não está na palette`).join('; '))],
-  trace: [[], [], (o) => (!num(o.cols) || o.cols < 2 || o.cols > 1024 ? 'cols vai de 2 a 1024' : o.palette && !(Array.isArray(o.palette) && o.palette.every(isColor)) ? 'palette é uma lista de cores' : o.palette?.length > 64 || o.colors > 64 ? 'no máximo 64 cores' : null)],
-  image: [[], [], (o) => (str(o.src) ? null : 'informe src (ou "reference")')],
-  filter: [[], [], (o) => (Object.keys(FILTERS).some((k) => num(o[k])) ? null : `informe ao menos um: ${Object.keys(FILTERS).join(', ')}`)],
+  stroke: [['color'], [], (o) => (o.points || o.lines || o.d ? null : say('informe points, lines ou d'))],
+  smudge: [[], [], (o) => (o.points || o.d ? null : say('informe points ou d'))],
+  path: [[], [], (o) => (str(o.d) ? null : say('informe d'))], rect: [[], box], ellipse: [[], box], line: [[], ['x', 'y', 'x2', 'y2']], polygon: [[], [], (o) => (Array.isArray(o.points) ? null : say('informe points'))],
+  fill: [[], [], (o) => (o.fill ? null : say('informe fill'))], bucket: [['color'], ['x', 'y']],
+  text: [['color'], ['x', 'y', 'size'], (o) => (str(o.text) ? null : say('informe text'))],
+  pixels: [[], ['x', 'y'], (o) => (!Array.isArray(o.rows) ? say('informe rows') : !o.palette || typeof o.palette !== 'object' ? say('informe palette') : Object.entries(o.palette).find(([k, c]) => [...k].length !== 1 || /[\d. ]/.test(k) || !isColor(c)) ? say('palette é {"a":"#rrggbb"}: chave de 1 caractere, sem número, ponto ou espaço') : [...new Set(o.rows.flatMap(unpack))].filter((k) => k !== '.' && k !== ' ' && !o.palette[k]).map((k) => say`"${k}" não está na palette`).join('; '))],
+  trace: [[], [], (o) => (!num(o.cols) || o.cols < 2 || o.cols > 1024 ? say('cols vai de 2 a 1024') : o.palette && !(Array.isArray(o.palette) && o.palette.every(isColor)) ? say('palette é uma lista de cores') : o.palette?.length > 64 || o.colors > 64 ? say('no máximo 64 cores') : null)],
+  image: [[], [], (o) => (str(o.src) ? null : say('informe src (ou "reference")'))],
+  filter: [[], [], (o) => (Object.keys(FILTERS).some((k) => num(o[k])) ? null : say`informe ao menos um: ${Object.keys(FILTERS).join(', ')}`)],
   transform: [[], []], clear: [[], []],
-  layer: [[], [], (o) => (str(o.id) ? null : 'informe id')], duplicate_layer: [[], [], (o) => (str(o.id) && str(o.to) ? null : 'informe id e to')], merge_layer: [[], [], (o) => (str(o.id) ? null : 'informe id')], delete_layer: [[], [], (o) => (str(o.id) ? null : 'informe id')],
+  layer: [[], [], (o) => (str(o.id) ? null : say('informe id'))], duplicate_layer: [[], [], (o) => (str(o.id) && str(o.to) ? null : say('informe id e to'))], merge_layer: [[], [], (o) => (str(o.id) ? null : say('informe id'))], delete_layer: [[], [], (o) => (str(o.id) ? null : say('informe id'))],
   canvas: [[], ['width', 'height']],
 };
 const badInk = (f) => (typeof f === 'string' ? !isColor(f) : !f || !Array.isArray(f.stops) || !f.stops.every((s) => num(s?.[0]) && s[0] >= 0 && s[0] <= 1 && isColor(s[1])) || (f.type === 'radial' ? !(Array.isArray(f.at) && f.at.every(num) && f.r > 0) : !(Array.isArray(f.from) && Array.isArray(f.to) && [...f.from, ...f.to].every(num))));
 export function check(doc, ops) {
   const errors = [], ids = new Set(doc.layers.map((l) => l.id));
   ops.forEach((o, i) => {
-    const at = `operação ${i} (${o?.op})`, spec = OPS[o?.op], bad = (m) => errors.push(`${at}: ${m}`);
-    if (!spec) return bad(`não existe; use ${Object.keys(OPS).join(', ')}`);
+    const at = say`operação ${i} (${o?.op})`, spec = OPS[o?.op], bad = (m) => errors.push(`${at}: ${m}`);
+    if (!spec) return bad(say`não existe; use ${Object.keys(OPS).join(', ')}`);
     const [colors, nums, extra] = spec;
-    for (const k of colors) if (!isColor(o[k])) bad(`${k} deve ser "#rrggbb"`);
-    for (const k of nums) if (!num(o[k])) bad(`${k} deve ser número`);
-    for (const k of ['fill', 'stroke']) if (o[k] && badInk(o[k])) bad(`${k} deve ser "#rrggbb" ou degradê {type:"linear",from:[x,y],to:[x,y],stops} / {type:"radial",at:[x,y],r,stops}`);
-    if (o.op === 'stroke' && o.brush && !BRUSHES[o.brush]) bad(`brush "${o.brush}" não existe (${Object.keys(BRUSHES).join(', ')})`);
-    if (o.blend && !BLENDS[o.blend]) bad(`blend "${o.blend}" não existe (${Object.keys(BLENDS).join(', ')})`);
-    if (o.size !== undefined && !(o.size > 0 && o.size <= 2000)) bad('size vai de 0 a 2000');
-    if (['rect', 'ellipse'].includes(o.op) && !(o.width > 0 && o.height > 0)) bad('width e height devem ser maiores que 0');
+    for (const k of colors) if (!isColor(o[k])) bad(say`${k} deve ser "#rrggbb"`);
+    for (const k of nums) if (!num(o[k])) bad(say`${k} deve ser número`);
+    for (const k of ['fill', 'stroke']) if (o[k] && badInk(o[k])) bad(say`${k} deve ser "#rrggbb" ou degradê {type:"linear",from:[x,y],to:[x,y],stops} / {type:"radial",at:[x,y],r,stops}`);
+    if (o.op === 'stroke' && o.brush && !BRUSHES[o.brush]) bad(say`brush "${o.brush}" não existe (${Object.keys(BRUSHES).join(', ')})`);
+    if (o.blend && !BLENDS[o.blend]) bad(say`blend "${o.blend}" não existe (${Object.keys(BLENDS).join(', ')})`);
+    if (o.size !== undefined && !(o.size > 0 && o.size <= 2000)) bad(say('size vai de 0 a 2000'));
+    if (['rect', 'ellipse'].includes(o.op) && !(o.width > 0 && o.height > 0)) bad(say('width e height devem ser maiores que 0'));
     const lines = o.op === 'polygon' || !o.points && !o.lines ? [] : o.lines || [o.points];
-    if (lines.some((l) => !Array.isArray(l) || !l.length || (typeof l[0] === 'number' ? l.length % 2 || !l.every(num) : !l.every((p) => Array.isArray(p) && num(p[0]) && num(p[1]))))) bad('pontos são [x,y,x,y,...] ou [[x,y,pressão],...]');
-    if (o.op === 'canvas' && !(o.width >= 1 && o.height >= 1 && o.width <= MAX && o.height <= MAX)) bad(`o tamanho vai de 1 a ${MAX}`);
-    if (o.op === 'trace' && !doc.reference) bad('não há imagem de referência: use paint_reference ou peça para a pessoa carregar uma na página');
-    if (o.op === 'image' && o.src === 'reference' && !doc.reference) bad('não há imagem de referência');
+    if (lines.some((l) => !Array.isArray(l) || !l.length || (typeof l[0] === 'number' ? l.length % 2 || !l.every(num) : !l.every((p) => Array.isArray(p) && num(p[0]) && num(p[1]))))) bad(say('pontos são [x,y,x,y,...] ou [[x,y,pressão],...]'));
+    if (o.op === 'canvas' && !(o.width >= 1 && o.height >= 1 && o.width <= MAX && o.height <= MAX)) bad(say`o tamanho vai de 1 a ${MAX}`);
+    if (o.op === 'trace' && !doc.reference) bad(say('não há imagem de referência: use paint_reference ou peça para a pessoa carregar uma na página'));
+    if (o.op === 'image' && o.src === 'reference' && !doc.reference) bad(say('não há imagem de referência'));
     const m = extra?.(o); if (m) bad(m);
     if (o.op === 'layer') ids.add(o.id);
-    else if (/_layer$/.test(o.op)) { if (!ids.has(o.id)) bad(`camada "${o.id}" não existe`); if (o.to) ids.add(o.to); if (o.op !== 'duplicate_layer') ids.delete(o.id); if (!ids.size) bad('o desenho precisa de ao menos uma camada'); }
-    else for (const k of ['layer', 'mask']) if (o[k] && !ids.has(o[k])) bad(`camada "${o[k]}" não existe; crie antes com {op:"layer", id:"${o[k]}"}`);
+    else if (/_layer$/.test(o.op)) { if (!ids.has(o.id)) bad(say`camada "${o.id}" não existe`); if (o.to) ids.add(o.to); if (o.op !== 'duplicate_layer') ids.delete(o.id); if (!ids.size) bad(say('o desenho precisa de ao menos uma camada')); }
+    else for (const k of ['layer', 'mask']) if (o[k] && !ids.has(o[k])) bad(say`camada "${o[k]}" não existe; crie antes com {op:"layer", id:"${o[k]}"}`);
   });
   return errors;
 }
@@ -394,7 +395,7 @@ export function steps(doc, o) {
       if (num(o.index)) placeLayer(doc, t, o.index);
       if (fresh || o.active) doc.active = o.id;
     }];
-    case 'duplicate_layer': return [() => { const s = layerOf(doc, o.id); placeLayer(doc, { ...s, id: o.to, name: o.name || `${s.name} cópia`, canvas: copy(s.canvas) }, doc.layers.indexOf(s) + 1); doc.active = o.to; }];
+    case 'duplicate_layer': return [() => { const s = layerOf(doc, o.id); placeLayer(doc, { ...s, id: o.to, name: o.name || say`${s.name} cópia`, canvas: copy(s.canvas) }, doc.layers.indexOf(s) + 1); doc.active = o.to; }];
     case 'merge_layer': return [() => {
       const s = layerOf(doc, o.id), below = doc.layers[doc.layers.indexOf(s) - 1]; if (!below) return;
       const c = touch(below); c.save(); c.globalAlpha = s.opacity; c.globalCompositeOperation = s.blend; if (s.visible) c.drawImage(s.canvas, 0, 0); c.restore();

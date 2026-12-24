@@ -1,5 +1,6 @@
 // Camadas 3D. O three.js desenha cada uma num canvas só, e o motor cola o resultado como se fosse uma imagem.
 // A pose depende só do instante pedido: nada é acumulado entre quadros.
+import { say } from './i18n.js';
 import * as T from './three.js';
 import { PROPS, isModel, loadImage, resolveSrc, valueAt } from './engine.js';
 
@@ -21,9 +22,9 @@ const fontOf = (p) => {
     const tries = [`${id}@latest/latin-${w}-${style}`, `${id}@latest/latin-${w}-normal`, `${id}@latest/latin-400-normal`, 'archivo@latest/latin-700-normal'];
     for (const [i, f] of tries.entries()) {
       const r = await fetch(`https://cdn.jsdelivr.net/fontsource/fonts/${f}.ttf`).catch(() => null);
-      if (r?.ok) return { font: T.parseFont(await r.arrayBuffer()), note: i === 3 ? `fonte "${fam}" não existe para texto 3D; usando Archivo` : null };
+      if (r?.ok) return { font: T.parseFont(await r.arrayBuffer()), note: i === 3 ? say`fonte "${fam}" não existe para texto 3D; usando Archivo` : null };
     }
-    throw new Error(`a fonte "${fam}" do texto 3D não carregou (precisa de internet)`);
+    throw new Error(say`a fonte "${fam}" do texto 3D não carregou (precisa de internet)`);
   });
 };
 const textureOf = (src) => asset(`textura ${src}`, async () => {
@@ -37,7 +38,7 @@ const modelOf = (src) => asset(`modelo ${src}`, async () => {
     const r = await fetch(await resolveSrc(src));
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await new T.GLTFLoader().parseAsync(await r.arrayBuffer(), '');
-  } catch (e) { throw new Error(`modelo 3D não carregou: ${src} (${e.message})`); }
+  } catch (e) { throw new Error(say`modelo 3D não carregou: ${src} (${e.message})`); }
 });
 const picture = (p) => !!p.src && !isModel(p.src) && !['text', 'path'].includes(p.shape);
 const assetOf = (p) => (isModel(p.src) ? modelOf(p.src) : picture(p) ? textureOf(p.src) : p.shape === 'text' ? fontOf(p) : null);
@@ -50,12 +51,12 @@ function partsOf(l, g) {
   return [{ shape, size: [pic, 1, ['sphere', 'cylinder', 'cone'].includes(shape) ? 1 : g('depth')], bevel: g('bevel'), text: l.text, font: l.font, weight: l.weight, italic: l.italic, d: g('d'), src: l.src, clip: l.clip }];
 }
 export async function load(layers) {
-  try { stage(); } catch { return ['este navegador não abriu o WebGL; as camadas 3D não aparecem']; }
+  try { stage(); } catch { return [say('este navegador não abriu o WebGL; as camadas 3D não aparecem')]; }
   const parts = layers.flatMap((l) => partsOf(l, (p) => valueAt(l, p, 0)));
   const notes = await Promise.all(parts.map((p) => assetOf(p)?.ready));
   for (const p of parts) {
     const clips = p.clip && isModel(p.src) && modelOf(p.src).value?.animations;
-    if (clips && !clips.some((c) => c.name === p.clip)) notes.push(`o modelo ${p.src} não tem a animação "${p.clip}" (${clips.map((c) => c.name).join(', ') || 'nenhuma'})`);
+    if (clips && !clips.some((c) => c.name === p.clip)) notes.push(say`o modelo ${p.src} não tem a animação "${p.clip}" (${clips.map((c) => c.name).join(', ') || say('nenhuma')})`);
   }
   return notes.filter(Boolean);
 }

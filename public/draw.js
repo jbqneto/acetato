@@ -1,4 +1,5 @@
 // Estado e interface da aba Desenho. A pessoa e o agente pintam no mesmo desenho, com o mesmo desfazer.
+import { say } from './i18n.js';
 import * as P from './paint.js';
 import * as store from './store.js';
 import { loadFont, loadImage, setResolver } from './engine.js';
@@ -22,8 +23,8 @@ function remember(before) {
 }
 function changed(label, by) {
   dirty = true; isNew = false; version++;
-  clearTimeout(saveTimer); saveTimer = setTimeout(() => save().catch((e) => toast(`Não salvou: ${e.message}`)), 900);
-  if (label) $('#activity').replaceChildren(...(by === AGENT ? [el('b', { textContent: 'Agente ' })] : []), label);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => save().catch((e) => toast(say`Não salvou: ${e.message}`)), 900);
+  if (label) $('#activity').replaceChildren(...(by === AGENT ? [el('b', { textContent: say('Agente ') })] : []), label);
   refresh();
 }
 function edit(label, fn, by) { if (state.busy) return; const before = P.snapshot(state.doc); P.beginEdit(); fn(state.doc); remember(before); changed(label, by); }
@@ -37,7 +38,7 @@ export function timeTravel(from, to, label, by) {
 
 export async function loadPicture(src) { // devolve um canvas legível, limitado a 2000 px
   const { img, ready } = loadImage(src), bad = await ready;
-  if (bad) throw new Error(`${bad}. Se for de outro site, ele precisa permitir o uso (CORS); outra saída é a pessoa soltar o arquivo em "Referência"`);
+  if (bad) throw new Error(say`${bad}. Se for de outro site, ele precisa permitir o uso (CORS); outra saída é a pessoa soltar o arquivo em "Referência"`);
   const w = img.naturalWidth || 1000, h = img.naturalHeight || 1000, k = Math.min(1, 2000 / Math.max(w, h));
   return P.shrink(img, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), [0, 0, w, h]);
 }
@@ -56,7 +57,7 @@ async function perform(ops, label, { by = '', instant = false } = {}) {
   }));
   const before = P.snapshot(doc), size = `${doc.width}x${doc.height}`, budget = Math.min(1600, 7000 / ops.length); // o WebMCP corta chamadas em 30 s
   P.beginEdit(); state.busy = true; document.body.classList.toggle('agent', by === AGENT);
-  if (by === AGENT) $('#activity').replaceChildren(el('b', { textContent: 'Agente ' }), 'pintando');
+  if (by === AGENT) $('#activity').replaceChildren(el('b', { textContent: say('Agente ') }), say('pintando'));
   let last = performance.now(), due = last; // due: hora em que a operação atual deveria começar; atrasou, ela alcança sem esperar
   try {
     for (const o of ready) {
@@ -84,7 +85,7 @@ const png = (c) => { if (!pngs.has(c)) pngs.set(c, new Promise((ok) => c.toBlob(
 export async function save() {
   clearTimeout(saveTimer);
   if (!dirty) return;
-  if (state.busy || drag) { saveTimer = setTimeout(() => save().catch((e) => toast(`Não salvou: ${e.message}`)), 500); return; }
+  if (state.busy || drag) { saveTimer = setTimeout(() => save().catch((e) => toast(say`Não salvou: ${e.message}`)), 500); return; }
   const { doc } = state; dirty = false;
   try {
     const { name, width, height, pixel, active } = doc, ref = doc.reference;
@@ -97,29 +98,29 @@ export async function leave() { await queue; await save(); }
 async function listAll() {
   const names = (await projects()).map((p) => p.name), now = state.doc.name;
   if (!names.includes(now)) names.unshift(now);
-  $('#project').replaceChildren(...names.map((n) => new Option(n, n, false, n === now)), el('hr'), new Option('Novo desenho', '\0new'));
+  $('#project').replaceChildren(...names.map((n) => new Option(n, n, false, n === now)), el('hr'), new Option(say('Novo desenho'), '\0new'));
 }
 function show(doc) { Object.assign(state, { doc, undo: [], redo: [] }); refresh(); fit(); listAll(); }
 const decode = async (url, w, h) => { const img = new Image(); img.src = url; await img.decode(); const c = P.canvas(w || img.naturalWidth, h || img.naturalHeight); c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0); return c; };
 export async function openProject(name) {
   await leave();
   const d = await store.getProject(name, KIND);
-  if (!d?.layers) throw new Error(`desenho "${name}" não existe`);
+  if (!d?.layers) throw new Error(say`desenho "${name}" não existe`);
   const layers = await Promise.all(d.layers.map(async ({ png: url, ...l }) => ({ ...l, canvas: await decode(url, d.width, d.height) })));
   isNew = false;
   show({ ...d, layers, selection: null, reference: d.reference ? await decode(d.reference) : null });
 }
 export async function newProject(settings) {
   const { width = 1200, height = 900 } = settings;
-  if (![width, height].every((n) => Number.isInteger(n) && n >= 1 && n <= P.MAX)) throw new Error(`largura e altura são inteiros de 1 a ${P.MAX}`);
+  if (![width, height].every((n) => Number.isInteger(n) && n >= 1 && n <= P.MAX)) throw new Error(say`largura e altura são inteiros de 1 a ${P.MAX}`);
   if (settings.background && !P.isColor(settings.background)) throw new Error('background deve ser "#rrggbb" ou null');
   const keep = isNew ? state.doc.reference : null; // a pessoa pode ter solto a referência antes de o desenho existir
   await leave();
-  const doc = P.newDoc({ ...settings, width, height, name: await store.freeName(settings.name || 'Sem título', KIND) });
+  const doc = P.newDoc({ ...settings, width, height, name: await store.freeName(settings.name || say('Sem título'), KIND) });
   doc.reference = keep;
   show(doc); isNew = false; dirty = true; await save();
 }
-export function setReference(c, by) { state.doc.reference = c; changed(c ? 'Referência carregada' : 'Referência retirada', by); }
+export function setReference(c, by) { state.doc.reference = c; changed(c ? say('Referência carregada') : say('Referência retirada'), by); }
 
 // ---------- quadro ----------
 function setZoom(z, at) { // mantém no lugar o ponto sob o cursor
@@ -152,17 +153,17 @@ function overlay() {
   if (doc.selection) { const p = new Path2D(); p.addPath(new Path2D(doc.selection.d), new DOMMatrix([z, 0, 0, z, 0, 0])); two(p, [5, 5]); }
   if (state.busy && doc.tip) { // cursor do agente
     const [x, y] = [doc.tip[0] * z, doc.tip[1] * z]; over.beginPath(); over.moveTo(x, y); over.lineTo(x + 5, y + 17); over.lineTo(x + 9, y + 10); over.lineTo(x + 17, y + 9); over.closePath(); over.fillStyle = '#cf3a26'; over.strokeStyle = '#fbfbfa'; over.lineWidth = 1.5; over.fill(); over.stroke();
-    over.font = '600 12px Archivo, sans-serif'; over.beginPath(); over.roundRect(x + 14, y + 14, 52, 19, 5); over.fill(); over.fillStyle = '#fbfbfa'; over.fillText('agente', x + 21, y + 27.5);
+    over.font = '600 12px Archivo, sans-serif'; over.beginPath(); over.roundRect(x + 14, y + 14, 52, 19, 5); over.fill(); over.fillStyle = '#fbfbfa'; over.fillText(say('agente'), x + 21, y + 27.5);
   } else if (ui.mouse && ui.size[ui.tool] && ui.tool !== 'shape') { const r = (ui.size[ui.tool] * z) / 2, p = new Path2D(); if (r > 2) { p.arc(ui.mouse[0] * z, ui.mouse[1] * z, r, 0, 7); two(p); } }
 }
 setInterval(() => { if (state.doc.selection && !matchMedia('(prefers-reduced-motion: reduce)').matches) { ants = (ants + 1) % 10; overlay(); } }, 90);
 
 // ---------- ferramentas da pessoa ----------
 const TOOLS = {
-  move: ['Mover', 'V', 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'], select: ['Seleção', 'M', 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M11 4h2M11 20h2M4 11v2M20 11v2'], lasso: ['Laço', 'L', 'M7 16c-3-1-4-3-4-6 0-4 4-6 9-6s9 2 9 6-4 6-9 6c-2 0-3 0-5-1-2 0-3 1-3 3s2 2 3 1 1-2 0-4'],
-  brush: ['Pincel', 'B', 'M20 4c-5 2-9 6-11 10l3 2c4-2 7-7 8-12zM9 14c-3 0-3 3-5 5 3 1 7 1 8-3'], eraser: ['Borracha', 'E', 'M4 15 13 5l7 6-8 9H8zM8 10l7 7M12 20h8'], smudge: ['Borrar', 'S', 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 15c0 2 1 3 3 3'],
-  bucket: ['Balde', 'G', 'M5 12 12 5l7 7-7 7zM9 8 6 5M20 15c1 2 1.500 3 1.500 4a1.500 1.500 0 0 1-3 0c0-1 .5-2 1.500-4z'], gradient: ['Degradê', 'D', 'M4 5h16v14H4zM8 5v14M11 5v14M13.500 5v14'], picker: ['Conta-gotas', 'I', 'M4 20l1-4 8-8 3 3-8 8zM12 7l5 5M14 8l3-4c2-1 4 1 3 3l-4 3'],
-  shape: ['Formas', 'U', 'M4 4h10v10H4zM20 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0z'], text: ['Texto', 'T', 'M5 7V5h14v2M12 5v14M9 19h6'], hand: ['Mão', 'H', 'M8 12V6a1.500 1.500 0 0 1 3 0v5V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8c0 4-2 6-5 6-4 0-5-2-8-7 1-2 2-1 4 1'], zoom: ['Zoom', 'Z', 'M16 16l5 5M18 10.500a7.500 7.500 0 1 1-15 0 7.500 7.500 0 0 1 15 0zM10.500 7.500v6M7.500 10.500h6'],
+  move: [say('Mover'), 'V', 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'], select: [say('Seleção'), 'M', 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M11 4h2M11 20h2M4 11v2M20 11v2'], lasso: [say('Laço'), 'L', 'M7 16c-3-1-4-3-4-6 0-4 4-6 9-6s9 2 9 6-4 6-9 6c-2 0-3 0-5-1-2 0-3 1-3 3s2 2 3 1 1-2 0-4'],
+  brush: [say('Pincel'), 'B', 'M20 4c-5 2-9 6-11 10l3 2c4-2 7-7 8-12zM9 14c-3 0-3 3-5 5 3 1 7 1 8-3'], eraser: [say('Borracha'), 'E', 'M4 15 13 5l7 6-8 9H8zM8 10l7 7M12 20h8'], smudge: [say('Borrar'), 'S', 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 15c0 2 1 3 3 3'],
+  bucket: [say('Balde'), 'G', 'M5 12 12 5l7 7-7 7zM9 8 6 5M20 15c1 2 1.500 3 1.500 4a1.500 1.500 0 0 1-3 0c0-1 .5-2 1.500-4z'], gradient: [say('Degradê'), 'D', 'M4 5h16v14H4zM8 5v14M11 5v14M13.500 5v14'], picker: [say('Conta-gotas'), 'I', 'M4 20l1-4 8-8 3 3-8 8zM12 7l5 5M14 8l3-4c2-1 4 1 3 3l-4 3'],
+  shape: [say('Formas'), 'U', 'M4 4h10v10H4zM20 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0z'], text: [say('Texto'), 'T', 'M5 7V5h14v2M12 5v14M9 19h6'], hand: [say('Mão'), 'H', 'M8 12V6a1.500 1.500 0 0 1 3 0v5V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8c0 4-2 6-5 6-4 0-5-2-8-7 1-2 2-1 4 1'], zoom: [say('Zoom'), 'Z', 'M16 16l5 5M18 10.500a7.500 7.500 0 1 1-15 0 7.500 7.500 0 0 1 15 0zM10.500 7.500v6M7.500 10.500h6'],
 };
 function pick(tool) {
   ui.tool = tool; $('#tool-name').textContent = TOOLS[tool][0];
@@ -190,9 +191,9 @@ stage.onpointerdown = (e) => {
     const clampP = ([x, y]) => [Math.max(0, Math.min(doc.width, doc.pixel ? Math.round(x) : x)), Math.max(0, Math.min(doc.height, doc.pixel ? Math.round(y) : y))], a = clampP(p), pts = [a];
     setSelection(null);
     drag = { move(m) { const b = clampP(at(m)); if (tool === 'lasso') pts.push(b); setSelection(tool === 'lasso' ? pts : [a, [b[0], a[1]], b, [a[0], b[1]]]); }, up() { const q = doc.selection?.points; if (!q || Math.abs(q[0][0] - q.at(-1)[0]) + Math.abs(q[0][1] - q[Math.floor(q.length / 2)][1]) < 2) setSelection(null); } };
-  } else if (!l.visible) return toast(`A camada "${l.name}" está escondida. Mostre-a para pintar nela.`);
+  } else if (!l.visible) return toast(say`A camada "${l.name}" está escondida. Mostre-a para pintar nela.`);
   else if (tool === 'text') { ui.textAt = p; $('#type').returnValue = ''; $('#type').showModal(); return; }
-  else if (tool === 'bucket') return act('Balde', { op: 'bucket', layer: l.id, x: p[0], y: p[1], color, tolerance: +$('#tolerance').value, opacity: ui.opacity, clip: 'selection' });
+  else if (tool === 'bucket') return act(say('Balde'), { op: 'bucket', layer: l.id, x: p[0], y: p[1], color, tolerance: +$('#tolerance').value, opacity: ui.opacity, clip: 'selection' });
   else {
     const before = P.snapshot(doc), begin = () => { P.beginEdit(); }, opts = { opacity: ui.opacity, clip: 'selection' }; begin();
     let used = true, finish = () => {}, move;
@@ -248,39 +249,39 @@ function refresh() {
   $('#rows').replaceChildren(...[...doc.layers].reverse().map((k) => {
     const h = 32, w = Math.max(1, Math.min(84, Math.round((doc.width / doc.height) * 64))), mini = P.canvas(w, Math.max(1, Math.round((w * doc.height) / doc.width)) || h);
     mini.getContext('2d').drawImage(k.canvas, 0, 0, mini.width, mini.height);
-    const name = el('button', { className: 'pick', textContent: k.name, title: 'Duplo clique para renomear', onclick: () => { if (doc.active !== k.id) { doc.active = k.id; refresh(); } }, ondblclick: () => { const n = prompt('Nome da camada', k.name)?.trim(); if (n) edit('Camada renomeada', (d) => { P.layerOf(d, k.id).name = n; }); } });
+    const name = el('button', { className: 'pick', textContent: k.name, title: say('Duplo clique para renomear'), onclick: () => { if (doc.active !== k.id) { doc.active = k.id; refresh(); } }, ondblclick: () => { const n = prompt(say('Nome da camada'), k.name)?.trim(); if (n) edit(say('Camada renomeada'), (d) => { P.layerOf(d, k.id).name = n; }); } });
     if (k.id === doc.active) name.setAttribute('aria-current', 'true');
-    return el('li', { className: `${k.id === doc.active ? 'on' : ''} ${k.visible ? '' : 'off'}` }, el('button', { textContent: k.visible ? '◉' : '○', title: k.visible ? 'Esconder' : 'Mostrar', ariaLabel: `${k.visible ? 'Esconder' : 'Mostrar'} ${k.name}`, onclick: () => edit(k.visible ? 'Camada escondida' : 'Camada à mostra', (d) => { const t = P.layerOf(d, k.id); t.visible = !t.visible; }) }), mini, name);
+    return el('li', { className: `${k.id === doc.active ? 'on' : ''} ${k.visible ? '' : 'off'}` }, el('button', { textContent: k.visible ? '◉' : '○', title: k.visible ? say('Esconder') : say('Mostrar'), ariaLabel: `${k.visible ? say('Esconder') : say('Mostrar')} ${k.name}`, onclick: () => edit(k.visible ? say('Camada escondida') : say('Camada à mostra'), (d) => { const t = P.layerOf(d, k.id); t.visible = !t.visible; }) }), mini, name);
   }));
   const ref = doc.reference;
-  if (thumbs !== ref) { thumbs = ref; $('#ref-box').classList.toggle('full', !!ref); if (ref) png(ref).then((src) => { if (state.doc.reference === ref) $('#ref-box').replaceChildren(el('img', { src, alt: 'Imagem de referência' })); }); else $('#ref-box').replaceChildren(el('p', { textContent: 'Solte aqui a imagem que o agente deve usar como base.' })); }
-  $('#ref-place').hidden = $('#ref-clear').hidden = !ref; $('#ref-load').textContent = ref ? 'Trocar' : 'Escolher imagem';
+  if (thumbs !== ref) { thumbs = ref; $('#ref-box').classList.toggle('full', !!ref); if (ref) png(ref).then((src) => { if (state.doc.reference === ref) $('#ref-box').replaceChildren(el('img', { src, alt: say('Imagem de referência') })); }); else $('#ref-box').replaceChildren(el('p', { textContent: say('Solte aqui a imagem que o agente deve usar como base.') })); }
+  $('#ref-place').hidden = $('#ref-clear').hidden = !ref; $('#ref-load').textContent = ref ? say('Trocar') : say('Escolher imagem');
 }
 const freeId = () => { let n = state.doc.layers.length + 1; while (P.layerOf(state.doc, `camada-${n}`)) n++; return `camada-${n}`; };
 const ACTS = {
-  add: () => { const id = freeId(); act('Camada nova', { op: 'layer', id, name: id.replace('-', ' ').replace('c', 'C') }); }, copy: () => act('Camada duplicada', { op: 'duplicate_layer', id: state.doc.active, to: freeId() }),
-  up: () => shift(1), down: () => shift(-1), merge: () => (state.doc.layers[0].id === state.doc.active ? toast('Não há camada embaixo desta.') : act('Camadas juntas', { op: 'merge_layer', id: state.doc.active })), del: () => (state.doc.layers.length < 2 ? toast('O desenho precisa de ao menos uma camada.') : act('Camada apagada', { op: 'delete_layer', id: state.doc.active })),
+  add: () => { const id = freeId(); act(say('Camada nova'), { op: 'layer', id, name: say`Camada ${id.slice(7)}` }); }, copy: () => act(say('Camada duplicada'), { op: 'duplicate_layer', id: state.doc.active, to: freeId() }),
+  up: () => shift(1), down: () => shift(-1), merge: () => (state.doc.layers[0].id === state.doc.active ? toast(say('Não há camada embaixo desta.')) : act(say('Camadas juntas'), { op: 'merge_layer', id: state.doc.active })), del: () => (state.doc.layers.length < 2 ? toast(say('O desenho precisa de ao menos uma camada.')) : act(say('Camada apagada'), { op: 'delete_layer', id: state.doc.active })),
 };
-const shift = (d) => { const { doc } = state, i = doc.layers.indexOf(P.layerOf(doc)); if (doc.layers[i + d]) edit('Ordem das camadas', (q) => P.placeLayer(q, P.layerOf(q), i + d)); };
+const shift = (d) => { const { doc } = state, i = doc.layers.indexOf(P.layerOf(doc)); if (doc.layers[i + d]) edit(say('Ordem das camadas'), (q) => P.placeLayer(q, P.layerOf(q), i + d)); };
 for (const b of document.querySelectorAll('[data-act]')) b.onclick = ACTS[b.dataset.act];
-$('#blend').append(...Object.entries(P.BLENDS).map(([v, t]) => new Option(t, v))); $('#blend').onchange = (e) => edit('Mistura da camada', (d) => { P.layerOf(d).blend = e.target.value; });
+$('#blend').append(...Object.entries(P.BLENDS).map(([v, t]) => new Option(say(t), v))); $('#blend').onchange = (e) => edit(say('Mistura da camada'), (d) => { P.layerOf(d).blend = e.target.value; });
 let was = null;
 $('#layer-opacity').oninput = (e) => { was ??= P.snapshot(state.doc); P.layerOf(state.doc).opacity = e.target.value / 100; draw(); };
-$('#layer-opacity').onchange = () => { if (was) remember(was); was = null; changed('Opacidade da camada'); };
+$('#layer-opacity').onchange = () => { if (was) remember(was); was = null; changed(say('Opacidade da camada')); };
 
 $('#tools').append(...Object.entries(TOOLS).map(([id, [name, key, d]]) => { const b = el('button', { title: `${name} (${key})`, ariaLabel: name, onclick: () => pick(id) }); b.dataset.tool = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return b; }));
-$('#brush').append(...Object.entries(P.BRUSHES).map(([v, b]) => new Option(b.pt, v))); $('#brush').value = 'brush';
+$('#brush').append(...Object.entries(P.BRUSHES).map(([v, b]) => new Option(say(b.pt), v))); $('#brush').value = 'brush';
 const resize = (n) => { if (!ui.size[ui.tool]) return; ui.size[ui.tool] = Math.max(1, Math.min(200, n)); pick(ui.tool); };
 $('#size').oninput = (e) => resize(+e.target.value);
 $('#opacity').oninput = (e) => { ui.opacity = e.target.value / 100; $('#opacity-out').textContent = `${e.target.value}%`; };
 $('#deselect').onclick = () => setSelection(null);
 const SWATCHES = ['#1c1b20', '#4a4c52', '#7e1a24', '#c8321f', '#e2742c', '#f0c23b', '#5b8c3a', '#2f6e5b', '#3a9fc4', '#2d5aa8', '#5b3f8f', '#a8467e', '#f7f5ef', '#b9bcb8', '#8a5a3c', '#eaa79a', '#f4c79a', '#f6e6a2', '#bcd69a', '#a5d1c0', '#a9dcec', '#a9bce6', '#c5b2e0', '#e8bcd2'];
-$('#swatches').append(...SWATCHES.map((c) => el('button', { title: c, ariaLabel: `Cor ${c}`, style: `background:${c}`, onclick: () => setColor('fg', c), oncontextmenu: (e) => { e.preventDefault(); setColor('bg', c); } })));
+$('#swatches').append(...SWATCHES.map((c) => el('button', { title: c, ariaLabel: say`Cor ${c}`, style: `background:${c}`, onclick: () => setColor('fg', c), oncontextmenu: (e) => { e.preventDefault(); setColor('bg', c); } })));
 for (const k of ['fg', 'bg']) { $(`#${k}`).oninput = (e) => setColor(k, e.target.value); setColor(k, ui[k]); }
 $('#hex').onchange = (e) => { const v = e.target.value.trim().replace(/^#?/, '#'); if (P.isColor(v)) setColor('fg', P.hex(...P.rgb(v).slice(0, 3))); else e.target.value = ui.fg; };
 $('#swap').onclick = () => { const { fg, bg } = ui; setColor('fg', bg); setColor('bg', fg); };
 
-$('#undo').onclick = () => timeTravel('undo', 'redo', 'Desfeito'); $('#redo').onclick = () => timeTravel('redo', 'undo', 'Refeito');
+$('#undo').onclick = () => timeTravel('undo', 'redo', say('Desfeito')); $('#redo').onclick = () => timeTravel('redo', 'undo', say('Refeito'));
 $('#fit').onclick = fit; $('#z-in').onclick = () => setZoom(ui.zoom * 1.5); $('#z-out').onclick = () => setZoom(ui.zoom / 1.5); $('#zoom').oninput = (e) => setZoom(2 ** e.target.value);
 $('#project').onchange = async (e) => {
   const v = e.target.value;
@@ -291,20 +292,20 @@ const F = (id) => $(`${id} form`).elements;
 F('#new').preset.onchange = (e) => { const [w, h] = e.target.value.split(','); F('#new').width.value = w; F('#new').height.value = h; };
 $('#new').onclose = () => { const f = F('#new'); if ($('#new').returnValue === 'ok') newProject({ name: f.name.value, width: +f.width.value, height: +f.height.value, background: f.clear.checked ? null : '#ffffff' }).catch((e) => toast(e.message)); };
 $('#canvas-size').onclick = () => { const f = F('#resize'); f.width.value = state.doc.width; f.height.value = state.doc.height; $('#resize').returnValue = ''; $('#resize').showModal(); };
-$('#resize').onclose = () => { const f = F('#resize'); if ($('#resize').returnValue === 'ok') act('Tamanho da tela', { op: 'canvas', width: +f.width.value, height: +f.height.value, scale: f.scale.checked }); };
-$('#type').onclose = () => { const f = F('#type'); if ($('#type').returnValue === 'ok' && f.text.value.trim()) act('Texto', { op: 'text', text: f.text.value, font: f.font.value.trim() || 'Archivo', size: +f.size.value, color: ui.fg, x: ui.textAt[0], y: ui.textAt[1] }); };
-const SLIDERS = [['brightness', 'Brilho', 0, 2, 1], ['contrast', 'Contraste', 0, 2.5, 1], ['saturate', 'Saturação', 0, 3, 1], ['hue', 'Matiz', -180, 180, 0], ['blur', 'Desfoque', 0, 40, 0], ['noise', 'Grão', 0, 0.5, 0], ['pixelate', 'Pixelar', 1, 60, 1], ['posterize', 'Posterizar', 0, 12, 0]];
+$('#resize').onclose = () => { const f = F('#resize'); if ($('#resize').returnValue === 'ok') act(say('Tamanho da tela'), { op: 'canvas', width: +f.width.value, height: +f.height.value, scale: f.scale.checked }); };
+$('#type').onclose = () => { const f = F('#type'); if ($('#type').returnValue === 'ok' && f.text.value.trim()) act(say('Texto'), { op: 'text', text: f.text.value, font: f.font.value.trim() || 'Archivo', size: +f.size.value, color: ui.fg, x: ui.textAt[0], y: ui.textAt[1] }); };
+const SLIDERS = [['brightness', say('Brilho'), 0, 2, 1], ['contrast', say('Contraste'), 0, 2.5, 1], ['saturate', say('Saturação'), 0, 3, 1], ['hue', say('Matiz'), -180, 180, 0], ['blur', say('Desfoque'), 0, 40, 0], ['noise', say('Grão'), 0, 0.5, 0], ['pixelate', say('Pixelar'), 1, 60, 1], ['posterize', say('Posterizar'), 0, 12, 0]];
 let fx = null;
 $('#adjust').onclick = () => { if (state.busy) return; const l = P.layerOf(state.doc); fx = { l, src: l.canvas, before: P.snapshot(state.doc) }; $('#fx form').reset(); $('#fx').returnValue = ''; $('#fx').showModal(); };
 $('#sliders').append(...SLIDERS.map(([id, name, min, max, value]) => { const i = el('input', { type: 'range', name: id, min, max, step: (max - min) / 100 }); i.setAttribute('value', value); return el('label', {}, name, i); }));
 $('#sliders').oninput = () => { const o = {}; for (const [id, , , , off] of SLIDERS) { const v = +F('#fx')[id].value; if (v !== off) o[id] = id === 'posterize' ? Math.round(v) : v; } fx.l.canvas = P.applyFilter(fx.src, o); draw(); };
-$('#fx').onclose = () => { const { l, src, before } = fx, ok = $('#fx').returnValue === 'ok' && l.canvas !== src; fx = null; if (ok) { remember(before); changed('Ajustes da camada'); } else { l.canvas = src; draw(); } };
+$('#fx').onclose = () => { const { l, src, before } = fx, ok = $('#fx').returnValue === 'ok' && l.canvas !== src; fx = null; if (ok) { remember(before); changed(say('Ajustes da camada')); } else { l.canvas = src; draw(); } };
 
-async function takeReference(file) { const url = URL.createObjectURL(file); try { setReference(await loadPicture(url)); } catch { toast('Não consegui abrir esse arquivo como imagem.'); } finally { URL.revokeObjectURL(url); } }
-async function placeImage(file) { const url = URL.createObjectURL(file), id = freeId(); await act('Imagem colocada', { op: 'layer', id, name: file.name || 'Imagem' }, { op: 'image', src: url, layer: id }); URL.revokeObjectURL(url); }
+async function takeReference(file) { const url = URL.createObjectURL(file); try { setReference(await loadPicture(url)); } catch { toast(say('Não consegui abrir esse arquivo como imagem.')); } finally { URL.revokeObjectURL(url); } }
+async function placeImage(file) { const url = URL.createObjectURL(file), id = freeId(); await act(say('Imagem colocada'), { op: 'layer', id, name: file.name || say('Imagem') }, { op: 'image', src: url, layer: id }); URL.revokeObjectURL(url); }
 const picture = (list) => [...(list || [])].find((f) => f.type.startsWith('image/'));
 $('#ref-load').onclick = () => $('#file').click(); $('#file').onchange = (e) => { if (e.target.files[0]) takeReference(e.target.files[0]); e.target.value = ''; };
-$('#ref-clear').onclick = () => setReference(null); $('#ref-place').onclick = () => { const id = freeId(); act('Referência na tela', { op: 'layer', id, name: 'Referência' }, { op: 'image', src: 'reference', layer: id, width: state.doc.width, height: state.doc.height }); };
+$('#ref-clear').onclick = () => setReference(null); $('#ref-place').onclick = () => { const id = freeId(); act(say('Referência na tela'), { op: 'layer', id, name: say('Referência') }, { op: 'image', src: 'reference', layer: id, width: state.doc.width, height: state.doc.height }); };
 for (const [zone, mark, fn] of [[$('#reference'), $('#ref-box'), takeReference], [stage, stage, placeImage]]) {
   zone.ondragover = (e) => { e.preventDefault(); mark.classList.add('drop'); }; zone.ondragleave = () => mark.classList.remove('drop');
   zone.ondrop = (e) => { e.preventDefault(); mark.classList.remove('drop'); const f = picture(e.dataTransfer.files); if (f) fn(f); };
@@ -320,7 +321,7 @@ export async function exportImage(type, scale) {
   const a = el('a', { href: URL.createObjectURL(await toBlob(type, scale)), download: `${state.doc.name}.${type === 'jpeg' ? 'jpg' : 'png'}` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return a.download;
 }
-$('#export').onclick = () => { const [type, scale] = $('#kind').value.split(','); exportImage(type, +scale).catch((e) => toast(`Não exportou: ${e.message}`)); };
+$('#export').onclick = () => { const [type, scale] = $('#kind').value.split(','); exportImage(type, +scale).catch((e) => toast(say`Não exportou: ${e.message}`)); };
 
 let toastTimer;
 export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 6000); }
@@ -333,7 +334,7 @@ addEventListener('keydown', (e) => {
   if (mod && k === 'd') { e.preventDefault(); return setSelection(null); }
   if (mod || e.altKey) return;
   if (k === 'escape') { if (drag) drop('cancel')(); else setSelection(null); }
-  if (k === 'delete' || k === 'backspace') act('Apagado', { op: 'clear', clip: 'selection' });
+  if (k === 'delete' || k === 'backspace') act(say('Apagado'), { op: 'clear', clip: 'selection' });
   if (k === '[' || k === ']') resize(Math.round(k === ']' ? ui.size[ui.tool] * 1.2 + 1 : ui.size[ui.tool] / 1.2 - 0.5));
   if (k === 'x') $('#swap').click(); if (k === '+' || k === '=') setZoom(ui.zoom * 1.5); if (k === '-') setZoom(ui.zoom / 1.5); if (k === '0') fit();
   const t = Object.entries(TOOLS).find(([, v]) => v[1].toLowerCase() === k); if (t) pick(t[0]);
@@ -347,5 +348,5 @@ pick('brush');
 try {
   await link(self, 'desenho');
   const [last] = await projects();
-  if (last) await openProject(last.name); else { state.doc.name = await store.freeName('Sem título', KIND); show(state.doc); }
+  if (last) await openProject(last.name); else { state.doc.name = await store.freeName(say('Sem título'), KIND); show(state.doc); }
 } catch (e) { toast(e.message); refresh(); }
