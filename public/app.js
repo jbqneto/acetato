@@ -304,8 +304,8 @@ $('#timeline').addEventListener('pointerdown', (e) => {
 });
 
 // ---------- inspector ----------
-const LABEL = sayAll({ text: 'Text', font: 'Font', size: 'Size', weight: 'Weight', italic: 'Italic', align: 'Align', tracking: 'Letter spacing', lineHeight: 'Line height', maxWidth: 'Max. width', value: 'Value', decimals: 'Decimals', x: 'X', y: 'Y', scale: 'Scale', rotation: 'Rotation', opacity: 'Opacity', blur: 'Blur', squash: 'Squash', lag: 'Lag (s)', parallax: 'Parallax', width: 'Width', height: 'Height', radius: 'Corner', sides: 'Sides', inner: 'Inset', sfx: 'Effect', volume: 'Volume', pitch: 'Pitch', pan: 'Pan (L/R)', fadeIn: 'Fade in', fadeOut: 'Fade out', fill: 'Color', stroke: 'Outline', strokeWidth: 'Thickness', trimEnd: 'Drawn part', shape: 'Shape', rotateX: 'Tilt', rotateY: 'Rotate', depth: 'Depth', bevel: 'Bevel', explode: 'Explode', fov: 'Perspective', metalness: 'Metal', roughness: 'Roughness', light: 'Light', floor: 'Floor shadow' });
-const GROUPS = [[say('Sound'), ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], [say('3D object'), ['shape', 'rotateY', 'rotateX', 'depth', 'bevel', 'explode', 'fov']], [say('Content'), ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], [say('Position'), ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], [say('Color and stroke'), ['fill', 'stroke', 'strokeWidth', 'trimEnd']], [say('Material and light'), ['metalness', 'roughness', 'light', 'floor']]];
+const LABEL = sayAll({ text: 'Text', font: 'Font', size: 'Size', weight: 'Weight', italic: 'Italic', align: 'Align', tracking: 'Letter spacing', lineHeight: 'Line height', maxWidth: 'Max. width', value: 'Value', decimals: 'Decimals', captionWords: 'Words at a time', highlight: 'Word being said', x: 'X', y: 'Y', scale: 'Scale', rotation: 'Rotation', opacity: 'Opacity', blur: 'Blur', squash: 'Squash', lag: 'Lag (s)', parallax: 'Parallax', width: 'Width', height: 'Height', radius: 'Corner', sides: 'Sides', inner: 'Inset', sfx: 'Effect', volume: 'Volume', pitch: 'Pitch', pan: 'Pan (L/R)', fadeIn: 'Fade in', fadeOut: 'Fade out', fill: 'Color', stroke: 'Outline', strokeWidth: 'Thickness', trimEnd: 'Drawn part', shape: 'Shape', rotateX: 'Tilt', rotateY: 'Rotate', depth: 'Depth', bevel: 'Bevel', explode: 'Explode', fov: 'Perspective', metalness: 'Metal', roughness: 'Roughness', light: 'Light', floor: 'Floor shadow' });
+const GROUPS = [[say('Sound'), ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], [say('3D object'), ['shape', 'rotateY', 'rotateX', 'depth', 'bevel', 'explode', 'fov']], [say('Content'), ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'captionWords', 'sides', 'inner', 'width', 'height', 'radius']], [say('Position'), ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], [say('Color and stroke'), ['fill', 'highlight', 'stroke', 'strokeWidth', 'trimEnd']], [say('Material and light'), ['metalness', 'roughness', 'light', 'floor']]];
 const STEP = { squash: 0.1, lag: 0.01, parallax: 0.05, scale: 0.01, opacity: 0.01, trimEnd: 0.01, inner: 0.01, lineHeight: 0.05, weight: 100, volume: 0.05, pan: 0.05, fadeIn: 0.05, fadeOut: 0.05, depth: 0.01, bevel: 0.01, explode: 0.01, metalness: 0.01, roughness: 0.01, light: 0.05, floor: 0.01 };
 const FONTS = ['Archivo', 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Space Grotesk', 'Anton', 'Bebas Neue', 'Fraunces', 'Playfair Display', 'DM Serif Display', 'JetBrains Mono', 'Caveat'];
 const NAMES = sayAll({ left: 'Left', center: 'Center', right: 'Right', fade: 'Fade', up: 'Move up', down: 'Move down', reveal: 'Reveal from below', drop: 'Reveal from above', pop: 'Pop in', zoom: 'Zoom', blur: 'Blur', spin: 'Rotate', flip: 'Flip', wipe: 'Wipe', draw: 'Draw stroke', char: 'Letter', word: 'Word', line: 'Line', start: 'In order', end: 'Reversed', edges: 'From the ends', random: 'Random', turn: '3D turn', box: 'Box', sphere: 'Sphere', cylinder: 'Cylinder', cone: 'Cone', torus: 'Ring', text: 'Text', path: 'SVG drawing' });
@@ -357,7 +357,7 @@ function inspect() {
     if (p === 'shape') { const i = options(E.SOLIDS, v); i.onchange = () => edit(say`Shape: ${NAMES[i.value]}`, () => { l.shape = i.value; if (i.value !== 'box' && l.depth === 1) l.depth = 0.3; if (i.value === 'text') l.text ||= '3D'; if (i.value === 'path') l.d ||= STAR; }); return field(label, i)[0]; }
     if (p === 'italic') { const i = el('input', { type: 'checkbox', checked: !!v }); return live(i, () => i.checked, 'onchange'); }
     if (p === 'align') { const i = options(['left', 'center', 'right'], v); return live(i, () => i.value, 'onchange'); }
-    if (p === 'fill' || p === 'stroke') {
+    if (p === 'fill' || p === 'stroke' || p === 'highlight') {
       if (v && typeof v === 'object') return field(label, el('span', { textContent: say('Gradient (edit in the code)') }), key)[0];
       const c = el('input', { type: 'color', value: /^#[0-9a-f]{6}/i.test(v || '') ? v.slice(0, 7) : '#000000', ariaLabel: say`${label}, picker` }), i = el('input', { value: v ?? '', placeholder: say('none') });
       const set = (x) => { begin(); write(l, p, x || null); if (p === 'stroke' && x && !l.strokeWidth && !l.keys?.strokeWidth) l.strokeWidth = 6; draw(); };
@@ -367,7 +367,7 @@ function inspect() {
     return number(label, v ?? 0, STEP[p] ?? 1, (n) => write(l, p, n), key);
   };
   const solid = l.type === '3d' && (E.isModel(l.src) ? 'model' : l.parts ? 'parts' : l.shape ?? 'box');
-  const skip = (p) => (solid && !fits(solid, p)) || (p === 'sfx' && l.src) || ((p === 'lag' || p === 'parallax') && !l.parent) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}');
+  const skip = (p) => (solid && !fits(solid, p)) || (p === 'sfx' && l.src) || ((p === 'lag' || p === 'parallax') && !l.parent) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}') || (p === 'text' && l.captions) || (p === 'captionWords' || p === 'highlight') && !l.captions;
   const anim = (side, title) => {
     const a = l[side], set = (label, fn) => edit(label, () => fn((l[side] ??= { preset: 'fade', duration: 0.6 })));
     const preset = options(Object.keys(E.PRESETS).filter((p) => (p !== 'draw' || props.includes('trimEnd')) && (p !== 'turn' || solid)), a ? a.preset ?? '' : '', PRESET_NAMES, a && !a.preset ? say('Custom') : say('None'));
@@ -394,7 +394,7 @@ function inspect() {
       c.oninput = () => { begin(); p.color = c.value; draw(); }; c.onchange = () => commit(say`${label}: color changed`);
       return field(label, c)[0];
     }).filter(Boolean))] : []),
-    ...(l.type === 'sound' ? [el('div', { className: 'row-actions' }, el('button', { textContent: say('▶ Listen'), onclick: () => listen(l) }), ...(l.speech ? [el('button', { className: 'mic', textContent: say('Edit narration'), onclick: () => openNarration(l) })] : []))] : [anim('in', say('Entrance')), anim('out', say('Exit'))]),
+    ...(l.type === 'sound' ? [el('div', { className: 'row-actions' }, el('button', { textContent: say('▶ Listen'), onclick: () => listen(l) }), ...(l.speech ? [el('button', { className: 'mic', textContent: say('Edit narration'), onclick: () => openNarration(l) }), el('button', { textContent: say('Add captions'), onclick: () => addCaptions(l) })] : []))] : [anim('in', say('Entrance')), anim('out', say('Exit'))]),
     el('details', { open: !!open }, el('summary', { textContent: say('Layer code') }), code, el('button', { textContent: say('Apply code'), onclick: async () => {
       try { const n = JSON.parse(code.value), c = structuredClone(s); c.layers[s.layers.indexOf(l)] = n; for (const w of await apply(c, say('Code applied'))) toast(w); state.sel = n.id; refresh(); } catch (e) { toast(e.message); }
     } })),
@@ -414,8 +414,14 @@ function add(l) {
   begin(); s.layers.push(l); state.sel = l.id; commit(say('Layer added'));
 }
 const BASE = { sound: { sfx: 'whoosh' }, text: { text: say('Your text'), size: 140, fill: '#f1f1ee', in: { preset: 'reveal', by: 'char', stagger: 0.03, duration: 0.6, ease: 'outExpo' } }, rect: { width: 480, height: 270, fill: '#cf3a26', in: { preset: 'wipe', duration: 0.6, ease: 'outExpo' } }, ellipse: { width: 320, height: 320, fill: '#a9dcec', in: { preset: 'pop', duration: 0.6, ease: 'outBack' } }, polygon: { width: 360, height: 360, sides: 5, inner: 0.5, fill: '#e8b13a', in: { preset: 'spin', duration: 0.7, ease: 'outBack' } }, '3d': { shape: 'box', depth: 1, width: 460, height: 460, fill: '#cf3a26', rotateX: 22, rotateY: -35, floor: 0.3, in: { preset: 'turn', duration: 0.9, ease: 'outBack' } } };
+function addCaptions(v) {
+  if (!v.words?.length) return toast(say('This narration has no word times. Open "Edit narration" and create it again.'));
+  const s = state.scene, m = Math.min(s.width, s.height), first = v.start + v.words[0][0];
+  if (shown() < first || shown() >= v.end) seek(first + 0.05); // captions only exist while the voice speaks
+  add({ type: 'text', name: say('Captions'), captions: v.id, start: 0, y: Math.round(s.height * 0.84), size: Math.round(m * 0.065), weight: 800, maxWidth: Math.round(s.width * 0.86), fill: '#ffffff', highlight: '#ffd23f', shadow: { y: 2, blur: Math.round(m * 0.015), color: '#000000cc' } });
+}
 function duplicate() { const l = layer(); if (l) { const c = structuredClone(l); c.id = freeId(l.id); if (l.type !== 'sound') { c.x += 40; c.y += 40; } begin(); state.scene.layers.splice(state.scene.layers.indexOf(l) + 1, 0, c); state.sel = c.id; commit(say('Layer duplicated')); } }
-function remove() { const l = layer(); if (l) edit(say('Layer deleted'), (s) => { s.layers = s.layers.filter((k) => k !== l); for (const k of s.layers) for (const r of ['parent', 'matte']) if (k[r] === l.id) delete k[r]; }); }
+function remove() { const l = layer(); if (l) edit(say('Layer deleted'), (s) => { s.layers = s.layers.filter((k) => k !== l && k.captions !== l.id); for (const k of s.layers) for (const r of ['parent', 'matte']) if (k[r] === l.id) delete k[r]; }); }
 // Plays a single sound layer.
 async function listen(l) {
   ac ??= new AudioContext(); await ac.resume();
@@ -449,11 +455,11 @@ export async function narrate({ text = '', voice = voiceFor(lang), speed = 1, st
     if (text.length > 5000) throw new Error(say('the text goes up to 5000 characters'));
     const find = () => { const l = id && layer(id); if (l && l.type !== 'sound') throw new Error(say`layer "${id}" is not a sound`); return l; };
     find();
-    const { file, duration, marks } = await speak(text, voice, speed, (stage, done) => { Object.assign(x, { stage, done }); status(stage, done); }, signal);
+    const { file, duration, marks, words } = await speak(text, voice, speed, (stage, done) => { Object.assign(x, { stage, done }); status(stage, done); }, signal);
     const src = await store.putAsset(file);
     if (state.scene.name !== project) throw new Error(say('the project changed while the narration was being created'));
     const { sfx, ...old } = find() || { id: id || freeId('narration'), type: 'sound' }, at = start ?? old.start ?? 0, s = structuredClone(state.scene), i = s.layers.findIndex((l) => l.id === old.id);
-    const l = { ...old, name: `${text.trim().replace(/\s+/g, ' ').slice(0, 40)}`, src, speech: text, voice, speed, start: at, end: +(at + duration).toFixed(4) };
+    const l = { ...old, name: `${text.trim().replace(/\s+/g, ' ').slice(0, 40)}`, src, speech: text, voice, speed, words, start: at, end: +(at + duration).toFixed(4) };
     s.layers.splice(i < 0 ? s.layers.length : i, i < 0 ? 0 : 1, l);
     x.warnings = await apply(s, say('Narration created'), by, [l.id]);
     if (l.end > s.duration + 0.05) x.warnings.push(say`the narration ends at ${l.end.toFixed(2)} s, but the animation ends at ${s.duration} s; increase the duration`);

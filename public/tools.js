@@ -69,6 +69,8 @@ Use: whoosh/swish on entrances, exits and camera moves; pop/boing on things that
 ## Narration
 The narrate tool turns text into speech and adds it as a sound layer. Voices: ${Object.entries(VOICES).map(([k, v]) => `${k} (${v.label.split(' · ')[1]})`).join(', ')}. Use the voice of the language of the text.
 Create the narration BEFORE animating: the result gives the time each sentence starts; make each scene enter with its sentence and set the duration of the animation to the end of the narration plus ~1 s. About 2.5 words per second. Write for the ear: short sentences, symbols and abbreviations spelled out. To change the text, call narrate again with the same id. Under narration, keep music and effects at volume .1 to .3.
+Each word: the narration layer has words: [[start, word], ...], seconds from the layer's start. Read them in get_scene to land a movement on a word: scene time = start + word time.
+Captions: a text layer {type:"text", captions:"<narration id>", start:0, end:<scene duration>, x, y, size, maxWidth, fill, highlight:"#ffd23f"} shows, instead of text, the words being said, and follows the narration when it moves or changes. captionWords: words at a time (default 5; 1 to 3 suits vertical video). highlight: color of the word being said. in applies to each block; with by:"word", each word enters when it is said (stagger does not apply).
 
 ## Direction
 A well composed frame comes before motion: hierarchy (what is read first), contrast, empty space, and repeated fonts and colors.

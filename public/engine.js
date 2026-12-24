@@ -90,6 +90,7 @@ export const PROPS = {
   weight: { def: 700, on: ['text', '3d'] }, italic: { def: false, on: ['text', '3d'] }, align: { def: 'center', on: ['text'] },
   tracking: { anim: 1, def: 0, on: ['text'] }, lineHeight: { def: 1.1, on: ['text'] }, maxWidth: { def: 0, on: ['text'] },
   value: { anim: 1, def: 0, on: ['text'] }, decimals: { def: 0, on: ['text'] },
+  captions: { on: ['text'] }, captionWords: { def: 5, on: ['text'] }, highlight: { on: ['text'] },
   fill: { anim: 1, on: [...PAINT, '3d'] }, stroke: { anim: 1, on: PAINT }, strokeWidth: { anim: 1, def: 0, on: PAINT },
   trimStart: { anim: 1, def: 0, on: STROKED }, trimEnd: { anim: 1, def: 1, on: STROKED }, trimOffset: { anim: 1, def: 0, on: STROKED },
   cap: { def: 'round', on: STROKED }, dash: { on: STROKED },
@@ -98,7 +99,7 @@ export const PROPS = {
   explode: { anim: 1, def: 0, on: ['3d'] }, fov: { anim: 1, def: 30, on: ['3d'] },
   metalness: { anim: 1, def: 0, on: ['3d'] }, roughness: { anim: 1, def: 0.4, on: ['3d'] }, light: { anim: 1, def: 1, on: ['3d'] }, floor: { anim: 1, def: 0, on: ['3d'] },
   sfx: { on: ['sound'] }, volume: { def: 1, on: ['sound'] }, pitch: { def: 0, on: ['sound'] }, pan: { def: 0, on: ['sound'] }, fadeIn: { def: 0, on: ['sound'] }, fadeOut: { def: 0, on: ['sound'] },
-  speech: { on: ['sound'] }, voice: { on: ['sound'] }, speed: { on: ['sound'] }, // what the narration in src was made from
+  speech: { on: ['sound'] }, voice: { on: ['sound'] }, speed: { on: ['sound'] }, words: { on: ['sound'] }, // what the narration in src was made from, and [[start, word], ...]
 };
 const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
 // Entrances/exits: the "out" state; h is the height of the animated unit.
@@ -176,6 +177,7 @@ export function validate(s) {
     if (l.type === 'sound') {
       if (!l.src && !SFX[l.sfx]) errors.push(say`${at}: sfx "${l.sfx}" does not exist (${Object.keys(SFX).join(', ')}); or give a src`);
       for (const k of ['volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']) if (l[k] !== undefined && !Number.isFinite(l[k])) errors.push(say`${at}: ${k} must be a number`);
+      if (l.words !== undefined && !(Array.isArray(l.words) && l.words.every((w) => Array.isArray(w) && isNum(w[0]) && isStr(w[1])))) errors.push(say`${at}: words must be [[start, "word"], ...]`);
       if (l.volume < 0 || l.volume > 4 || Math.abs(l.pitch) > 48) errors.push(say`${at}: volume goes from 0 to 4 and pitch from -48 to 48`);
     } else for (const k of ['x', 'y']) if (!Number.isFinite(l[k])) errors.push(say`${at}: ${k} must be a number`);
     for (const [k, ks] of Object.entries(l.keys || {})) {
@@ -205,6 +207,12 @@ export function validate(s) {
       if ([l.fill, ...(l.keys?.fill || []).map?.((q) => q.v) ?? []].some((v) => v && typeof v !== 'string')) errors.push(say`${at}: fill in 3d is a color, not a gradient`);
       if (l.parts !== undefined && !(Array.isArray(l.parts) && l.parts.length && l.parts.length <= 200)) errors.push(say`${at}: parts must be a list of 1 to 200 parts`);
       else (l.parts || []).forEach((p, i) => errors.push(...partErrors(p, okEase).map((e) => `${at}: parts[${i}] ${e}`)));
+    }
+    if (l.type === 'text' && l.captions !== undefined) {
+      const v = ids.get(l.captions);
+      if (v?.type !== 'sound') errors.push(say`${at}: captions "${l.captions}" is not a sound layer`);
+      else if (!v.words?.length) warnings.push(say`${at}: narration "${l.captions}" has no word times; create it again with the same id`);
+      if (l.captionWords !== undefined && !(l.captionWords >= 1)) errors.push(say`${at}: captionWords must be 1 or more`);
     }
     if (l.type === 'image' && !l.src) errors.push(say`${at}: image without src`);
     for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(say`${at}: ${k} "${l[k]}" does not exist or is a sound`);
@@ -258,14 +266,15 @@ export function ranks(cells, order = 'start') {
   return cells.map((_, i) => i);
 }
 
-function unitFx(l, t, h, rank) {
+// said: in captions, seconds since the word or the block of words began; it replaces the entrance clock and the stagger.
+function unitFx(l, t, h, rank, said) {
   const fx = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, blur: 0, wipe: 1, trim: 1, clip: false, rotateX: 0, rotateY: 0 };
   for (const side of ['in', 'out']) {
     const a = l[side];
     if (!a) continue;
     const { r, max } = rank(a), dur = Math.max(1e-6, a.duration ?? 0.6), st = a.stagger ?? 0;
     const p = side === 'in'
-      ? ease(a.ease ?? 'out', (t - (a.delay || 0) - r * st) / dur)
+      ? ease(a.ease ?? 'out', ((said ? said(a) : t - r * st) - (a.delay || 0)) / dur)
       : 1 - ease(a.ease ?? 'in', (t - (l.end - l.start - (a.delay || 0) - dur - (max - r) * st)) / dur);
     if (p === 1) continue;
     const f = { ...PRESETS[a.preset]?.(h), ...a.from };
@@ -289,7 +298,30 @@ const memo = (key, make) => {
 const fontOf = (l, size) => `${l.italic ? 'italic ' : ''}${l.weight ?? 700} ${size}px "${l.font ?? PROPS.font.def}", sans-serif`;
 const seg = new Intl.Segmenter('pt', { granularity: 'grapheme' });
 let digits = 'pt-BR'; // number format of {value}: it belongs to the scene, so the video is the same in any page language; scenes saved without lang are Brazilian
-export const textOf = (l, t) =>
+// ---------- captions ----------
+// Splits the words into blocks of up to max, of similar sizes, that end where the sentence or a clause ends.
+export function cues(words, max = PROPS.captionWords.def) {
+  const out = []; let from = 0;
+  words.forEach(([, w], i) => {
+    const n = i + 1 - from;
+    if (i < words.length - 1 && !/[.!?…]["'”’)]*$/.test(w) && !(n > 2 && /[,;:]$/.test(w))) return;
+    const k = Math.ceil(n / Math.max(1, max));
+    for (let j = 0; j < k; j++) out.push(words.slice(from + Math.round((j * n) / k), from + Math.round(((j + 1) * n) / k)));
+    from = i + 1;
+  });
+  return out;
+}
+let shown = { layers: [] }; // the scene being drawn: captions read the words from its narration
+// Block being said at the moment T of the scene. For each word on screen: is it being said now (on), and for how long (since). An item can hold more than one ("Oi —").
+export function cueAt(scene, l, T) {
+  const v = scene.layers.find((k) => k.id === l.captions);
+  if (!v?.words || T >= v.end) return null;
+  const rate = 2 ** ((v.pitch ?? 0) / 12), now = (T - v.start) * rate, block = cues(v.words, l.captionWords).findLast((c) => c[0][0] <= now);
+  if (!block) return null;
+  const at = block.findLastIndex(([t]) => t <= now), units = block.flatMap(([t, w], i) => w.trim().split(/\s+/).map((s) => ({ s, on: i === at, since: (now - t) / rate })));
+  return { text: units.map((u) => u.s).join(' '), units };
+}
+export const textOf = (l, t) => l.captions ? cueAt(shown, l, l.start + t)?.text ?? '' :
   String(l.text ?? '').replace('{value}', () => {
     const d = l.decimals ?? 0;
     return get(l, 'value', t).toLocaleString(digits, { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -298,7 +330,7 @@ export const textOf = (l, t) =>
 function layout(l, t) {
   const text = textOf(l, t), size = get(l, 'size', t), track = get(l, 'tracking', t);
   const font = fontOf(l, size), lh = (l.lineHeight ?? 1.1) * size, align = l.align ?? 'center', max = l.maxWidth || 0;
-  const split = ['char', 'word'].find((b) => l.in?.by === b || l.out?.by === b || l.loop?.some((q) => q.by === b)) || 'line';
+  const split = ['char', 'word'].find((b) => l.in?.by === b || l.out?.by === b || l.loop?.some((q) => q.by === b)) || (l.captions ? 'word' : 'line');
   return memo(JSON.stringify([text, font, track, lh, align, max, split]), () => {
     const c = mctx();
     c.font = font; c.letterSpacing = track + 'px';
@@ -412,7 +444,7 @@ export async function preload(scene) {
     if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : say`sound did not load: ${l.src}`;
     if (l.type !== 'text') return null;
     const ok = await loadFont(l);
-    await document.fonts.load(fontOf(l, 40), `${l.text}0123456789.,-H`).catch(() => {});
+    await document.fonts.load(fontOf(l, 40), `${l.captions ? scene.layers.find((k) => k.id === l.captions)?.words?.map((w) => w[1]).join(' ') : l.text}0123456789.,-H`).catch(() => {});
     return ok ? null : say`font "${l.font}" did not come from Google Fonts; using the installed one or the default`;
   }));
   clearCaches();
@@ -473,6 +505,7 @@ const parentOpacity = (scene, l, T) => {
 };
 // Four corners of the layer (with all its copies) in scene pixels.
 export function quadOf(scene, l, T) {
+  shown = scene;
   const t = T - l.start, pm = parentMatrix(scene, l, T), box = boxOf(l, t), cs = copies(l);
   const corners = (m, b) => [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([x, y]) => m.transformPoint({ x, y }));
   if (cs.length === 1) return corners(pm.multiply(matrixOf(l, t, cs[0], box)), box);
@@ -498,6 +531,7 @@ function drawLayer(ctx, scene, l, T, S) {
     const text = l.type === 'text' ? layout(l, tc) : null, box = text ? text.box : boxOf(l, tc, c.i);
     const m = pm.multiply(matrixOf(l, tc, c, box));
     const shape = !text && l.type !== 'image' && l.type !== '3d' ? geo(shapeD(l, tc, c.i)) : null;
+    const cue = text && l.captions && cueAt(scene, l, l.start + tc);
     const units = text ? text.units : [{ x: box.x, w: box.w, top: box.y, h: box.h, cy: box.y + box.h / 2 }];
     for (const u of units) {
       const fx = unitFx(l, t, text ? u.h : Math.min(u.h, scene.height / 3), (a) => {
@@ -506,7 +540,7 @@ function drawLayer(ctx, scene, l, T, S) {
         const n = Math.max(...text.units.map((k) => k[by])) + 1;
         const q = rankIn(by, Array.from({ length: n }, (_, k) => [k, 0]), a.order);
         return { r: q.r[u[by]], max: q.max };
-      });
+      }, cue && ((a) => cue.units[a.by === 'word' || a.by === 'char' ? u.word : 0].since));
       if (l.loop?.some((q) => q.by)) for (const k of UNIT_LOOP) fx[k] += loopAt(l, k, t, 0, u);
       const op = alpha * clamp01(fx.opacity), blur = Math.max(0, g('blur') + fx.blur);
       if (op <= 0 || !fx.scale || !fx.scaleX || !fx.scaleY) continue;
@@ -533,7 +567,7 @@ function drawLayer(ctx, scene, l, T, S) {
         else ctx.rect(x, y, w * wipe, h);
         ctx.clip();
       }
-      let fill = g('fill');
+      let fill = cue?.units[u.word].on && l.highlight ? l.highlight : g('fill');
       if (fx.fill) fill = mix(fx.fill[0], fill, clamp01(fx.fill[1]));
       const stroke = g('stroke'), sw = Math.max(0, g('strokeWidth'));
       ctx.lineJoin = 'round';
@@ -579,7 +613,7 @@ const buf = (i, w, h) => {
 };
 export const visibleAt = (l, T) => T >= l.start && T < l.end;
 export function render(ctx, scene, T, S = 1) {
-  digits = scene.lang === 'en' ? 'en-US' : 'pt-BR';
+  digits = scene.lang === 'en' ? 'en-US' : 'pt-BR'; shown = scene;
   const { width: w, height: h } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);

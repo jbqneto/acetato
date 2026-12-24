@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toWav } from './public/sounds.js';
-import { VOICES, sentences } from './public/voice.js';
+import { VOICES, sentences, wordTimes } from './public/voice.js';
 import { EFFECTS } from './public/effects.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt } from './public/engine.js';
+import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt, cues, cueAt } from './public/engine.js';
 
 test('every easing starts at 0 and ends at 1', () => {
   for (const e of [...Object.keys(EASES), [0.2, 0.8, 0.2, 1]]) { assert.ok(Math.abs(ease(e, 0)) < 1e-6, `${e} at 0`); assert.ok(Math.abs(ease(e, 1) - 1) < 1e-6, `${e} at 1`); }
@@ -74,6 +74,30 @@ test('narration: one piece per sentence, short ones together, long ones split, n
     const parts = sentences(text);
     assert.ok(parts.every((p) => p.length <= 300)); assert.equal(parts.join('').replace(/ /g, ''), text.replace(/ /g, ''));
   }
+});
+test('captions: each written word gets the start of its own sounds', () => {
+  // The sounds are real, from Dora and Heart. Here each one lasts 1 s, so the time is its position.
+  const at = (text, sounds) => { const s = sounds.split(' '); return wordTimes(text, s.map((w, i) => [i, w]), s.length).map(([t]) => +t.toFixed(1)); };
+  assert.deepEqual(at('O preço caiu 35% no fim do ano!', 'ʊ prˈesʊ kaˈiʊ trˈiŋtæisˈiŋkʊ pˌorsˈAŋtʊ nʊ fˈiŋ dʊ ˈɐ̃nʊ!'), [0, 1, 2, 3, 5, 6, 7, 8]);
+  assert.deepEqual(at('It is one of the best days of the year, and tickets cost $25.', 'ɪɾ ɪz wˈʌn ʌvðə bˈɛst dˈeɪz ʌvðə jˈɪɹ, ænd tˈɪkɪts kˈɔst twˈɛnti fˈaɪv dˈɑːlɚz.'), [0, 1, 2, 3, 3.4, 4, 5, 6, 6.4, 7, 8, 9, 10, 11]);
+  assert.deepEqual(at('e em 2026 as ruas', 'i ˈAŋ dˈoɪz mˈiʊ i vˈiŋʧyisˈAz az xˈuæs'), [0, 1, 2, 6, 7]);
+  assert.deepEqual(wordTimes('Oi — tudo bem?', [[0.2, 'ˈoj'], [0.5, '—'], [0.7, 'tˈudʊ'], [1, 'bˈAŋ?']], 2), [[0.2, 'Oi —'], [0.7, 'tudo'], [1, 'bem?']]);
+  assert.deepEqual(wordTimes('um dois', [], 1).map(([, w]) => w), ['um', 'dois'], 'no sounds: still one time per word');
+});
+test('captions: blocks end with the sentence, follow the narration and mark the word being said', () => {
+  const words = 'Quando o sol nasce, a cidade acorda bem devagar hoje. Oi —'.replace('Oi —', 'Oi_—').split(' ').map((w, i) => [i, w.replace('_', ' ')]);
+  assert.deepEqual(cues(words).map((c) => c.map((w) => w[1]).join(' ')), ['Quando o sol nasce,', 'a cidade acorda', 'bem devagar hoje.', 'Oi —']);
+  assert.deepEqual(cues(words, 1).length, words.length); assert.deepEqual(cues([]), []);
+  const text = { id: 'c', type: 'text', captions: 'v' }, scene = (v) => normalize({ duration: 30, layers: [{ id: 'v', type: 'sound', src: 'a.wav', start: 2, end: 14, words, ...v }, text] });
+  const at = (T, v) => { const c = cueAt(scene(v), text, T); return c && [c.text, c.units.filter((u) => u.on).map((u) => u.s).join(' '), c.units[0].since]; };
+  assert.deepEqual(at(1.9), null); assert.deepEqual(at(14), null, 'nothing after the narration');
+  assert.deepEqual(at(4.5), ['Quando o sol nasce,', 'sol', 2.5]);
+  assert.deepEqual(at(9.5, { start: 7, end: 19 }), ['Quando o sol nasce,', 'sol', 2.5], 'moves with the narration');
+  assert.deepEqual(at(3.25, { pitch: 12 }), ['Quando o sol nasce,', 'sol', 1.25], 'a higher pitch also speeds up the voice');
+  assert.deepEqual(at(12.5), ['Oi —', 'Oi —', 0.5]);
+  assert.deepEqual(validate(scene()), { errors: [], warnings: [] });
+  assert.equal(validate(scene({ words: undefined })).warnings.length, 1);
+  assert.ok(validate(scene({ words: [['a', 1]] })).errors.length); assert.ok(validate(normalize({ layers: [text] })).errors.length);
 });
 test('toWav: header and samples in mono and stereo', () => {
   const mono = new DataView(toWav([[0, 2, -1]], 24000)), stereo = new DataView(toWav([[1, 0], [0, -1]]));

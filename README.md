@@ -41,7 +41,7 @@ Use the **Sound** button (12 synthesized effects, no files) or **File** (mp3, wa
 
 ## Narration
 
-The **Narration** button turns text into speech, with three voices in Portuguese and seven in English; **Sample** plays each one. The agent does the same with `narrate` and learns when each sentence starts, so it can time the animation to the voice. Example request: "explain how rain forms in 30 seconds, with narration". The result is a sound layer: move it, change the volume and export as usual; **Edit narration** remakes it with another text or voice.
+The **Narration** button turns text into speech, with three voices in Portuguese and seven in English; **Sample** plays each one. The agent does the same with `narrate` and learns when each sentence starts, so it can time the animation to the voice. Example request: "explain how rain forms in 30 seconds, with narration". It also learns when each word is said: **Add captions**, on the narration layer, creates a text layer that shows the words as they are spoken and highlights the current one. The narration is a sound layer: move it, change the volume and export as usual; **Edit narration** remakes it with another text or voice.
 
 It is free and needs no account or key. [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) runs in the browser itself, and so does [Piper](https://huggingface.co/rhasspy/piper-voices), which makes the Faber voice: the first use downloads about 100 MB from jsDelivr and Hugging Face (Faber is a separate download, about 70 MB), and the text never leaves the computer. Expect the voice to take longer to create than to play, especially on older computers and phones. When you publish a video, say that the narration was made by AI if the platform requires it.
 

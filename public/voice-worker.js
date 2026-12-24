@@ -19,12 +19,16 @@ const wasmPaths = async (path) => { const [mjs, wasm] = await Promise.all([blobU
 const PIPER = 'https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/';
 
 let kokoro, espeak;
+let heard; // what the last run of Kokoro read and how long each symbol took
 const loadKokoro = () => kokoro ??= (async () => {
   const [{ KokoroTTS, env }, paths] = await Promise.all([blobUrl('kokoro-js@1.2.1/dist/kokoro.web.js').then((u) => import(u)), wasmPaths('@huggingface/transformers@3.5.1/dist/ort-wasm-simd-threaded.jsep')]);
   env.wasmPaths = paths;
-  return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+  const k = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX-timestamped', {
     dtype: 'q8', device: 'wasm', progress_callback: (p) => { if (p.status === 'progress' && p.file.endsWith('.onnx')) postMessage({ progress: p.loaded / p.total }); },
   });
+  const run = k.model;
+  k.model = async (input) => { const out = await run(input); heard = { ids: Array.from(input.input_ids.data), frames: Array.from(out.durations.data, (d) => Math.max(1, Math.round(d))) }; return out; };
+  return k;
 })();
 
 // Same cache idea kokoro-js has: large files stay in the browser.
@@ -39,13 +43,16 @@ async function download(url) {
   await cache.put(url, new Response(blob)).catch(() => {}); // no room left: it still works, but downloads again next time
   return blob.arrayBuffer();
 }
+// Piper works out how long each symbol takes but does not return it. These bytes at the end of the file add graph.output { name } to the model: protobuf merges repeated fields.
+const LENGTHS = '/Ceil_output_0', field = (tag, bytes) => [tag, bytes.length, ...bytes];
+const withLengths = (model) => new Blob([model, new Uint8Array(field(0x3a, field(0x62, field(0x0a, [...new TextEncoder().encode(LENGTHS)]))))]).arrayBuffer();
 const piper = new Map();
 const loadPiper = (id) => {
   if (!piper.has(id)) piper.set(id, (async () => {
     const [ort, paths] = await Promise.all([blobUrl('onnxruntime-web@1.23.0/dist/ort.wasm.min.mjs').then((u) => import(u)), wasmPaths('onnxruntime-web@1.23.0/dist/ort-wasm-simd-threaded')]);
     ort.env.wasm.wasmPaths = paths; ort.env.wasm.numThreads = 1;
     const model = await download(`${PIPER}${id}.onnx`), config = JSON.parse(new TextDecoder().decode(await download(`${PIPER}${id}.onnx.json`)));
-    return { ort, config, session: await ort.InferenceSession.create(model) };
+    return { ort, config, symbols: Object.fromEntries(Object.entries(config.phoneme_id_map).map(([s, [id]]) => [id, s])), session: await ort.InferenceSession.create(await withLengths(model)) };
   })());
   return piper.get(id);
 };
@@ -64,24 +71,35 @@ async function phonemes(text) {
   return out;
 }
 
+// Groups the symbols into spoken words: [[start in seconds, symbols], ...]. frame: seconds per unit of length.
+function spoken(symbols, frames, frame) {
+  const out = []; let at = 0, open = false;
+  symbols.forEach((s, i) => {
+    if (s === ' ') open = false;
+    else if (!'_^$'.includes(s)) { if (!open) out.push([at, '']); open = true; out.at(-1)[1] += s; }
+    at += frames[i] * frame;
+  });
+  return out;
+}
 async function sayKokoro(text, voice, lang, speed) {
   const k = await loadKokoro();
-  if (lang === 'en') return (await k.generate(text, { voice, speed })).audio;
+  const result = ({ audio }) => ({ samples: audio, rate: 24000, sounds: spoken(heard.ids.map((id) => k.tokenizer.decode([id])), heard.frames, 600 / 24000) });
+  if (lang === 'en') return result(await k.generate(text, { voice, speed }));
   const ipa = kokoroSymbols((await phonemes(text)).phonemes.join('')).replace(/([.!?])(?=[^\s.!?])/g, '$1 ').trim();
-  return (await k.generate_from_ids(k.tokenizer(ipa, { truncation: true }).input_ids, { voice, speed })).audio;
+  return result(await k.generate_from_ids(k.tokenizer(ipa, { truncation: true }).input_ids, { voice, speed }));
 }
 async function sayPiper(text, voice, speed) {
-  const { ort, config: { audio, inference: i }, session } = await loadPiper(voice), ids = (await phonemes(text)).phoneme_ids;
-  const { output } = await session.run({ input: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]), input_lengths: new ort.Tensor('int64', [BigInt(ids.length)], [1]), scales: new ort.Tensor('float32', [i.noise_scale, i.length_scale / speed, i.noise_w], [3]) });
+  const { ort, config: { audio, inference: i }, symbols, session } = await loadPiper(voice), ids = (await phonemes(text)).phoneme_ids;
+  const { output, [LENGTHS]: lengths } = await session.run({ input: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]), input_lengths: new ort.Tensor('int64', [BigInt(ids.length)], [1]), scales: new ort.Tensor('float32', [i.noise_scale, i.length_scale / speed, i.noise_w], [3]) });
   const samples = new Float32Array(output.data.length + Math.round(audio.sample_rate * 0.25)); // Piper leaves no pause between sentences
   samples.set(output.data);
-  return samples;
+  return { samples, rate: audio.sample_rate, sounds: spoken(ids.map((id) => symbols[id]), lengths.data, 256 / audio.sample_rate) };
 }
 
 onmessage = async ({ data: { text, voice, lang, engine, speed } }) => {
   try {
     if (!text) { await (engine === 'piper' ? loadPiper(voice) : loadKokoro()); return postMessage({}); }
-    const samples = engine === 'piper' ? await sayPiper(text, voice, speed) : await sayKokoro(text, voice, lang, speed);
-    postMessage({ samples, rate: engine === 'piper' ? (await loadPiper(voice)).config.audio.sample_rate : 24000 }, [samples.buffer]);
+    const out = engine === 'piper' ? await sayPiper(text, voice, speed) : await sayKokoro(text, voice, lang, speed);
+    postMessage(out, [out.samples.buffer]);
   } catch (e) { postMessage({ error: e.message || String(e) }); }
 };
