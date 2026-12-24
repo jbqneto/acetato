@@ -3,7 +3,7 @@ import { guideFor, lang, say } from './i18n.js';
 import * as E from './engine.js';
 import { SFX } from './sounds.js';
 import { VOICES } from './voice.js';
-import { KINDS, search } from './library.js';
+import { KINDS, search, themes } from './library.js';
 
 let app, state;
 export const use = (a) => { app = a; state = a.state; };
@@ -25,7 +25,7 @@ type: ${E.TYPES.join(' | ')}. "null" is invisible: use it as a parent to move a 
 x,y = center of the shape. In text: y = center of the block; x = center, left or right edge, depending on align. In path: origin of the drawing d.
 Common: scale, scaleX, scaleY, rotation, skewX, opacity, blur, originX/originY (pivot 0..1, default .5), wipe (0..1) + wipeDir (right|left|down|up), blend (multiply, screen...), shadow {x,y,blur,color}, hidden.
 text: text (\\n breaks the line), font (any Google Fonts family), size, weight, italic, align, tracking (px), lineHeight, maxWidth. Counter: text "$ {value}" + animated value + decimals.
-rect: width, height, radius. ellipse: width, height. polygon: width, height, sides, inner (<1 makes a star). path: d (SVG). image: src, width, height, radius, fit (cover|contain). Uploaded files live in assets/. 3d: see the 3D section. For icons, emojis, flags, logos and ready-made objects, use the library tool instead of drawing them by hand or from memory.
+rect: width, height, radius. ellipse: width, height. polygon: width, height, sides, inner (<1 makes a star). path: d (SVG). image: src, width, height, radius, fit (cover|contain). Uploaded files live in assets/. 3d: see the 3D section. For icons, emojis, flags, logos and ready-made objects, use the library tool instead of drawing them by hand or from memory; for a whole video, start with its theme.
 Paint: fill, stroke, strokeWidth. Color "#hex" or {type:"linear"|"radial", angle, stops:[[0,"#.."],[1,"#.."]]}. Stroke: trimStart, trimEnd, trimOffset (0..1), cap, dash.
 parent: id (inherits position, rotation, scale and opacity; x,y become relative to the parent).
 matte: id (the layer only shows where the other one has paint; matteInvert inverts; the layer used as matte usually has hidden:true).
@@ -153,16 +153,21 @@ export const TOOLS = {
     const w = await app.apply(s, say`edited: ${what}`, app.AGENT, upsert.map((l) => l.id));
     return report(say`Done: ${what}.`, w, t);
   }],
-  library: ['Ready-made icons, emojis, flags, logos and 3D models, free to use. With query, searches and returns ids. With id, adds that item to the scene as a normal layer.', {
-    kind: { type: 'string', enum: KINDS, description: 'What to search for. emoji includes country flags' }, query: { type: 'string', description: 'One or two words in English' },
+  library: ['Ready-made icons, emojis, flags, logos and 3D models, free to use. With no parameters, lists the themes. With theme, returns a selection of items that go together. With query, searches and returns ids. With id, adds that item to the scene as a normal layer.', {
+    kind: { type: 'string', enum: KINDS, description: 'What to search for. emoji includes country flags' }, query: { type: 'string', description: 'One or two words, in English or Portuguese. "kit:ID" lists a 3D kit and "kit:ID word" searches inside it' },
+    theme: { type: 'string', description: 'Subject of the video, such as religion, money or space. Returns icons, emojis, logos, 3D models and 3D kits' },
     id: { type: 'string', description: 'Item returned by the search' }, size: { type: 'number', description: 'Largest side, in scene px. Default: 30% of the smaller side of the scene' },
     color: { type: 'string', description: 'Color of icons and one-color logos' }, solid: { type: 'boolean', description: 'Turns a filled icon or one-color logo into a 3D object. In the search, returns only the ones that allow it' },
     layer: { type: 'object', description: 'Other fields of the layer: id, name, x, y, start, end, in, out, keys, parent. null removes a default one' }, look: LOOK,
-  }, async ({ kind = 'icon', query, id, size, color, solid, layer = {}, look: t }) => {
+  }, async ({ kind = 'icon', query, theme, id, size, color, solid, layer = {}, look: t }) => {
     if (!id) {
-      if (!query?.trim()) throw new Error(say('give a query to search or an id to add'));
-      const { items } = await search(kind, query.trim(), { volume: solid, limit: 40 });
-      return [text(items.length ? items.map((x) => (x.id.startsWith('circle-flags') ? `${x.id} (${x.name})` : x.id)).join('\n') : say('Nothing found. Search in English, in one or two words: rocket, credit card.'))];
+      if (!query?.trim()) {
+        const found = Object.entries(await themes(theme)), [one] = found;
+        if (!theme?.trim() || !one) return [text(`${theme?.trim() ? `${say`There is no theme "${theme}".`} ` : ''}${say('Themes:')}\n${Object.entries(await themes()).map(([k, t]) => `${k} (${t.pt})`).join('\n')}`)];
+        return [text([...KINDS, 'kits'].filter((k) => one[1][k]).map((k) => `${k}: ${one[1][k].join(', ')}`).join('\n') + (one[1].kits ? `\n${say('A kit is a set of 3D models in the same style: search with query "kit:ID" to list it.')}` : ''))];
+      }
+      const { items, weak } = await search(kind, query.trim(), { volume: solid, limit: 40 });
+      return [text(items.length ? (weak ? `${say('No title has these words, so check the names before using one.')}\n` : '') + items.map((x) => (/^(polyfork|circle-flags):/.test(x.id) ? `${x.id} (${x.name})` : x.id)).join('\n') : say('Nothing found. Try another word, or call it with no parameters to see the themes.'))];
     }
     if (size !== undefined && !(size >= 1 && size <= 8192)) throw new Error(say('size goes from 1 to 8192'));
     const project = state.scene.name, made = await app.fromLibrary(id, { size, color, solid });

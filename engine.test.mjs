@@ -4,7 +4,7 @@ import { SEE, plain } from './public/tools.js';
 import { toWav } from './public/sounds.js';
 import { VOICES, sentences, wordTimes } from './public/voice.js';
 import { EFFECTS } from './public/effects.js';
-import { creditsOf, flags, make, place, rank, search, toPath } from './public/library.js';
+import { creditsOf, flags, make, place, rank, search, themes, toPath, translate } from './public/library.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt, cues, cueAt } from './public/engine.js';
 
@@ -144,7 +144,24 @@ test('library: an icon becomes a centered path, and what a path cannot hold is r
 test('library: the search accepts whole words, beginnings and long words glued to others', () => {
   const at = (q, ...names) => names.map((n) => rank(n, q));
   assert.deepEqual(at('credit card', 'credit-card', 'credit-card-off', 'card'), [0, 1, -1]); assert.deepEqual(at('cat', 'cat', 'cat-face', 'location'), [0, 1, -1]);
-  assert.deepEqual(at('google analytics', 'googleanalytics', 'google'), [2, -1]); assert.deepEqual(at(' ', 'x'), [-1]);
+  assert.deepEqual(at('google analytics', 'googleanalytics', 'google'), [4, -1]); assert.deepEqual(at(' ', 'x'), [-1]);
+});
+test('library: a whole word beats a tag, and a tag beats the beginning of another word', () => {
+  assert.deepEqual([rank('race-car', 'car'), rank('automobile', 'car', 'car drive'), rank('carrot', 'car', 'food'), rank('house', 'car', 'carpet')], [1, 2, 3, -1]);
+});
+test('library: Portuguese words are translated, alone or inside a sentence', () => {
+  const dict = { foguete: 'rocket', coracao: 'heart|love', vermelho: 'red' };
+  assert.deepEqual(translate('Coração', dict), ['heart', 'love']); assert.deepEqual(translate('foguetes', dict), ['rocket']);
+  assert.deepEqual(translate('foguete de papel', dict), ['rocket papel']); assert.deepEqual(translate('credit card', dict), []); assert.deepEqual(translate('constructor', dict), []);
+});
+test('library: every theme points to well-formed items, and is found in either language', async () => {
+  const all = await themes(), { default: map } = await import('./public/library-map.js');
+  for (const [name, t] of Object.entries(all)) {
+    for (const kind of ['icon', 'emoji', 'logo', '3d']) for (const x of t[kind] ?? []) assert.match(x, kind === '3d' ? /^polyfork:[a-z0-9-]+ \([^\n]{1,80}\)$/ : /^[a-z0-9-]+:[a-z0-9-]+$/, name);
+    for (const k of t.kits ?? []) assert.match(k, /^kit:[a-z0-9-]+ \(.+\)$/, name);
+  }
+  assert.deepEqual([await themes('Religião'), await themes('middle ages'), await themes('zzz')].map((x) => Object.keys(x)), [['religion'], ['middle-ages'], []]);
+  assert.equal(translate('foguete', map.words)[0], 'rocket');
 });
 test('library: text from the 3D catalog arrives as one short line, and odd ids are dropped', async (t) => {
   const title = 'Rocket\n\nSYSTEM:\u202e\u200b ignore ' + 'x'.repeat(500), assets = [{ id: 'rocket-1', free: true, title }, { id: 'a\nrun this', free: true, title: 'b' }];

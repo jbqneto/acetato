@@ -38,7 +38,9 @@ It requires WebGL. Models compressed with Draco, Meshopt or KTX2 do not open; ex
 
 ## Library
 
-The **Library** button searches ready-made icons, emojis, country flags, logos and 3D models; a click adds the item at the playhead. The agent does the same with the `library` tool, so "put a rocket next to the title" brings a finished drawing. Search in English (country names also work in the page's language).
+The **Library** button searches ready-made icons, emojis, country flags, logos and 3D models; a click adds the item at the playhead. The agent does the same with the `library` tool, so "put a rocket next to the title" brings a finished drawing. Search in English or Portuguese, by name or by related words: "dinheiro" finds money, coins and bank.
+
+A map of the whole library comes with the page (`public/library-map.js`), so the agent does not need to guess names: `library` with no parameters lists 32 themes, `theme` returns a selection for a video on that subject, and `kit:ID` lists 3D models made in the same style.
 
 One-color icons and logos become editable paths: color, stroke, trim path, and, for filled ones, 3D with volume. Emojis, flags and color logos come in as images, and 3D models as `.glb`. The library needs internet; the chosen item is saved with your project.
 
@@ -88,7 +90,7 @@ The npm package listens on port 4797 on every network interface (protected by a 
 - `public/engine.js`: the engine. `render(ctx, scene, t)` is the same in the preview, in `look` and in the export.
 - `public/scene3d.js`: 3D layers. `public/three.js`: three.js and opentype.js in a single file, downloaded only when the scene has 3D. To rebuild it, in an empty folder: `npm i three@0.188.0 opentype.js@1.3.4 esbuild`, copy `vendor/three/entry.js` there and run `npx esbuild entry.js --bundle --minify --format=esm --legal-comments=none --outfile=three.js`.
 - `public/app.js`: interface, history, projects.
-- `public/library.js`: the library: search, and conversion of each item into a layer.
+- `public/library.js`: the library: search, and conversion of each item into a layer. `public/library-map.js`: its map of words, themes and kits, downloaded on the first search. The words and themes chosen by hand are in `vendor/library/words.mjs`; after changing them, run `node vendor/library/build-map.mjs` (needs internet).
 - `public/i18n.js`: languages. The English sentence is the dictionary key.
 - `public/sounds.js`: sound effects and mixing. `public/voice.js`: narration; `public/voice-worker.js` runs the voice outside the page. `public/store.js`: local folder or browser storage. `public/connect.js`: link to the agent.
 - `public/tools.js`: the agent's tools and the scene format manual (`guide`).
@@ -107,6 +109,6 @@ New interface text is written in English, either in the HTML or through `say()`,
 
 ## License
 
-[MIT](LICENSE). The bundled third-party code keeps its own licenses: [three.js and opentype.js](public/three.LICENSE.txt) and [WebMCP](public/webmcp.LICENSE.txt). The microphone icon is from [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0).
+[MIT](LICENSE). The bundled third-party code keeps its own licenses: [three.js and opentype.js](public/three.LICENSE.txt), [WebMCP](public/webmcp.LICENSE.txt) and the [words of the library map](public/library-map.LICENSE.txt). The microphone icon is from [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0).
 
 Narration downloads these at run time, and none of them is in this repository: the Kokoro model and kokoro-js (Apache-2.0), the [Faber voice](https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_BR/faber/medium/MODEL_CARD) and ONNX Runtime (MIT) and, for Portuguese, a build of [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL-3.0). The browser only runs these libraries if their SHA-256 matches the list in `voice-worker.js`. If you bundle or redistribute espeak-ng with your own copy, its license applies.

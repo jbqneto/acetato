@@ -31,7 +31,7 @@ const clean = (s, max) => String(s ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()
 
 // Country names in the page's language and in English. Withdrawn codes have a name but no flag.
 const names = (l) => new Intl.DisplayNames(l, { type: 'region', fallback: 'none' });
-const plain = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+export const plain = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 export function flags(query, language = lang) {
   const q = plain(query.trim()), A = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], here = names(language), en = names('en'), found = new Map();
   if (q.length < 3) return [];
@@ -58,30 +58,52 @@ function drawing({ icons, aliases = {}, ...all }, name) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}">${i.body}</svg>`;
 }
 const viewBox = (svg) => /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number);
-// 0: the name itself. 1: every word starts a part of the name. 2: long words found in the middle (googleanalytics). -1: no.
-export function rank(name, query) {
-  const words = plain(query).split(/[\s-]+/).filter(Boolean), parts = name.split('-');
+// 0: the name itself. Otherwise, how far the worst word is from it: 1 is a word of the name, 2 is only in tags, 3 starts a word of the name, 4 is long and in the middle (googleanalytics). -1: some word is nowhere.
+export function rank(name, query, tags = '') {
+  const words = plain(query).split(/[\s-]+/).filter(Boolean), parts = name.split('-'), known = tags.split(' ');
   if (words.join('-') === name) return 0;
-  if (!words.length || !words.every((w) => name.includes(w))) return -1;
-  return words.every((w) => parts.some((p) => p.startsWith(w))) ? 1 : words.every((w) => w.length > 4) ? 2 : -1;
+  const far = words.map((w) => (parts.includes(w) ? 1 : known.includes(w) ? 2 : parts.some((p) => p.startsWith(w)) ? 3 : w.length > 4 && name.includes(w) ? 4 : Infinity));
+  return words.length && Math.max(...far) < 5 ? Math.max(...far) : -1;
 }
-// Returns {items: [{id, name, thumb}], total}. volume: only what can become 3D.
+// The map made by vendor/library/build-map.mjs: translations, other words for each item, and themes.
+const theMap = async () => (await import('./library-map.js')).default;
+// Searches to try for a query, best first: its English translation or related words. Empty when no word of it is in the dictionary.
+export function translate(query, dict) {
+  const known = (w) => [w, w.replace(/s$/, '')].find((x) => Object.hasOwn(dict, x)), q = plain(query).trim(), whole = known(q);
+  if (whole) return dict[whole].split('|');
+  const words = q.split(/\s+/).filter((w) => !/^(d?[aeo]s?|com|para|um|uma)$/.test(w));
+  return words.some(known) ? [words.map((w) => (known(w) ? dict[known(w)].split('|')[0] : w)).join(' ')] : [];
+}
+// All themes, or only the one with that name in English or Portuguese: {name: {pt, icon, emoji, logo, 3d, kits}}.
+export async function themes(name) {
+  const all = Object.entries((await theMap()).themes), q = plain(name ?? '').trim();
+  return Object.fromEntries(q ? all.filter(([k, t]) => k === q.replaceAll(' ', '-') || plain(t.pt).split(', ').includes(q)) : all);
+}
+// Returns {items: [{id, name, thumb}], total, weak}. weak: no 3D title has the words. volume: only what can become 3D. query "kit:ID words" looks inside a 3D kit.
 export async function search(kind, query, { volume, limit = 96, signal } = {}) {
   if (!KINDS.includes(kind)) throw new Error(say`kind "${kind}" does not exist (${KINDS.join(', ')})`);
-  if (kind === '3d') {
-    const { total, assets } = await (await get(`${POLYFORK}/api/assets?${new URLSearchParams({ q: query, free: 1, per_page: Math.min(limit, 48) })}`, signal)).json();
-    return { total, items: assets.filter((a) => a.free && /^[a-z0-9-]{1,80}$/.test(a.id)).map((a) => ({ id: `polyfork:${a.id}`, name: clean(a.title, 80), thumb: a.thumbnail })) };
+  const { words, tags } = await theMap(), queries = kind === 'logo' ? [query] : [...translate(query, words), query], [, kit, inside] = /^kit:([a-z0-9-]+)\s*(.*)$/.exec(query) || [];
+  if (kind === '3d' || kit) {
+    let best;
+    for (const q of kit ? [inside] : queries) {
+      const r = await (await get(`${POLYFORK}/api/assets?${new URLSearchParams({ q, free: 1, ...(kit ? { kit, per_page: 100 } : { per_page: Math.min(limit, 48) }) })}`, signal)).json();
+      if (!best?.total || (r.strong_matches && !best.strong_matches)) best = r;
+      if (best.strong_matches) break; // a title has every word
+    }
+    const { total, assets } = best;
+    return { total, weak: !kit && !best.strong_matches, items: assets.filter((a) => a.free && /^[a-z0-9-]{1,80}$/.test(a.id)).map((a) => ({ id: `polyfork:${a.id}`, name: clean(a.title, 80), thumb: a.thumbnail })) };
   }
   const countries = kind === 'emoji' ? flags(query) : [], from = Object.keys(SETS).filter((s) => SETS[s].kind === kind && (s === 'circle-flags' ? countries.length : !volume || SETS[s].filled));
   const all = Object.fromEntries(await Promise.all(from.map(async (s) => [s, await collection(s)])));
   signal?.throwIfAborted();
   const hits = from.filter((s) => s !== 'circle-flags').flatMap((s) => {
-    const { icons, aliases = {} } = all[s], score = (n) => rank(n, query);
-    return [...Object.keys(icons), ...Object.keys(aliases).filter((n) => score(aliases[n].parent) < 0)] // an alias only helps when the main name does not match
+    const { icons, aliases = {} } = all[s], other = tags[s] ?? {};
+    const score = (n) => Math.min(...queries.map((q, i) => { const r = rank(n, q, other[n.replace(/-filled$/, '')]); return r < 0 ? Infinity : r + i; }));
+    return [...Object.keys(icons), ...Object.keys(aliases).filter((n) => score(aliases[n].parent) === Infinity)] // an alias only helps when the main name does not match
       .filter((n) => !icons[n]?.hidden && (!volume || hasVolume(`${s}:${n}`)) && (kind !== 'emoji' || !/-(medium|dark|(?<!traffic-)light)$/.test(n))) // one emoji instead of six skin tones
-      .map((n) => ({ id: `${s}:${n}`, name: n.replaceAll('-', ' '), score: score(n) })).filter((x) => x.score >= 0);
+      .map((n) => ({ id: `${s}:${n}`, name: n.replaceAll('-', ' '), score: score(n) })).filter((x) => x.score < Infinity);
   }).sort((a, b) => a.score - b.score || a.name.length - b.name.length);
-  const items = [...countries, ...hits];
+  const items = queries.length > 1 ? [...hits, ...countries] : [...countries, ...hits]; // "sol" is the sun before it is the Solomon Islands
   return { total: items.length, items: items.slice(0, limit).flatMap(({ id, name }) => { const [s, n] = split(id), svg = drawing(all[s], n); return svg ? [{ id, name, thumb: `data:image/svg+xml,${encodeURIComponent(svg)}` }] : []; }) };
 }
 

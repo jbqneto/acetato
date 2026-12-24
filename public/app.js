@@ -586,7 +586,7 @@ async function lookUp() {
   out.textContent = say('Searching…');
   try {
     const { items, total } = await library.search(kind, query || EXAMPLES[kind], { volume: !find.solid.closest('label').hidden && find.solid.checked, signal });
-    out.textContent = !items.length ? say('Nothing found. Search in English, in one or two words: rocket, credit card.') : !query ? say('Type to search, in English: rocket, credit card.') : total > items.length ? say`${items.length} of ${total}. Use a more specific word to see others.` : say`Found: ${items.length}`;
+    out.textContent = !items.length ? say('Nothing found. Try another word, or fewer words.') : !query ? say('Type to search, in English or Portuguese: rocket, credit card.') : total > items.length ? say`${items.length} of ${total}. Use a more specific word to see others.` : say`Found: ${items.length}`;
     $('#items').replaceChildren(...items.map((x) => el('button', { title: x.id.startsWith('polyfork') ? x.name : `${x.name} (${x.id.split(':')[0]})`, onclick: (e) => pick(x, e.currentTarget) }, el('img', { src: x.thumb, alt: '', loading: 'lazy' }), el('span', { textContent: x.name }))));
     $('#items').scrollTop = 0;
   } catch (e) { if (!signal.aborted) { $('#items').replaceChildren(); out.textContent = e.message; } }
