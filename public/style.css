@@ -56,6 +56,7 @@ footer { border-top: 1px solid var(--rule); display: grid; grid-template-rows: a
 .name .eye { width: 30px; padding: 0; color: var(--muted); } .row.off .pick, .row.off .bar { opacity: .4; }
 .bar { position: absolute; top: 4px; bottom: 4px; border-radius: 3px; background: var(--pale); border: 1px solid #5fa9c4; cursor: grab; touch-action: none; overflow: visible; } .sel .bar { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .bar.snd { background: #f3d9d3; border-color: #cf8576; min-width: 9px; } .bar.snd .edge { width: 4px; }
+.bar.solid { background: #ddd6ec; border-color: #8f7fb5; }
 .bar .edge { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; } .edge.l { left: -2px; } .edge.r { right: -2px; }
 .bar .ramp { position: absolute; top: 0; bottom: 0; background: #15699f33; } .ramp.l { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); } .ramp.r { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .bar .key { position: absolute; top: 50%; width: 9px; height: 9px; translate: -50% -50%; rotate: 45deg; background: var(--field); border: 1.5px solid var(--blue); cursor: ew-resize; z-index: 2; padding: 0; border-radius: 0; }

@@ -19,6 +19,14 @@ Peça pelo nome: fade in, fade out, slide, pop, blur, mask, stagger, typewriter,
 
 No painel da camada, **Elasticidade** estica e achata conforme a velocidade. Em camada presa a outra (`parent`), **Atraso** dá inércia e **Parallax** dá profundidade.
 
+## 3D
+
+Botão **3D**: caixa, esfera, cilindro, cone, anel, texto e desenho SVG com volume, feitos com o [three.js](https://threejs.org). **Arquivo** aceita modelos `.glb`, com a animação deles. Arraste a esfera no meio do objeto para girar; **Girar**, **Tombar**, profundidade, material, luz e sombra ficam no painel e aceitam keyframes.
+
+O objeto vira uma camada como as outras: entradas, saídas, máscara, desfoque, repetição e exportação valem igual. O agente também monta objetos de várias peças e os desmonta. Exemplo de pedido: “mostre um celular girando e depois se abrindo, peça por peça, com o nome de cada uma”.
+
+Precisa de WebGL. Modelos com compressão Draco, Meshopt ou KTX2 não abrem; exporte o `.glb` sem compressão. As fontes do texto 3D vêm do Fontsource (internet).
+
 ## Desenho
 
 Tela com camadas, 8 pincéis, seleção, balde, degradê, texto, ajustes e pixel art. O agente pinta na mesma tela, traço a traço, com desfazer em comum. Exemplo de pedido: “recrie a Mona Lisa pixel a pixel, num estilo gótico”.
@@ -44,12 +52,13 @@ O pacote do npm escuta a porta 4797 em todas as interfaces de rede (protegida po
 ## Partes
 
 - `public/engine.js`: motor. `render(ctx, cena, t)` é o mesmo no preview, no `look` e no export.
+- `public/tres.js`: camadas 3D. `public/three.js`: three.js e opentype.js num arquivo só, baixado apenas quando a cena tem 3D. Para gerar de novo, numa pasta vazia: `npm i three@0.188.0 opentype.js@1.3.4 esbuild`, copie `vendor/three/entry.js` para ela e rode `npx esbuild entry.js --bundle --minify --format=esm --legal-comments=none --outfile=three.js`.
 - `public/app.js`: interface, histórico, projetos.
 - `public/sounds.js`: efeitos e mixagem. `public/store.js`: pasta local ou navegador. `public/connect.js`: ligação com o agente.
 - `public/tools.js`: as ferramentas do agente e o manual do formato (`guide`).
 - `public/desenho.html`, `public/draw.js`: a aba Desenho. `public/paint.js`: motor de pintura. `public/paint-tools.js`: ferramentas `paint_*` e o manual (`paint_guide`).
 - `server.mjs`: arquivos, export por ffmpeg e ponte WebMCP. Só atende a própria máquina.
 - `mcp.mjs`: entrada MCP; sobe o servidor se preciso. `cli.mjs`: as mesmas ferramentas pelo terminal.
-- `projects/` cenas em JSON, `drawings/` desenhos (fora do git), `assets/` imagens e áudios, `exports/` vídeos.
+- `projects/` cenas em JSON, `drawings/` desenhos (fora do git), `assets/` imagens, áudios e modelos, `exports/` vídeos.
 
 Testes: `node --test`.

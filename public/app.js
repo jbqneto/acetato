@@ -138,6 +138,7 @@ export function draw() {
     over.beginPath(); q.forEach((p, i) => over[i ? 'lineTo' : 'moveTo'](p.x, p.y)); over.closePath(); over.stroke();
     const r = (4 * px) / S;
     for (const p of l.type === 'null' ? [] : q) { over.beginPath(); over.rect(p.x - r, p.y - r, r * 2, r * 2); over.fill(); over.stroke(); }
+    if (l.type === '3d') { const c = knob(q), a = r * 2.8; for (const [x, y] of [[a, a], [a, a * 0.36], [a * 0.36, a]]) { over.beginPath(); over.ellipse(c.x, c.y, x, y, 0, 0, 7); if (x === y) over.fill(); over.stroke(); } }
     if (l.type === 'null') { over.beginPath(); over.arc(q[0].x, q[0].y, r * 2, 0, 7); over.stroke(); }
   }
   const s = state.scene;
@@ -191,6 +192,8 @@ function loop() {
 
 const hit = (e) => { const r = over.canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * state.scene.width, y: ((e.clientY - r.top) / r.height) * state.scene.height, k: state.scene.width / r.width }; };
 const inside = (p, q) => { let s = 0; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], c = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); if (c && s && Math.sign(c) !== s) return false; if (c) s = Math.sign(c); } return true; };
+// Alça no meio do objeto 3D: arrastar gira.
+const knob = (q) => ({ x: (q[0].x + q[2].x) / 2, y: (q[0].y + q[2].y) / 2 });
 // Grava no keyframe do instante atual quando a propriedade é animada.
 function write(l, prop, v) {
   const ks = l.keys?.[prop];
@@ -210,8 +213,13 @@ over.canvas.addEventListener('pointerdown', (e) => {
   const p = hit(e), T = shown(), cur = layer();
   if (cur && E.isVisual(cur) && E.visibleAt(cur, T)) {
     const q = E.quadOf(state.scene, cur, T);
+    const c = knob(q);
+    if (cur.type === '3d' && Math.hypot(c.x - p.x, c.y - p.y) < 14 * p.k) {
+      const at = (k) => E.valueAt(cur, k, T - cur.start), ry = at('rotateY'), rx = at('rotateX');
+      return drag(e, (ev) => { const n = hit(ev); begin(); write(cur, 'rotateY', Math.round(ry + ((n.x - p.x) / p.k) * 0.5)); if (!ev.shiftKey) write(cur, 'rotateX', Math.round(rx + ((n.y - p.y) / p.k) * 0.5)); draw(); }, () => commit('Objeto girado'));
+    }
     if (q.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 9 * p.k)) {
-      const cx = (q[0].x + q[2].x) / 2, cy = (q[0].y + q[2].y) / 2, d0 = Math.hypot(p.x - cx, p.y - cy) || 1, s0 = E.valueAt(cur, 'scale', T - cur.start);
+      const cx = c.x, cy = c.y, d0 = Math.hypot(p.x - cx, p.y - cy) || 1, s0 = E.valueAt(cur, 'scale', T - cur.start);
       return drag(e, (ev) => { const n = hit(ev); begin(); write(cur, 'scale', +Math.max(0.01, (s0 * Math.hypot(n.x - cx, n.y - cy)) / d0).toFixed(3)); draw(); }, () => commit('Escala alterada'));
     }
   }
@@ -247,7 +255,7 @@ function timeline() {
     const n = el('i', {}, el('span', { textContent: (+(i * step).toFixed(2)).toLocaleString('pt-BR') })); n.style.left = pct(i * step); return n;
   }));
   $('#rows').replaceChildren(...[...s.layers].reverse().map((l) => {
-    const len = l.end - l.start, bar = el('div', { className: l.type === 'sound' ? 'bar snd' : 'bar', title: `${sec(l.start)} a ${sec(l.end)} s` });
+    const len = l.end - l.start, bar = el('div', { className: { sound: 'bar snd', '3d': 'bar solid' }[l.type] ?? 'bar', title: `${sec(l.start)} a ${sec(l.end)} s` });
     bar.style.left = pct(l.start); bar.style.width = pct(Math.min(l.end, s.duration) - l.start);
     for (const [side, a] of [['l', l.in], ['r', l.out]]) {
       if (a) { const r = el('div', { className: `ramp ${side}` }); r.style.width = pct(Math.min(len, (a.duration ?? 0.6) + (a.delay || 0)), len); bar.append(r); }
@@ -256,7 +264,7 @@ function timeline() {
     for (const t of new Set(Object.values(l.keys || {}).flat().map((k) => k.t))) { const k = el('div', { className: 'key', title: `Keyframe em ${sec(l.start + t)} s` }); k.dataset.t = t; k.style.left = pct(t, len); bar.append(k); }
     const row = el('div', { className: `row${l.id === state.sel ? ' sel' : ''}${l.hidden ? ' off' : ''}` },
       el('div', { className: 'name' },
-        el('button', { className: 'pick', textContent: l.name || (l.type === 'text' && l.text?.replace(/\n/g, ' ')) || (l.type === 'sound' && `♪ ${SFX[l.sfx]?.pt ?? l.id}`) || l.id, onclick: () => select(l.id) }),
+        el('button', { className: 'pick', textContent: l.name || (l.type === 'text' && l.text?.replace(/\n/g, ' ')) || (l.type === 'sound' && `♪ ${SFX[l.sfx]?.pt ?? l.id}`) || (l.type === '3d' && `⬡ ${l.id}`) || l.id, onclick: () => select(l.id) }),
         el('button', { className: 'eye', textContent: l.hidden ? '○' : '●', title: l.hidden ? 'Mostrar' : 'Ocultar', ariaLabel: `${l.hidden ? 'Mostrar' : 'Ocultar'} ${l.name || l.id}`, onclick: () => edit(l.hidden ? 'Camada visível' : 'Camada oculta', () => { l.hidden = !l.hidden; }) })),
       el('div', { className: 'track' }, bar));
     row.dataset.id = l.id;
@@ -291,11 +299,11 @@ $('#timeline').addEventListener('pointerdown', (e) => {
 });
 
 // ---------- inspetor ----------
-const LABEL = { text: 'Texto', font: 'Fonte', size: 'Tamanho', weight: 'Peso', italic: 'Itálico', align: 'Alinhar', tracking: 'Entreletra', lineHeight: 'Entrelinha', maxWidth: 'Largura máx.', value: 'Valor', decimals: 'Decimais', x: 'X', y: 'Y', scale: 'Escala', rotation: 'Rotação', opacity: 'Opacidade', blur: 'Desfoque', squash: 'Elasticidade', lag: 'Atraso (s)', parallax: 'Parallax', width: 'Largura', height: 'Altura', radius: 'Canto', sides: 'Lados', inner: 'Recorte', sfx: 'Efeito', volume: 'Volume', pitch: 'Tom', pan: 'Lado (E/D)', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', fill: 'Cor', stroke: 'Contorno', strokeWidth: 'Espessura', trimEnd: 'Traçado' };
-const GROUPS = [['Som', ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], ['Conteúdo', ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], ['Posição', ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], ['Cor e traço', ['fill', 'stroke', 'strokeWidth', 'trimEnd']]];
-const STEP = { squash: 0.1, lag: 0.01, parallax: 0.05, scale: 0.01, opacity: 0.01, trimEnd: 0.01, inner: 0.01, lineHeight: 0.05, weight: 100, volume: 0.05, pan: 0.05, fadeIn: 0.05, fadeOut: 0.05 };
+const LABEL = { text: 'Texto', font: 'Fonte', size: 'Tamanho', weight: 'Peso', italic: 'Itálico', align: 'Alinhar', tracking: 'Entreletra', lineHeight: 'Entrelinha', maxWidth: 'Largura máx.', value: 'Valor', decimals: 'Decimais', x: 'X', y: 'Y', scale: 'Escala', rotation: 'Rotação', opacity: 'Opacidade', blur: 'Desfoque', squash: 'Elasticidade', lag: 'Atraso (s)', parallax: 'Parallax', width: 'Largura', height: 'Altura', radius: 'Canto', sides: 'Lados', inner: 'Recorte', sfx: 'Efeito', volume: 'Volume', pitch: 'Tom', pan: 'Lado (E/D)', fadeIn: 'Entrada suave', fadeOut: 'Saída suave', fill: 'Cor', stroke: 'Contorno', strokeWidth: 'Espessura', trimEnd: 'Traçado', shape: 'Forma', rotateX: 'Tombar', rotateY: 'Girar', depth: 'Profundidade', bevel: 'Chanfro', explode: 'Desmontar', fov: 'Perspectiva', metalness: 'Metal', roughness: 'Aspereza', light: 'Luz', floor: 'Sombra no chão' };
+const GROUPS = [['Som', ['sfx', 'volume', 'pitch', 'pan', 'fadeIn', 'fadeOut']], ['Objeto 3D', ['shape', 'rotateY', 'rotateX', 'depth', 'bevel', 'explode', 'fov']], ['Conteúdo', ['text', 'font', 'size', 'weight', 'italic', 'align', 'tracking', 'lineHeight', 'maxWidth', 'value', 'decimals', 'sides', 'inner', 'width', 'height', 'radius']], ['Posição', ['x', 'y', 'scale', 'rotation', 'opacity', 'blur', 'squash', 'lag', 'parallax']], ['Cor e traço', ['fill', 'stroke', 'strokeWidth', 'trimEnd']], ['Material e luz', ['metalness', 'roughness', 'light', 'floor']]];
+const STEP = { squash: 0.1, lag: 0.01, parallax: 0.05, scale: 0.01, opacity: 0.01, trimEnd: 0.01, inner: 0.01, lineHeight: 0.05, weight: 100, volume: 0.05, pan: 0.05, fadeIn: 0.05, fadeOut: 0.05, depth: 0.01, bevel: 0.01, explode: 0.01, metalness: 0.01, roughness: 0.01, light: 0.05, floor: 0.01 };
 const FONTS = ['Archivo', 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Space Grotesk', 'Anton', 'Bebas Neue', 'Fraunces', 'Playfair Display', 'DM Serif Display', 'JetBrains Mono', 'Caveat'];
-const PT = { left: 'Esquerda', center: 'Centro', right: 'Direita', fade: 'Esmaecer', up: 'Subir', down: 'Descer', reveal: 'Revelar por baixo', drop: 'Revelar por cima', pop: 'Crescer', zoom: 'Zoom', blur: 'Desfoque', spin: 'Girar', flip: 'Virar', wipe: 'Cortina', draw: 'Desenhar traço', char: 'Letra', word: 'Palavra', line: 'Linha', start: 'Em ordem', end: 'Ao contrário', edges: 'Das pontas', random: 'Aleatória' };
+const PT = { left: 'Esquerda', center: 'Centro', right: 'Direita', fade: 'Esmaecer', up: 'Subir', down: 'Descer', reveal: 'Revelar por baixo', drop: 'Revelar por cima', pop: 'Crescer', zoom: 'Zoom', blur: 'Desfoque', spin: 'Girar', flip: 'Virar', wipe: 'Cortina', draw: 'Desenhar traço', char: 'Letra', word: 'Palavra', line: 'Linha', start: 'Em ordem', end: 'Ao contrário', edges: 'Das pontas', random: 'Aleatória', turn: 'Giro 3D', box: 'Caixa', sphere: 'Esfera', cylinder: 'Cilindro', cone: 'Cone', torus: 'Anel', text: 'Texto', path: 'Desenho SVG' };
 const PRESET_PT = { ...PT, left: 'Vir da direita', right: 'Vir da esquerda' };
 const field = (label, input, key) => { const s = el('span', { textContent: label }); return [el('label', { className: 'f' }, s, input, key ?? el('i')), s]; };
 const options = (list, value, names = PT, empty) => { const s = el('select'); if (empty) s.add(new Option(empty, '')); for (const v of list) s.add(new Option(names[v] ?? v, v)); s.value = value ?? ''; return s; };
@@ -308,6 +316,10 @@ function number(label, value, step, set, key) {
   s.onpointerdown = (e) => { const v0 = +i.value, x0 = e.clientX; drag(e, (ev) => { i.value = +(v0 + Math.round(ev.clientX - x0) * step).toFixed(3); i.oninput(); }, () => i.onchange()); };
   return f;
 }
+const STAR = 'M0 -100L29 -40L95 -31L47 15L59 81L0 50L-59 81L-47 15L-95 -31L-29 -40Z';
+// Quais campos valem para cada tipo de objeto 3D.
+const ONLY = { text: ['text'], font: ['text'], weight: ['text'], italic: ['text'], shape: E.SOLIDS, depth: ['box', 'torus', 'text', 'path'], bevel: ['box', 'text', 'path'], explode: ['parts'], metalness: [...E.SOLIDS, 'parts'], roughness: [...E.SOLIDS, 'parts'] };
+const fits = (kind, p) => !ONLY[p] || ONLY[p].includes(kind);
 function inspect() {
   const box = $('#inspector'), s = state.scene, l = layer();
   if (box.contains(document.activeElement) && state.playing) return;
@@ -337,6 +349,7 @@ function inspect() {
     if (p === 'text') { const i = el('textarea', { value: v }); return live(i, () => i.value); }
     if (p === 'font') { const i = el('input', { value: v }); i.setAttribute('list', 'fonts'); return live(i, () => i.value.trim() || 'Archivo', 'onchange'); }
     if (p === 'sfx') { const i = options(Object.keys(SFX), v, Object.fromEntries(Object.entries(SFX).map(([k, x]) => [k, x.pt]))); i.onchange = () => { edit('Efeito trocado', () => { l.sfx = i.value; l.end = +(l.start + SFX[i.value].dur).toFixed(4); }); listen(l); }; return field(label, i)[0]; }
+    if (p === 'shape') { const i = options(E.SOLIDS, v); i.onchange = () => edit(`Forma: ${PT[i.value]}`, () => { l.shape = i.value; if (i.value !== 'box' && l.depth === 1) l.depth = 0.3; if (i.value === 'text') l.text ||= '3D'; if (i.value === 'path') l.d ||= STAR; }); return field(label, i)[0]; }
     if (p === 'italic') { const i = el('input', { type: 'checkbox', checked: !!v }); return live(i, () => i.checked, 'onchange'); }
     if (p === 'align') { const i = options(['left', 'center', 'right'], v); return live(i, () => i.value, 'onchange'); }
     if (p === 'fill' || p === 'stroke') {
@@ -348,10 +361,11 @@ function inspect() {
     }
     return number(label, v ?? 0, STEP[p] ?? 1, (n) => write(l, p, n), key);
   };
-  const skip = (p) => (p === 'sfx' && l.src) || ((p === 'lag' || p === 'parallax') && !l.parent) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}');
+  const solid = l.type === '3d' && (E.isModel(l.src) ? 'model' : l.parts ? 'parts' : l.shape ?? 'box');
+  const skip = (p) => (solid && !fits(solid, p)) || (p === 'sfx' && l.src) || ((p === 'lag' || p === 'parallax') && !l.parent) || (p === 'value' || p === 'decimals') && !String(l.text).includes('{value}');
   const anim = (side, title) => {
     const a = l[side], set = (label, fn) => edit(label, () => fn((l[side] ??= { preset: 'fade', duration: 0.6 })));
-    const preset = options(Object.keys(E.PRESETS).filter((p) => p !== 'draw' || props.includes('trimEnd')), a ? a.preset ?? '' : '', PRESET_PT, a && !a.preset ? 'Personalizada' : 'Nenhuma');
+    const preset = options(Object.keys(E.PRESETS).filter((p) => (p !== 'draw' || props.includes('trimEnd')) && (p !== 'turn' || solid)), a ? a.preset ?? '' : '', PRESET_PT, a && !a.preset ? 'Personalizada' : 'Nenhuma');
     preset.onchange = () => (preset.value ? set(`${title}: ${preset.selectedOptions[0].text}`, (k) => { k.preset = preset.value; }) : edit(`${title} removida`, () => { delete l[side]; }));
     const rows = [field('Tipo', preset)[0]];
     if (a) {
@@ -369,6 +383,12 @@ function inspect() {
   box.replaceChildren(
     el('div', { className: 'row-actions' }, el('button', { textContent: 'Duplicar', onclick: duplicate }), el('button', { textContent: 'Excluir', onclick: remove }), el('button', { textContent: 'Trazer', title: 'Trazer para a frente', onclick: () => move(1) }), el('button', { textContent: 'Recuar', title: 'Enviar para trás', onclick: () => move(-1) })),
     ...GROUPS.map(([title, list]) => { const has = list.filter((p) => props.includes(p) && !skip(p)); return has.length ? group(title, ...has.map(control)) : null; }).filter(Boolean),
+    ...(solid === 'parts' ? [group('Peças', ...l.parts.map((p) => {
+      if (p.keys?.color || (p.src && E.isModel(p.src))) return null;
+      const label = p.name || PT[p.shape], c = el('input', { type: 'color', value: /^#[0-9a-f]{6}/i.test(p.color ?? l.fill ?? '') ? (p.color ?? l.fill).slice(0, 7) : '#000000' });
+      c.oninput = () => { begin(); p.color = c.value; draw(); }; c.onchange = () => commit(`${label}: cor alterada`);
+      return field(label, c)[0];
+    }).filter(Boolean))] : []),
     ...(l.type === 'sound' ? [el('button', { textContent: '▶ Ouvir', onclick: () => listen(l) })] : [anim('in', 'Entrada'), anim('out', 'Saída')]),
     el('details', { open: !!open }, el('summary', { textContent: 'Código da camada' }), code, el('button', { textContent: 'Aplicar código', onclick: async () => {
       try { const n = JSON.parse(code.value), c = structuredClone(s); c.layers[s.layers.indexOf(l)] = n; for (const w of await apply(c, 'Código aplicado')) toast(w); state.sel = n.id; refresh(); } catch (e) { toast(e.message); }
@@ -388,7 +408,7 @@ function add(l) {
   if (l.end - l.start < 0.2) l.start = Math.max(0, frameTime(l.end - 1));
   begin(); s.layers.push(l); state.sel = l.id; commit('Camada adicionada');
 }
-const BASE = { sound: { sfx: 'whoosh' }, text: { text: 'Seu texto', size: 140, fill: '#f1f1ee', in: { preset: 'reveal', by: 'char', stagger: 0.03, duration: 0.6, ease: 'outExpo' } }, rect: { width: 480, height: 270, fill: '#cf3a26', in: { preset: 'wipe', duration: 0.6, ease: 'outExpo' } }, ellipse: { width: 320, height: 320, fill: '#a9dcec', in: { preset: 'pop', duration: 0.6, ease: 'outBack' } }, polygon: { width: 360, height: 360, sides: 5, inner: 0.5, fill: '#e8b13a', in: { preset: 'spin', duration: 0.7, ease: 'outBack' } } };
+const BASE = { sound: { sfx: 'whoosh' }, text: { text: 'Seu texto', size: 140, fill: '#f1f1ee', in: { preset: 'reveal', by: 'char', stagger: 0.03, duration: 0.6, ease: 'outExpo' } }, rect: { width: 480, height: 270, fill: '#cf3a26', in: { preset: 'wipe', duration: 0.6, ease: 'outExpo' } }, ellipse: { width: 320, height: 320, fill: '#a9dcec', in: { preset: 'pop', duration: 0.6, ease: 'outBack' } }, polygon: { width: 360, height: 360, sides: 5, inner: 0.5, fill: '#e8b13a', in: { preset: 'spin', duration: 0.7, ease: 'outBack' } }, '3d': { shape: 'box', depth: 1, width: 460, height: 460, fill: '#cf3a26', rotateX: 22, rotateY: -35, floor: 0.3, in: { preset: 'turn', duration: 0.9, ease: 'outBack' } } };
 function duplicate() { const l = layer(); if (l) { const c = structuredClone(l); c.id = freeId(l.id); if (l.type !== 'sound') { c.x += 40; c.y += 40; } begin(); state.scene.layers.splice(state.scene.layers.indexOf(l) + 1, 0, c); state.sel = c.id; commit('Camada duplicada'); } }
 function remove() { const l = layer(); if (l) edit('Camada excluída', (s) => { s.layers = s.layers.filter((k) => k !== l); for (const k of s.layers) for (const r of ['parent', 'matte']) if (k[r] === l.id) delete k[r]; }); }
 // Toca uma camada de som isolada.
@@ -407,6 +427,7 @@ async function addFile(file) {
       const at = frameTime(shown());
       return add({ type: 'sound', name: `♪ ${file.name}`, src, start: at, end: +Math.min(state.scene.duration, at + b.duration).toFixed(4) });
     }
+    if (E.isModel(file.name)) return add({ type: '3d', name: `⬡ ${file.name}`, src, width: 640, height: 640, rotateX: 15, rotateY: -30, floor: 0.3, in: { preset: 'fade', duration: 0.5 } });
     const img = new Image(); img.src = await store.resolve(src); await img.decode();
     const s = state.scene, k = Math.min(1, (s.width * 0.6) / img.naturalWidth, (s.height * 0.6) / img.naturalHeight);
     add({ type: 'image', name: file.name, src, width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k), in: { preset: 'fade', duration: 0.5 } });

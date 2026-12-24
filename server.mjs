@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 
 const ROOT = import.meta.dirname, PORT = 4123, WEBMCP_PORT = 4797;
 const WEBMCP = path.join(ROOT, 'vendor/webmcp/index.js');
-const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', mp4: 'video/mp4', webm: 'video/webm' };
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', mp4: 'video/mp4', webm: 'video/webm', glb: 'model/gltf-binary' };
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 
 const portOpen = (port) => new Promise((ok) => {
@@ -129,7 +129,7 @@ async function route(req, res) {
   }
   if (req.method === 'PUT' && area === 'assets') {
     const name = safeName(item);
-    if (!/\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|m4a|flac)$/i.test(name)) throw fail(415, 'formato de arquivo não suportado');
+    if (!/\.(png|jpe?g|webp|gif|svg|mp3|wav|ogg|m4a|flac|glb)$/i.test(name)) throw fail(415, 'formato de arquivo não suportado');
     await pipeline(req, createWriteStream(path.join(ROOT, 'assets', name)));
     return json({ src: `assets/${encodeURIComponent(name)}` });
   }

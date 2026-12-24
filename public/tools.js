@@ -17,7 +17,7 @@ type: ${E.TYPES.join(' | ')}. "null" é invisível: use como parent para mover u
 x,y = centro da forma. Em texto: y = centro do bloco; x = centro, borda esquerda ou direita, conforme align. Em path: origem do desenho d.
 Comuns: scale, scaleX, scaleY, rotation, skewX, opacity, blur, originX/originY (pivô 0..1, padrão .5), wipe (0..1) + wipeDir (right|left|down|up), blend (multiply, screen...), shadow {x,y,blur,color}, hidden.
 text: text (\\n quebra linha), font (qualquer família do Google Fonts), size, weight, italic, align, tracking (px), lineHeight, maxWidth. Contador: text "R$ {value}" + value animado + decimals.
-rect: width, height, radius. ellipse: width, height. polygon: width, height, sides, inner (<1 vira estrela). path: d (SVG). image: src, width, height, radius, fit (cover|contain). Arquivos enviados ficam em assets/.
+rect: width, height, radius. ellipse: width, height. polygon: width, height, sides, inner (<1 vira estrela). path: d (SVG). image: src, width, height, radius, fit (cover|contain). Arquivos enviados ficam em assets/. 3d: ver a seção 3D.
 Pintura: fill, stroke, strokeWidth. Cor "#hex" ou {type:"linear"|"radial", angle, stops:[[0,"#.."],[1,"#.."]]}. Traço: trimStart, trimEnd, trimOffset (0..1), cap, dash.
 parent: id (herda posição, rotação, escala e opacidade; x,y passam a ser relativos ao pai).
 matte: id (a camada só aparece onde a outra tem tinta; matteInvert inverte; a camada usada como matte costuma ter hidden:true).
@@ -48,6 +48,16 @@ float: loop y sine, amp 10 a 50, period 2 a 4. wiggle / tremor: loop noise em x,
 parallax: null "camera" com keys.x; cenário com parent:"camera" e parallax .1 ao fundo, .5 no meio, 1.4 na frente.
 morph: keys.d entre paths com os mesmos comandos; amostre as formas com o mesmo número de pontos, começando no mesmo ângulo.
 trim path: keys.trimEnd 0→1 desenha; depois trimStart 0→1 apaga. rastro: repeat com delay e opacity. contador: "{value}".
+
+## 3D (three.js)
+Camada {type:"3d", x, y, width, height, ...}: o objeto é enquadrado na caixa width x height e vira uma imagem na pilha, então keys, in/out, loop, repeat, parent, matte, blur, shadow e blend valem como nas outras. Pode passar da caixa sem cortar. Uma camada 3d não atravessa outra: o que precisa se encobrir ou se tocar vai na MESMA camada, em parts.
+Objeto único: shape ${E.SOLIDS.join(' | ')}. depth = profundidade em proporção à altura (padrão .3; cubo = 1; em torus é a grossura). bevel 0..1 arredonda as quinas de box, text e path. text: text, font, weight, italic. path: d (SVG, com furos). src: "assets/x.glb" (modelo pronto; fill tinge; clip escolhe a animação dele pelo nome) ou uma imagem, colada na frente de box ou em volta de sphere e cylinder.
+Giro: rotateY gira como num prato (positivo mostra o lado esquerdo do objeto), rotateX tomba (positivo mostra o topo), rotation gira no plano da tela. Vale em keys, loop e in/out.from. Preset turn: entra girando.
+Câmera e luz: fov (30 padrão; 10 quase sem perspectiva; 60 dramático), light (1), floor 0..1 (sombra num chão, sob o objeto; pede rotateX > 0). Material: fill (só cor lisa), metalness 0..1, roughness 0..1 (.1 espelha, .4 plástico, .9 fosco).
+parts: [{name, shape, size:[larg, alt, prof], pos:[x,y,z], rot:[graus], scale, color, opacity, metalness, roughness, bevel, radius, explode:[x,y,z], text, font, d, src, keys}]. Unidade livre (mm, por exemplo): o conjunto é enquadrado montado. Aqui y sobe, z vem para a câmera, e pos é o centro da peça. radius arredonda os cantos da chapa vista de frente. Cilindro fica em pé; rot [90,0,0] o deita para a câmera. keys da peça: pos, rot, scale, color, opacity.
+Vista desmontada: cada peça tem explode (quanto se afasta) e a camada anima explode 0→1. Sem explode na peça, ela se afasta do centro.
+Receitas 3D: logo ou título: shape text ou path, bevel .2, balanço de rotateY entre -35 e 25. produto: parts em medidas reais, 5 a 9 peças, monta, gira, desmonta devagar e segura 1,5 s. giro contínuo: loop rotateY drift amp 360 period 8. card que vira: box com src, depth .04, rotateY -180→0. órbita: keys.pos da peça em 4 ou mais pontos do círculo, linear.
+Direção 3D: ângulo de 3/4 (rotateX 12 a 28, rotateY -25 a -45) lê melhor que de frente. O objeto ocupa 60 a 70% do quadro. Uma cor de destaque, para a peça que está em ação. Metal grande com roughness de .3 para cima. Peça clara em fundo claro some: escureça um dos dois. Algo sempre em movimento lento. Cada camada 3d custa mais que uma 2D; prefira poucas.
 
 ## Som
 Camada {id, type:"sound", sfx, start, volume (0..4, padrão 1), pitch (semitons), pan (-1..1), fadeIn, fadeOut, repeat:{count, delay}}. end é opcional: sem ele vale a duração natural; com ele o efeito estica. Arquivo próprio: src no lugar de sfx (música, gravação).

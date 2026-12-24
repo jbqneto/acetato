@@ -55,3 +55,12 @@ test('a apresentação é uma cena válida e usa todo efeito que o README promet
   const promised = readFileSync(new URL('./README.md', import.meta.url), 'utf8').match(/Peça pelo nome: (.+?)\. A apr/)[1].split(/, | e (?=parallax)/);
   assert.deepEqual([...names].sort(), [...promised].sort());
 });
+test('3d: aceita objeto, modelo e peças; recusa o que não desenha', () => {
+  const one = (l) => normalize({ layers: [{ id: 'a', type: '3d', ...l }] }), ok = (l) => validate(one(l));
+  for (const good of [{}, { shape: 'text', text: 'oi', keys: { rotateY: [{ t: 0, v: 0 }, { t: 1, v: 90 }] }, loop: [{ prop: 'rotateX' }], in: { preset: 'turn', from: { rotateX: 40 } } }, { src: 'assets/a.glb', clip: 'andar' }, { parts: [{ shape: 'box', size: [7, 15, 1], pos: [0, 0, 1], explode: [0, 0, 9], keys: { rot: [{ t: 0, v: [0, 0, 0] }, { t: 1, v: [0, 90, 0], ease: 'linear' }] } }, { src: 'assets/a.glb' }] }])
+    assert.deepEqual(ok(good), { errors: [], warnings: [] }, JSON.stringify(good));
+  for (const bad of [{ shape: 'cubo' }, { fill: { type: 'linear', stops: [] } }, { keys: { fill: [{ t: 0, v: {} }] } }, { rotateY: '90' }, { parts: [] }, { parts: {} }, { parts: [null] }, { parts: [{}] }, { parts: [{ shape: 'box', pos: [0, 0] }] }, { parts: [{ shape: 'box', size: [1, 0, 1] }] }, { parts: [{ shape: 'box', cor: '#fff' }] }, { parts: [{ shape: 'box', keys: { size: [{ t: 0, v: [1, 1, 1] }] } }] }, { parts: [{ shape: 'box', keys: { pos: [{ t: 0, v: 1 }] } }] }])
+    assert.ok(ok(bad).errors.length, JSON.stringify(bad));
+  assert.equal(one({}).layers[0].fill, '#f1f1ee'); assert.equal(one({ src: 'assets/a.glb' }).layers[0].fill, undefined, 'modelo mantém as próprias cores');
+  assert.equal(validate(normalize({ layers: [{ id: 'a', type: 'rect', rotateY: 1 }] })).warnings.length, 1);
+});

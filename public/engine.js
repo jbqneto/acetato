@@ -65,9 +65,11 @@ export function mix(a, b, p) {
 }
 
 // ---------- vocabulário: alimenta validação, guia do agente e inspetor ----------
-export const TYPES = ['text', 'rect', 'ellipse', 'polygon', 'path', 'image', 'null', 'sound'];
+export const TYPES = ['text', 'rect', 'ellipse', 'polygon', 'path', 'image', '3d', 'null', 'sound'];
+export const SOLIDS = ['box', 'sphere', 'cylinder', 'cone', 'torus', 'text', 'path'];
+export const isModel = (src) => /\.glb$/i.test(src || '');
 export const isVisual = (l) => l.type !== 'null' && l.type !== 'sound';
-const BOXED = ['rect', 'ellipse', 'polygon', 'image'];
+const BOXED = ['rect', 'ellipse', 'polygon', 'image', '3d'];
 const PAINT = ['text', 'rect', 'ellipse', 'polygon', 'path'];
 const STROKED = ['rect', 'ellipse', 'polygon', 'path'];
 // anim: pode ter keyframes. on: tipos a que se aplica (ausente = todos).
@@ -81,15 +83,19 @@ export const PROPS = {
   width: { anim: 1, def: 300, on: BOXED }, height: { anim: 1, def: 300, on: BOXED },
   radius: { anim: 1, def: 0, on: ['rect', 'image'] },
   sides: { def: 6, on: ['polygon'] }, inner: { anim: 1, def: 1, on: ['polygon'] },
-  d: { anim: 1, def: '', on: ['path'] },
-  src: { on: ['image', 'sound'] }, fit: { def: 'cover', on: ['image'] },
-  text: { def: '', on: ['text'] }, font: { def: 'Archivo', on: ['text'] }, size: { anim: 1, def: 120, on: ['text'] },
-  weight: { def: 700, on: ['text'] }, italic: { def: false, on: ['text'] }, align: { def: 'center', on: ['text'] },
+  d: { anim: 1, def: '', on: ['path', '3d'] },
+  src: { on: ['image', 'sound', '3d'] }, fit: { def: 'cover', on: ['image'] },
+  text: { def: '', on: ['text', '3d'] }, font: { def: 'Archivo', on: ['text', '3d'] }, size: { anim: 1, def: 120, on: ['text'] },
+  weight: { def: 700, on: ['text', '3d'] }, italic: { def: false, on: ['text', '3d'] }, align: { def: 'center', on: ['text'] },
   tracking: { anim: 1, def: 0, on: ['text'] }, lineHeight: { def: 1.1, on: ['text'] }, maxWidth: { def: 0, on: ['text'] },
   value: { anim: 1, def: 0, on: ['text'] }, decimals: { def: 0, on: ['text'] },
-  fill: { anim: 1, on: PAINT }, stroke: { anim: 1, on: PAINT }, strokeWidth: { anim: 1, def: 0, on: PAINT },
+  fill: { anim: 1, on: [...PAINT, '3d'] }, stroke: { anim: 1, on: PAINT }, strokeWidth: { anim: 1, def: 0, on: PAINT },
   trimStart: { anim: 1, def: 0, on: STROKED }, trimEnd: { anim: 1, def: 1, on: STROKED }, trimOffset: { anim: 1, def: 0, on: STROKED },
   cap: { def: 'round', on: STROKED }, dash: { on: STROKED },
+  shape: { def: 'box', on: ['3d'] }, parts: { on: ['3d'] }, clip: { on: ['3d'] },
+  rotateX: { anim: 1, def: 0, on: ['3d'] }, rotateY: { anim: 1, def: 0, on: ['3d'] }, depth: { anim: 1, def: 0.3, on: ['3d'] }, bevel: { anim: 1, def: 0.15, on: ['3d'] },
+  explode: { anim: 1, def: 0, on: ['3d'] }, fov: { anim: 1, def: 30, on: ['3d'] },
+  metalness: { anim: 1, def: 0, on: ['3d'] }, roughness: { anim: 1, def: 0.4, on: ['3d'] }, light: { anim: 1, def: 1, on: ['3d'] }, floor: { anim: 1, def: 0, on: ['3d'] },
   sfx: { on: ['sound'] }, volume: { def: 1, on: ['sound'] }, pitch: { def: 0, on: ['sound'] }, pan: { def: 0, on: ['sound'] }, fadeIn: { def: 0, on: ['sound'] }, fadeOut: { def: 0, on: ['sound'] },
 };
 const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
@@ -109,8 +115,9 @@ export const PRESETS = {
   flip: () => ({ scaleX: 0 }),
   wipe: () => ({ wipe: 0 }),
   draw: () => ({ trim: 0 }),
+  turn: () => ({ rotateY: -200, scale: 0 }),
 };
-const FX = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotation', 'opacity', 'blur', 'wipe', 'trim', 'fill', 'clip'];
+const FX = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotation', 'opacity', 'blur', 'wipe', 'trim', 'fill', 'clip', 'rotateX', 'rotateY'];
 const UNITS = ['char', 'word', 'line'], UNIT_LOOP = ['x', 'y', 'rotation', 'scale', 'opacity'];
 export const ORDERS = ['start', 'end', 'center', 'edges', 'random'];
 const applies = (type, prop) => (type === 'sound' ? !!PROPS[prop]?.on?.includes('sound') : !PROPS[prop]?.on || PROPS[prop].on.includes(type));
@@ -128,14 +135,25 @@ export function normalize(input) {
     l.end ??= s.duration;
     if (l.x === undefined) l.x = l.parent ? 0 : s.width / 2;
     if (l.y === undefined) l.y = l.parent ? 0 : s.height / 2;
-    if (PAINT.includes(l.type) && l.fill === undefined && l.stroke === undefined) l.fill = '#f1f1ee';
+    if ((PAINT.includes(l.type) || (l.type === '3d' && !isModel(l.src))) && l.fill === undefined && l.stroke === undefined) l.fill = '#f1f1ee';
     if (l.stroke && l.strokeWidth === undefined && !l.keys?.strokeWidth) l.strokeWidth = 6;
-    for (const k of Object.values(l.keys || {})) if (Array.isArray(k)) k.sort((a, b) => a.t - b.t);
+    for (const o of [l, ...(Array.isArray(l.parts) ? l.parts : [])]) for (const k of Object.values(o?.keys || {})) if (Array.isArray(k)) k.sort((a, b) => a.t - b.t);
     return l;
   });
   return s;
 }
 
+const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite), isNum = Number.isFinite, isStr = (v) => typeof v === 'string';
+// Peças de uma camada 3d. O segundo valor diz se aceita keyframes.
+const PART = { name: [isStr], shape: [(v) => SOLIDS.includes(v)], size: [(v) => isVec(v) && v.every((n) => n > 0)], pos: [isVec, 1], rot: [isVec, 1], scale: [isNum, 1], explode: [isVec], color: [isStr, 1], opacity: [isNum, 1], metalness: [isNum], roughness: [isNum], bevel: [isNum], radius: [isNum], text: [isStr], font: [isStr], weight: [isNum], italic: [(v) => typeof v === 'boolean'], d: [isStr], src: [isStr], clip: [isStr] };
+function partErrors(p, okEase) {
+  if (!p || typeof p !== 'object') return ['deve ser um objeto'];
+  const out = [], { keys = {}, ...own } = p;
+  for (const [k, v] of Object.entries(own)) if (!PART[k]) out.push(`não tem "${k}" (use ${Object.keys(PART).join(', ')}, keys)`); else if (!PART[k][0](v)) out.push(`${k} inválido`);
+  if (!own.shape && !isModel(own.src)) out.push(`precisa de shape (${SOLIDS.join(', ')}) ou src .glb`);
+  for (const [k, ks] of Object.entries(keys)) if (!PART[k]?.[1]) out.push(`"${k}" não aceita keyframes`); else if (!Array.isArray(ks) || !ks.length || ks.some((q) => !isNum(q?.t) || !PART[k][0](q.v) || !okEase(q.ease))) out.push(`keys.${k} inválido`);
+  return out;
+}
 export function validate(s) {
   const errors = [], warnings = [];
   for (const k of ['width', 'height']) if (!Number.isInteger(s[k]) || s[k] < 16 || s[k] > 4096 || s[k] % 2) errors.push(`${k} deve ser inteiro par entre 16 e 4096`);
@@ -180,6 +198,12 @@ export function validate(s) {
     if (Array.isArray(l.loop)) for (const q of l.loop) if (q?.by && (l.type !== 'text' || !UNITS.includes(q.by) || !UNIT_LOOP.includes(q.prop))) errors.push(`${at}: loop.by vale em texto (${UNITS.join(', ')}) com prop ${UNIT_LOOP.join(', ')}`);
     for (const k of ['lag', 'parallax']) if (l[k] !== undefined) { if (!Number.isFinite(l[k])) errors.push(`${at}: ${k} deve ser número`); else if (!l.parent) warnings.push(`${at}: ${k} só tem efeito em camada com parent`); }
     if (l.repeat && !(l.repeat.count >= 1 && l.repeat.count <= 2000)) errors.push(`${at}: repeat.count deve estar entre 1 e 2000`);
+    if (l.type === '3d') {
+      if (!SOLIDS.includes(l.shape ?? 'box')) errors.push(`${at}: shape "${l.shape}" não existe (${SOLIDS.join(', ')})`);
+      if ([l.fill, ...(l.keys?.fill || []).map?.((q) => q.v) ?? []].some((v) => v && typeof v !== 'string')) errors.push(`${at}: fill em 3d é uma cor, sem degradê`);
+      if (l.parts !== undefined && !(Array.isArray(l.parts) && l.parts.length && l.parts.length <= 200)) errors.push(`${at}: parts deve ser uma lista de 1 a 200 peças`);
+      else (l.parts || []).forEach((p, i) => errors.push(...partErrors(p, okEase).map((e) => `${at}: parts[${i}] ${e}`)));
+    }
     if (l.type === 'image' && !l.src) errors.push(`${at}: imagem sem src`);
     for (const k of ['parent', 'matte']) if (l[k] && (ids.get(l[k])?.type ?? 'sound') === 'sound') errors.push(`${at}: ${k} "${l[k]}" não existe ou é som`);
     for (let p = l, n = 0; p?.parent; p = ids.get(p.parent)) if (++n > 50) { errors.push(`${at}: ciclo de parent`); break; }
@@ -233,7 +257,7 @@ export function ranks(cells, order = 'start') {
 }
 
 function unitFx(l, t, h, rank) {
-  const fx = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, blur: 0, wipe: 1, trim: 1, clip: false };
+  const fx = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, blur: 0, wipe: 1, trim: 1, clip: false, rotateX: 0, rotateY: 0 };
   for (const side of ['in', 'out']) {
     const a = l[side];
     if (!a) continue;
@@ -243,7 +267,7 @@ function unitFx(l, t, h, rank) {
       : 1 - ease(a.ease ?? 'in', (t - (l.end - l.start - (a.delay || 0) - dur - (max - r) * st)) / dur);
     if (p === 1) continue;
     const f = { ...PRESETS[a.preset]?.(h), ...a.from };
-    for (const k of ['x', 'y', 'rotation', 'blur']) if (k in f) fx[k] += f[k] * (1 - p);
+    for (const k of ['x', 'y', 'rotation', 'blur', 'rotateX', 'rotateY']) if (k in f) fx[k] += f[k] * (1 - p);
     for (const k of ['scale', 'scaleX', 'scaleY', 'opacity', 'wipe', 'trim']) if (k in f) fx[k] *= f[k] + (1 - f[k]) * p;
     if (f.fill) fx.fill = [f.fill, p];
     if (f.clip) fx.clip = true;
@@ -349,6 +373,7 @@ function paint(ctx, v, b, dx = 0, dy = 0) {
 // ---------- imagens e fontes ----------
 const images = new Map(), fonts = new Map();
 let resolve = (src) => src;
+export const resolveSrc = (src) => resolve(src);
 export const setResolver = (fn) => { resolve = fn; };
 export const loadImage = (src) => {
   if (!images.has(src)) {
@@ -374,8 +399,11 @@ export function loadFont(l) {
   })());
   return fonts.get(key);
 }
-// Espera fontes e imagens da cena; devolve avisos.
+let tres; // o three.js só é baixado quando a cena tem uma camada 3d
+// Espera fontes, imagens e modelos da cena; devolve avisos.
 export async function preload(scene) {
+  const solids = scene.layers.filter((l) => l.type === '3d');
+  const notes = solids.length ? (tres ??= await import('./tres.js')).load(solids) : [];
   const out = await Promise.all(scene.layers.map(async (l) => {
     if (l.type === 'image') return loadImage(l.src).ready;
     if (l.type === 'sound' && l.src) return (await loadSound(l.src, resolve)) ? null : `som não carregou: ${l.src}`;
@@ -385,14 +413,14 @@ export async function preload(scene) {
     return ok ? null : `fonte "${l.font}" não veio do Google Fonts; usando a instalada ou a padrão`;
   }));
   clearCaches();
-  return [...new Set(out.filter(Boolean))];
+  return [...new Set([...out, ...(await notes)].filter(Boolean))];
 }
 
 // ---------- geometria ----------
 export function boxOf(l, t, i = 0) {
   if (l.type === 'null') return { x: 0, y: 0, w: 0, h: 0 };
   if (l.type === 'text') return layout(l, t).box;
-  if (l.type === 'image') { const w = Math.abs(get(l, 'width', t, i)), h = Math.abs(get(l, 'height', t, i)); return { x: -w / 2, y: -h / 2, w, h }; }
+  if (l.type === 'image' || l.type === '3d') { const w = Math.abs(get(l, 'width', t, i)), h = Math.abs(get(l, 'height', t, i)); return { x: -w / 2, y: -h / 2, w, h }; }
   return geo(shapeD(l, t, i)).box;
 }
 function copies(l) {
@@ -466,7 +494,7 @@ function drawLayer(ctx, scene, l, T, S) {
     if (alpha <= 0) continue;
     const text = l.type === 'text' ? layout(l, tc) : null, box = text ? text.box : boxOf(l, tc, c.i);
     const m = pm.multiply(matrixOf(l, tc, c, box));
-    const shape = !text && l.type !== 'image' ? geo(shapeD(l, tc, c.i)) : null;
+    const shape = !text && l.type !== 'image' && l.type !== '3d' ? geo(shapeD(l, tc, c.i)) : null;
     const units = text ? text.units : [{ x: box.x, w: box.w, top: box.y, h: box.h, cy: box.y + box.h / 2 }];
     for (const u of units) {
       const fx = unitFx(l, t, text ? u.h : Math.min(u.h, scene.height / 3), (a) => {
@@ -487,7 +515,7 @@ function drawLayer(ctx, scene, l, T, S) {
       ctx.globalCompositeOperation = l.blend || 'source-over';
       if (blur > 0.05) ctx.filter = `blur(${blur * S}px)`;
       if (l.shadow) { ctx.shadowColor = l.shadow.color || '#00000080'; ctx.shadowBlur = (l.shadow.blur || 0) * S; ctx.shadowOffsetX = (l.shadow.x || 0) * S; ctx.shadowOffsetY = (l.shadow.y || 0) * S; }
-      const pad = text ? text.size : g('strokeWidth') / 2 || 0;
+      const pad = text ? text.size : l.type === '3d' ? Math.max(box.w, box.h) * 0.2 : g('strokeWidth') / 2 || 0;
       if (fx.clip) { ctx.beginPath(); ctx.rect(u.x - pad, u.top, u.w + pad * 2, u.h); ctx.clip(); }
       ctx.translate(cx + fx.x, cy + fx.y);
       ctx.rotate(rad(fx.rotation));
@@ -522,7 +550,8 @@ function drawLayer(ctx, scene, l, T, S) {
             else if (l.dash) ctx.setLineDash(l.dash);
             ctx.stroke(shape.path);
           }
-        } else {
+        } else if (l.type === '3d') tres?.draw(ctx, l, tc, g, { w: box.w, h: box.h, fill, rotateX: g('rotateX') + fx.rotateX, rotateY: g('rotateY') + fx.rotateY });
+        else {
           const { img } = loadImage(l.src);
           if (img.complete && img.naturalWidth && box.w && box.h) {
             const r = g('radius');
