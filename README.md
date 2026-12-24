@@ -20,7 +20,7 @@ Shortcuts: Space plays, `,` and `.` step one frame, Ctrl+Z undoes, Ctrl+D duplic
 - **Browser agent**: the assistant built into the browser, through the [W3C WebMCP draft](https://github.com/webmachinelearning/webmcp). Nothing to install: open the page there and ask. As of December 2026 it works in Opera (One, GX, Air and Neon) and in the built-in browser of the ChatGPT desktop app; the assistants in Chrome and Edge do not use page tools yet ([current list](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)). These agents receive text only, so they check the result by looking at the page.
 - **MCP agent**: Claude Code, Claude Desktop, Cursor and other MCP clients on your computer, through the [WebMCP bridge](https://github.com/jasonjmcghee/WebMCP). It needs Node, and the agent also receives images of the result.
 
-To try the first one in Chrome without an assistant, start it with `--enable-features=WebMCP` and call `document.modelContext.getTools()` in the console.
+To try the first one in Chrome 155 or newer, set **WebMCP for testing** to Enabled in `chrome://flags/#enable-webmcp-testing`, restart, and use Google's [Model Context Tool Inspector](https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd) extension, which needs a Gemini API key. Without a key, the extension still lists the tools and runs them by hand.
 
 ## Effects
 

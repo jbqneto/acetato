@@ -44,7 +44,7 @@ function phrases() {
   return out;
 }
 // The same in both languages: symbols, sizes, proper names and the effect names, which stay in English.
-const SAME = /^[^A-Za-zÀ-ú]*$|^\d|^(Acetato|acetat|Archivo|UnifrakturCook|Playfair Display|Bebas Neue|Caveat|Press Start 2P|PT|EN|MP4|JPG|PNG.*|3D|X|Y|Zoom|Volume|Metal|Pixel|Normal|Parallax|Cone|linear|ease (in|out|in-out)|♪ Pop|Pixel art · .*|width, height, fps, duration, background)$/;
+const SAME = /^[^A-Za-zÀ-ú]*$|^\d|^chrome:\/\/|^(Acetato|acetat|Archivo|UnifrakturCook|Playfair Display|Bebas Neue|Caveat|Press Start 2P|PT|EN|MP4|JPG|PNG.*|3D|X|Y|Zoom|Volume|Metal|Pixel|Normal|Parallax|Cone|linear|ease (in|out|in-out)|♪ Pop|Pixel art · .*|width, height, fps, duration, background)$/;
 
 test('every phrase in the page, the tools and the intro has a Portuguese translation', () => {
   const names = JSON.parse(read('./public/welcome.json')).layers.filter((l) => l.id.startsWith('name-')).map((l) => l.text), all = phrases();

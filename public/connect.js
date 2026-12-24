@@ -23,12 +23,16 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>The studio 
   <ol id="browser-steps">
     <li><h3>Open this page in a browser with an agent</h3>
       <p id="native"></p>
-      <ul><li><b>Opera</b> (One, GX, Air or Neon): use the chat built into the browser.</li><li><b>ChatGPT</b>: in the desktop app, open this page in its built-in browser. It depends on your account and model.</li></ul>
+      <ul><li><b>Opera</b> (One, GX, Air or Neon): use the chat built into the browser.</li><li><b>ChatGPT</b>: in the desktop app, open this page in its built-in browser. It depends on your account and model.</li><li><b>Chrome</b>: its assistant, Gemini, does not use page tools yet. Try them in test mode, below, or choose MCP agent.</li></ul>
       <div class="copy"><code id="page-url"></code><button data-copy>Copy</button></div>
       <p id="apart">Each browser keeps its own projects: the ones you made here do not appear there.</p>
-      <details><summary>Chrome, Edge, Brave and others</summary><p>Brave's assistant, Leo, uses page tools from version 1.102.2. The assistants in Chrome and Edge do not use them yet. In any other browser, choose MCP agent.</p></details></li>
+      <details id="in-chrome"><summary>Try it in Chrome (test mode)</summary><p>It takes Chrome 155 or newer on a computer, and a Gemini API key.</p>
+        <ol><li>Open this address, change "WebMCP for testing" to Enabled and restart Chrome:<div class="copy"><code>chrome://flags/#enable-webmcp-testing</code><button data-copy>Copy</button></div></li>
+          <li>Install Google's test extension: <a href="https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd" target="_blank" rel="noopener">Model Context Tool Inspector</a></li>
+          <li>Come back to this page, open the extension, enter your key in it and make your request there.</li></ol></details>
+      <details><summary>Edge, Brave and others</summary><p>Brave's assistant, Leo, uses page tools from version 1.102.2. The one in Edge does not use them yet. In any other browser, choose MCP agent.</p></details></li>
     <li><h3>Check that the agent sees the tools</h3>
-      <p>There is nothing to install and no code to paste. In Opera, the chat shows "Page tools"; in ChatGPT, "Site tools" appears in the address bar. The browser may ask for your permission before an action.</p></li>
+      <p>In Opera, the chat shows "Page tools"; in ChatGPT, "Site tools" appears in the address bar; in Chrome, the extension lists them. The browser may ask for your permission before an action.</p></li>
     <li><h3 class="ask-title"></h3>
       <div class="copy"><code class="ask"></code><button data-copy>Copy</button></div></li>
   </ol>
@@ -57,7 +61,8 @@ function fill({ title, ask }) {
   for (const n of document.querySelectorAll('#connect .ask')) n.textContent = ask;
   for (const n of document.querySelectorAll('#connect .ask-title')) n.textContent = title;
   $('#page-url').textContent = location.origin + location.pathname;
-  $('#native').textContent = native ? say('This browser recognizes the page tools. If its agent uses them, go to step 2.') : say('This browser does not offer the page tools to an agent. Open the page in one of these:');
+  $('#native').textContent = native ? say('This browser recognizes the page tools. If its agent uses them, go to step 2.') : say('This browser does not offer the page tools to an agent. See where it works:');
+  $('#in-chrome').open = !!navigator.userAgentData?.brands.some((b) => b.brand === 'Google Chrome');
   $(native ? '#way-browser' : '#way-mcp').checked = true;
   $('#pair').hidden = LOCAL; $('#auto').hidden = !LOCAL; $('#where').hidden = $('#apart').hidden = LOCAL;
   for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
