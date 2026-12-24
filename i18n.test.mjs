@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ATTRS, PT, say } from './public/i18n.js';
 import { SFX } from './public/sounds.js';
+import { VOICES } from './public/voice.js';
 import { BLENDS, BRUSHES } from './public/paint.js';
 import { TOOLS } from './public/tools.js';
 import { TOOLS as PAINT } from './public/paint-tools.js';
@@ -34,12 +35,12 @@ function phrases() {
     for (const m of src.matchAll(/sayAll\((\{.*\})\)/g)) for (const v of m[1].matchAll(/: '([^']+)'/g)) out.add(v[1]);
   }
   for (const m of read('./server.mjs').matchAll(/fail\(\d+, '([^']+)'\)/g)) out.add(m[1]);
-  for (const s of [...html(read('./public/index.html')), ...html(read('./public/drawing.html')), ...html(read('./public/connect.js').match(/insertAdjacentHTML\('beforeend', `([\s\S]*?)`\)/)[1])]) out.add(s);
-  for (const x of [...Object.values(SFX), ...Object.values(BRUSHES)]) out.add(x.label);
+  for (const s of [...html(read('./public/index.html')), ...html(read('./public/drawing.html')), ...html(read('./public/docs.html')), ...html(read('./public/connect.js').match(/insertAdjacentHTML\('beforeend', `([\s\S]*?)`\)/)[1])]) out.add(s);
+  for (const x of [...Object.values(SFX), ...Object.values(BRUSHES), ...Object.values(VOICES)]) out.add(x.label);
   for (const x of Object.values(BLENDS)) out.add(x);
   for (const [about, props] of [...Object.values(TOOLS), ...Object.values(PAINT)]) { out.add(about); JSON.stringify(props, (k, v) => { if (k === 'description') out.add(v); return v; }); }
   const tour = JSON.parse(read('./public/welcome.json'));
-  for (const o of [tour, ...tour.layers]) for (const k of ['name', 'text']) if (o[k]) out.add(o[k]);
+  for (const o of [tour, ...tour.layers]) for (const k of ['name', 'text', 'speech']) if (o[k]) out.add(o[k]);
   return out;
 }
 // The same in both languages: symbols, sizes, proper names and the effect names, which stay in English.

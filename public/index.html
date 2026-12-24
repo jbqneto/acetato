@@ -25,6 +25,7 @@
   <button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
   <p id="activity" role="status"></p>
   <nav class="tabs" aria-label="Language"><a href="?lang=en" data-page lang="en">EN</a><a href="?lang=pt" data-page lang="pt">PT</a></nav>
+  <a class="guide" href="docs.html" target="acetato-guide">Guide</a>
   <button id="link" data-on="0">Connect agent</button>
   <select id="kind" aria-label="File format"><option value="mp4">MP4</option><option value="webm">WebM, no background</option></select>
   <button id="export" class="primary">Export</button>
@@ -41,7 +42,7 @@
     <button id="mute">♪ Sound on</button>
     <output id="clock">0.00 s</output>
     <span class="add">Add
-      <button data-add="text">Text</button><button data-add="rect">Rectangle</button><button data-add="ellipse">Ellipse</button><button data-add="polygon">Polygon</button><button data-add="3d">3D</button><button data-add="sound">Sound</button><button id="add-image" title="Image, audio or 3D model (.glb) from your computer">File</button>
+      <button data-add="text">Text</button><button data-add="rect">Rectangle</button><button data-add="ellipse">Ellipse</button><button data-add="polygon">Polygon</button><button data-add="3d">3D</button><button data-add="sound">Sound</button><button id="narration" class="mic">Narration</button><button id="add-image" title="Image, audio or 3D model (.glb) from your computer">File</button>
       <input type="file" id="file" accept="image/*,audio/*,.glb" multiple hidden>
     </span>
   </div>
@@ -49,6 +50,7 @@
 </footer>
 <div id="toast" role="alert" hidden></div>
 <dialog id="new"><form method="dialog"><h2>New project</h2><label>Name <input name="name" required maxlength="80"></label><menu><button value="" formnovalidate>Cancel</button><button class="primary" value="ok">Create project</button></menu></form></dialog>
+<dialog id="narrate"><form method="dialog"><h2 class="mic">Narration</h2><fieldset><label>Text to be narrated <textarea name="text" rows="6" maxlength="5000" required></textarea></label><div class="pick-voice"><label>Voice <select name="voice"></select></label><button type="button" id="hear">▶ Sample</button></div><label>Speed <input name="speed" type="number" min="0.5" max="2" step="0.05" value="1" required></label></fieldset><p id="narrate-status" role="status"></p><menu><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Create narration</button></menu></form></dialog>
 <script src="webmcp.js"></script>
 <script type="module" src="app.js"></script>
 </body>

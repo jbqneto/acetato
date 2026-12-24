@@ -17,6 +17,8 @@ header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border
 #project { max-width: 210px; font-weight: 600; }
 #activity { flex: 1; min-width: 0; padding-left: 8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #activity b { color: var(--red); font-weight: 600; }
+.guide { color: inherit; padding: 4px 6px; border-radius: 5px; }
+.mic::before { content: ""; display: inline-block; width: .75em; height: 1em; margin-right: .4em; vertical-align: -.12em; background: currentColor; mask: url(microphone.svg) center / contain no-repeat; }
 #link { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 #link::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); }
 #link[data-on="0"] { border-color: var(--red); } #link[data-on="1"]::before { border-color: var(--blue); background: var(--pale); } #link[data-on="2"]::before { background: var(--blue); border-color: var(--blue); }
@@ -66,6 +68,7 @@ footer { border-top: 1px solid var(--rule); display: grid; grid-template-rows: a
 #toast { position: fixed; bottom: 20px; left: 50%; translate: -50%; background: var(--ink); color: var(--field); padding: 10px 16px; border-radius: 6px; max-width: min(560px, 90vw); white-space: pre-line; z-index: 9; } #toast a { color: var(--pale); }
 dialog { margin: auto; border: 1px solid var(--rule); border-radius: 8px; padding: 22px; max-width: 380px; background: var(--paper); color: var(--ink); } dialog::backdrop { background: #22262a80; }
 dialog h2 { font-size: 17px; margin-bottom: 8px; } dialog p { margin-bottom: 16px; } dialog label { display: grid; gap: 4px; } dialog menu { display: flex; justify-content: flex-end; gap: 6px; padding: 16px 0 0; }
+#narrate { width: min(480px, 94vw); max-width: none; } #narrate fieldset { border: 0; padding: 0; display: grid; gap: 12px; } #narrate textarea { width: 100%; resize: vertical; } #narrate .pick-voice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: end; } #narrate p { margin: 14px 0 0; }
 #connect { width: min(620px, 94vw); max-width: none; max-height: 90dvh; overflow-y: auto; } #connect > form { display: flex; justify-content: space-between; align-items: start; }
 #connect ol { padding: 0; list-style: none; counter-reset: n; display: grid; gap: 18px; } #connect li { counter-increment: n; display: grid; grid-template-columns: 26px minmax(0, 1fr); } #connect li > * { grid-column: 2; } #connect li::before { content: counter(n); grid-column: 1; grid-row: 1; font-size: 17px; font-weight: 700; color: var(--red); }
 #connect h3 { font-size: 14px; line-height: 1.7; } #connect li p, #connect label { margin: 4px 0 6px; } #connect details { padding: 8px 0; }

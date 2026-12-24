@@ -98,6 +98,7 @@ export const PROPS = {
   explode: { anim: 1, def: 0, on: ['3d'] }, fov: { anim: 1, def: 30, on: ['3d'] },
   metalness: { anim: 1, def: 0, on: ['3d'] }, roughness: { anim: 1, def: 0.4, on: ['3d'] }, light: { anim: 1, def: 1, on: ['3d'] }, floor: { anim: 1, def: 0, on: ['3d'] },
   sfx: { on: ['sound'] }, volume: { def: 1, on: ['sound'] }, pitch: { def: 0, on: ['sound'] }, pan: { def: 0, on: ['sound'] }, fadeIn: { def: 0, on: ['sound'] }, fadeOut: { def: 0, on: ['sound'] },
+  speech: { on: ['sound'] }, voice: { on: ['sound'] }, speed: { on: ['sound'] }, // what the narration in src was made from
 };
 const META = ['id', 'type', 'name', 'start', 'end', 'parent', 'matte', 'matteInvert', 'hidden', 'blend', 'shadow', 'in', 'out', 'loop', 'repeat', 'keys'];
 // Entrances/exits: the "out" state; h is the height of the animated unit.

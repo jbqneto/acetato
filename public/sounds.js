@@ -91,12 +91,12 @@ async function build(scene, list, resolve) {
   return buffer;
 }
 
-export function toWav(buffer) {
-  const [a, b] = [0, 1].map((c) => buffer.getChannelData(c)), v = new DataView(new ArrayBuffer(44 + a.length * 4));
+export function toWav(chs, rate = RATE) {
+  const n = chs.length, size = chs[0].length * n * 2, v = new DataView(new ArrayBuffer(44 + size));
   const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, 'RIFF'); v.setUint32(4, 36 + a.length * 4, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, RATE, true); v.setUint32(28, RATE * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
-  str(36, 'data'); v.setUint32(40, a.length * 4, true);
-  for (let i = 0; i < a.length; i++) { v.setInt16(44 + i * 4, a[i] * 32767, true); v.setInt16(46 + i * 4, b[i] * 32767, true); }
+  str(0, 'RIFF'); v.setUint32(4, 36 + size, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, n, true); v.setUint32(24, rate, true); v.setUint32(28, rate * n * 2, true); v.setUint16(32, n * 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, size, true);
+  chs.forEach((ch, c) => { for (let i = 0; i < ch.length; i++) v.setInt16(44 + (i * n + c) * 2, Math.max(-1, Math.min(1, ch[i])) * 32767, true); });
   return v.buffer;
 }

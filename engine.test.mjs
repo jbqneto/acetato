@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { toWav } from './public/sounds.js';
+import { VOICES, sentences } from './public/voice.js';
+import { EFFECTS } from './public/effects.js';
+import { existsSync, readFileSync } from 'node:fs';
 import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt } from './public/engine.js';
 
 test('every easing starts at 0 and ends at 1', () => {
@@ -63,4 +66,28 @@ test('3d: accepts an object, a model and parts; rejects what cannot be drawn', (
     assert.ok(ok(bad).errors.length, JSON.stringify(bad));
   assert.equal(one({}).layers[0].fill, '#f1f1ee'); assert.equal(one({ src: 'assets/a.glb' }).layers[0].fill, undefined, 'a model keeps its own colors');
   assert.equal(validate(normalize({ layers: [{ id: 'a', type: 'rect', rotateY: 1 }] })).warnings.length, 1);
+});
+test('narration: one piece per sentence, short ones together, long ones split, no text lost', () => {
+  assert.deepEqual(sentences('Olá, mundo do som. Isto custa 3.5 reais!\n\nE agora?  Sim, agora vamos lá.'), ['Olá, mundo do som.', 'Isto custa 3.5 reais!', 'E agora? Sim, agora vamos lá.']);
+  assert.deepEqual(sentences(' ... \n - '), []);
+  for (const text of ['palavra, '.repeat(90).trim(), 'palavra '.repeat(90).trim(), 'x'.repeat(700)]) {
+    const parts = sentences(text);
+    assert.ok(parts.every((p) => p.length <= 300)); assert.equal(parts.join('').replace(/ /g, ''), text.replace(/ /g, ''));
+  }
+});
+test('toWav: header and samples in mono and stereo', () => {
+  const mono = new DataView(toWav([[0, 2, -1]], 24000)), stereo = new DataView(toWav([[1, 0], [0, -1]]));
+  assert.deepEqual([mono.byteLength, mono.getUint16(22, true), mono.getUint32(24, true), mono.getUint32(28, true), mono.getUint32(40, true)], [50, 1, 24000, 48000, 6]);
+  assert.deepEqual([44, 46, 48].map((i) => mono.getInt16(i, true)), [0, 32767, -32767]); // clamped, not wrapped
+  assert.deepEqual([stereo.getUint16(22, true), ...[44, 46, 48, 50].map((i) => stereo.getInt16(i, true))], [2, 32767, 0, 0, -32767]);
+});
+test('guide: every example is a valid scene, without warnings', () => {
+  for (const { name, scene } of EFFECTS.flatMap((g) => g.list)) assert.deepEqual(validate(normalize(scene)), { errors: [], warnings: [] }, name);
+});
+test('narration: every voice has a sample, and the intro has its lines in both languages, one at a time', () => {
+  const has = (f) => assert.ok(existsSync(new URL(`./public/voices/${f}.mp3`, import.meta.url)), f);
+  Object.keys(VOICES).forEach(has);
+  const lines = JSON.parse(readFileSync(new URL('./public/welcome.json', import.meta.url), 'utf8')).layers.filter((l) => l.speech);
+  assert.ok(lines.length);
+  lines.forEach((l, i) => { has(`${l.id}-en`); has(`${l.id}-pt`); assert.ok(l.start >= (lines[i - 1]?.end ?? 0), l.id); });
 });

@@ -3,6 +3,7 @@ import { lang, locale, say, sayAll, switched } from './i18n.js';
 import * as E from './engine.js';
 import * as store from './store.js';
 import { SFX, audible, loadSound, mixdown, toWav } from './sounds.js';
+import { VOICES, hear, speak, voiceFor } from './voice.js';
 import { link } from './connect.js';
 import * as self from './app.js';
 
@@ -102,7 +103,7 @@ async function tour(auto = true) {
   await save();
   const s = E.normalize(await (await fetch('welcome.json')).json());
   s.name = say(s.name);
-  for (const l of s.layers) { if (l.name) l.name = say(l.name); if (l.text && !l.id.startsWith('name-')) l.text = say(l.text); } // name-*: effect names stay in English
+  for (const l of s.layers) { if (l.name) l.name = say(l.name); if (l.text && !l.id.startsWith('name-')) l.text = say(l.text); if (l.speech) Object.assign(l, { speech: say(l.speech), name: say(l.speech), voice: voiceFor(lang), src: `voices/${l.id}-${lang}.mp3` }); } // name-*: effect names stay in English
   s.lang = lang; s.name = await freeName(s.name);
   play(false); await show(s); sessionStorage.setItem('acetato_intro', '1'); // reloading or switching languages comes back to it
   if (!auto) return seek(s.duration); // already seen: stays on the last frame, and playing starts over
@@ -268,7 +269,7 @@ function timeline() {
     for (const t of new Set(Object.values(l.keys || {}).flat().map((k) => k.t))) { const k = el('div', { className: 'key', title: say`Keyframe at ${sec(l.start + t)} s` }); k.dataset.t = t; k.style.left = pct(t, len); bar.append(k); }
     const row = el('div', { className: `row${l.id === state.sel ? ' sel' : ''}${l.hidden ? ' off' : ''}` },
       el('div', { className: 'name' },
-        el('button', { className: 'pick', textContent: l.name || (l.type === 'text' && l.text?.replace(/\n/g, ' ')) || (l.type === 'sound' && `♪ ${say(SFX[l.sfx]?.label) ?? l.id}`) || (l.type === '3d' && `⬡ ${l.id}`) || l.id, onclick: () => select(l.id) }),
+        el('button', { className: l.speech ? 'pick mic' : 'pick', textContent: l.name || (l.type === 'text' && l.text?.replace(/\n/g, ' ')) || (l.type === 'sound' && `♪ ${say(SFX[l.sfx]?.label) ?? l.id}`) || (l.type === '3d' && `⬡ ${l.id}`) || l.id, onclick: () => select(l.id) }),
         el('button', { className: 'eye', textContent: l.hidden ? '○' : '●', title: l.hidden ? say('Show') : say('Hide'), ariaLabel: `${l.hidden ? say('Show') : say('Hide')} ${l.name || l.id}`, onclick: () => edit(l.hidden ? say('Layer shown') : say('Layer hidden'), () => { l.hidden = !l.hidden; }) })),
       el('div', { className: 'track' }, bar));
     row.dataset.id = l.id;
@@ -393,7 +394,7 @@ function inspect() {
       c.oninput = () => { begin(); p.color = c.value; draw(); }; c.onchange = () => commit(say`${label}: color changed`);
       return field(label, c)[0];
     }).filter(Boolean))] : []),
-    ...(l.type === 'sound' ? [el('button', { textContent: say('▶ Listen'), onclick: () => listen(l) })] : [anim('in', say('Entrance')), anim('out', say('Exit'))]),
+    ...(l.type === 'sound' ? [el('div', { className: 'row-actions' }, el('button', { textContent: say('▶ Listen'), onclick: () => listen(l) }), ...(l.speech ? [el('button', { className: 'mic', textContent: say('Edit narration'), onclick: () => openNarration(l) })] : []))] : [anim('in', say('Entrance')), anim('out', say('Exit'))]),
     el('details', { open: !!open }, el('summary', { textContent: say('Layer code') }), code, el('button', { textContent: say('Apply code'), onclick: async () => {
       try { const n = JSON.parse(code.value), c = structuredClone(s); c.layers[s.layers.indexOf(l)] = n; for (const w of await apply(c, say('Code applied'))) toast(w); state.sel = n.id; refresh(); } catch (e) { toast(e.message); }
     } })),
@@ -438,6 +439,28 @@ async function addFile(file) {
   } catch (e) { toast(say`The file was not added: ${e.message}`); }
 }
 
+// Creates the narration as a sound layer, or remakes the one with this id.
+export async function narrate({ text = '', voice = voiceFor(lang), speed = 1, start, id }, by = '', status = () => {}, signal) {
+  if (state.narration?.running) throw new Error(say('a narration is already being created'));
+  const x = (state.narration = { running: true, by, text, stage: 'download', done: 0 }), project = state.scene.name;
+  try {
+    if (!VOICES[voice]) throw new Error(say`voice "${voice}" does not exist (${Object.keys(VOICES).join(', ')})`);
+    if (!(speed >= 0.5 && speed <= 2)) throw new Error(say('speed goes from 0.5 to 2'));
+    if (text.length > 5000) throw new Error(say('the text goes up to 5000 characters'));
+    const find = () => { const l = id && layer(id); if (l && l.type !== 'sound') throw new Error(say`layer "${id}" is not a sound`); return l; };
+    find();
+    const { file, duration, marks } = await speak(text, voice, speed, (stage, done) => { Object.assign(x, { stage, done }); status(stage, done); }, signal);
+    const src = await store.putAsset(file);
+    if (state.scene.name !== project) throw new Error(say('the project changed while the narration was being created'));
+    const { sfx, ...old } = find() || { id: id || freeId('narration'), type: 'sound' }, at = start ?? old.start ?? 0, s = structuredClone(state.scene), i = s.layers.findIndex((l) => l.id === old.id);
+    const l = { ...old, name: `${text.trim().replace(/\s+/g, ' ').slice(0, 40)}`, src, speech: text, voice, speed, start: at, end: +(at + duration).toFixed(4) };
+    s.layers.splice(i < 0 ? s.layers.length : i, i < 0 ? 0 : 1, l);
+    x.warnings = await apply(s, say('Narration created'), by, [l.id]);
+    if (l.end > s.duration + 0.05) x.warnings.push(say`the narration ends at ${l.end.toFixed(2)} s, but the animation ends at ${s.duration} s; increase the duration`);
+    return Object.assign(x, { id: l.id, start: at, end: l.end, marks });
+  } catch (e) { x.error = e.message; throw e; } finally { x.running = false; }
+}
+
 export async function exportVideo(format = 'mp4', scale = 1) {
   if (state.export?.running) throw new Error(say('an export is already in progress'));
   const s = structuredClone(state.scene), w = Math.round((s.width * scale) / 2) * 2, h = Math.round((s.height * scale) / 2) * 2, total = Math.round(s.duration * s.fps);
@@ -449,7 +472,7 @@ export async function exportVideo(format = 'mp4', scale = 1) {
     await E.preload(s);
     const track = await mixdown(s, store.resolve);
     if (!store.LOCAL) { Object.assign(x, await record(s, w, h, track, x, btn)); toast(say`Video downloaded: ${x.file}`); return; }
-    if (track) await api('POST', 'export/audio', toWav(track));
+    if (track) await api('POST', 'export/audio', toWav([0, 1].map((c) => track.getChannelData(c))));
     await api('POST', 'export/start', JSON.stringify({ name: s.name, width: w, height: h, fps: s.fps, format, audio: !!track })); started = true;
     const c = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
     for (let i = 0; i < total; i++) {
@@ -514,6 +537,31 @@ $('#project').onchange = async (e) => {
 };
 $('#new').onclose = () => { if ($('#new').returnValue === 'ok') newProject({ name: $('#new [name=name]').value, width: state.scene.width, height: state.scene.height }).catch((e) => toast(e.message)); };
 for (const b of document.querySelectorAll('[data-add]')) b.onclick = () => add({ type: b.dataset.add, ...structuredClone(BASE[b.dataset.add]) });
+const talk = $('#narrate'), talkForm = talk.querySelector('form');
+let talkAbort;
+talkForm.voice.append(...Object.entries(VOICES).map(([k, v]) => new Option(say(v.label), k)));
+function openNarration(l) {
+  talkForm.reset();
+  talkForm.voice.value = l?.voice ?? voiceFor(lang);
+  if (l) { talkForm.text.value = l.speech; talkForm.speed.value = l.speed; }
+  talk.dataset.layer = l?.id ?? ''; talk.dataset.start = l?.start ?? frameTime(shown());
+  talkBusy(false); $('#narrate-status').textContent = say('The first time, the voice is downloaded (about 100 MB) and kept in this browser. Your text does not leave this computer.');
+  talk.showModal();
+}
+const talkBusy = (on) => { talkForm.querySelector('fieldset').disabled = on; talkForm.querySelector('.primary').disabled = on; };
+$('#hear').onclick = () => hear(talkForm.voice.value).catch((e) => toast(e.message));
+$('#narration').onclick = () => { if (state.playing) play(false); openNarration(); };
+talk.onclose = () => talkAbort?.abort(new Error('closed'));
+talkForm.onsubmit = async (e) => {
+  if (e.submitter?.value === 'cancel') return;
+  e.preventDefault(); talkBusy(true);
+  const out = $('#narrate-status'), { signal } = (talkAbort = new AbortController());
+  try {
+    const x = await narrate({ text: talkForm.text.value, voice: talkForm.voice.value, speed: +talkForm.speed.value, start: +talk.dataset.start, id: talk.dataset.layer }, '', (stage, done) => { out.textContent = stage === 'download' ? say`Preparing the voice… ${Math.round(done * 100)}%` : say`Creating the narration… ${Math.round(done * 100)}%`; }, signal);
+    talkAbort = null; talk.close(); select(x.id);
+    if (x.warnings.length) toast(x.warnings.join('\n'));
+  } catch (err) { if (!signal.aborted) { out.textContent = err.message; talkBusy(false); } }
+};
 $('#add-image').onclick = () => $('#file').click();
 $('#file').onchange = (e) => { for (const f of e.target.files) addFile(f); e.target.value = ''; };
 $('#stage').ondragover = (e) => { e.preventDefault(); $('#stage').classList.add('drop'); };

@@ -3294,7 +3294,7 @@
    "type": "sound",
    "sfx": "type",
    "start": 0.65,
-   "volume": 0.25,
+   "volume": 0.16,
    "repeat": {
     "count": 12,
     "delay": 0.092
@@ -3306,7 +3306,7 @@
    "type": "sound",
    "sfx": "click",
    "start": 1.95,
-   "volume": 0.5
+   "volume": 0.33
   },
   {
    "id": "s-jump",
@@ -3314,7 +3314,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 2.05,
-   "volume": 0.3
+   "volume": 0.2
   },
   {
    "id": "s-land",
@@ -3322,7 +3322,7 @@
    "type": "sound",
    "sfx": "pop",
    "start": 2.77,
-   "volume": 0.5
+   "volume": 0.33
   },
   {
    "id": "s-type2",
@@ -3330,7 +3330,7 @@
    "type": "sound",
    "sfx": "type",
    "start": 2.95,
-   "volume": 0.25,
+   "volume": 0.16,
    "repeat": {
     "count": 10,
     "delay": 0.088
@@ -3342,7 +3342,7 @@
    "type": "sound",
    "sfx": "boing",
    "start": 3.98,
-   "volume": 0.4
+   "volume": 0.26
   },
   {
    "id": "s-bounce2",
@@ -3350,7 +3350,7 @@
    "type": "sound",
    "sfx": "boing",
    "start": 4.79,
-   "volume": 0.5,
+   "volume": 0.33,
    "pitch": 2
   },
   {
@@ -3359,7 +3359,7 @@
    "type": "sound",
    "sfx": "boing",
    "start": 5.43,
-   "volume": 0.35,
+   "volume": 0.23,
    "pitch": 5
   },
   {
@@ -3368,7 +3368,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 45.4,
-   "volume": 0.45
+   "volume": 0.29
   },
   {
    "id": "s-paint",
@@ -3376,7 +3376,7 @@
    "type": "sound",
    "sfx": "tick",
    "start": 46,
-   "volume": 0.25,
+   "volume": 0.16,
    "repeat": {
     "count": 14,
     "delay": 0.082
@@ -3388,7 +3388,7 @@
    "type": "sound",
    "sfx": "sparkle",
    "start": 47.1,
-   "volume": 0.3
+   "volume": 0.2
   },
   {
    "id": "s-fold",
@@ -3396,7 +3396,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 48.6,
-   "volume": 0.4
+   "volume": 0.26
   },
   {
    "id": "s-logo",
@@ -3404,7 +3404,7 @@
    "type": "sound",
    "sfx": "impact",
    "start": 49.69,
-   "volume": 0.6
+   "volume": 0.39
   },
   {
    "id": "s-signature",
@@ -3412,7 +3412,7 @@
    "type": "sound",
    "sfx": "ding",
    "start": 50.1,
-   "volume": 0.35
+   "volume": 0.23
   },
   {
    "id": "s-1",
@@ -3420,7 +3420,7 @@
    "type": "sound",
    "sfx": "type",
    "start": 5.75,
-   "volume": 0.22,
+   "volume": 0.14,
    "repeat": {
     "count": 11,
     "delay": 0.095
@@ -3432,7 +3432,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 7.385,
-   "volume": 0.45
+   "volume": 0.29
   },
   {
    "id": "s-3",
@@ -3440,7 +3440,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 10.67,
-   "volume": 0.4
+   "volume": 0.26
   },
   {
    "id": "s-4",
@@ -3448,7 +3448,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 11.75,
-   "volume": 0.35
+   "volume": 0.23
   },
   {
    "id": "s-5",
@@ -3456,7 +3456,7 @@
    "type": "sound",
    "sfx": "pop",
    "start": 12.05,
-   "volume": 0.55
+   "volume": 0.36
   },
   {
    "id": "s-6",
@@ -3464,7 +3464,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 14.5,
-   "volume": 0.3
+   "volume": 0.2
   },
   {
    "id": "s-7",
@@ -3472,7 +3472,7 @@
    "type": "sound",
    "sfx": "tick",
    "start": 15.9,
-   "volume": 0.35,
+   "volume": 0.23,
    "repeat": {
     "count": 7,
     "delay": 0.09
@@ -3484,7 +3484,7 @@
    "type": "sound",
    "sfx": "type",
    "start": 17.4,
-   "volume": 0.35,
+   "volume": 0.23,
    "repeat": {
     "count": 10,
     "delay": 0.085
@@ -3496,7 +3496,7 @@
    "type": "sound",
    "sfx": "boing",
    "start": 21.9,
-   "volume": 0.4
+   "volume": 0.26
   },
   {
    "id": "s-10",
@@ -3504,7 +3504,7 @@
    "type": "sound",
    "sfx": "boing",
    "start": 22.65,
-   "volume": 0.3,
+   "volume": 0.2,
    "pitch": 3
   },
   {
@@ -3513,7 +3513,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 24.52,
-   "volume": 0.55
+   "volume": 0.36
   },
   {
    "id": "s-12",
@@ -3521,7 +3521,7 @@
    "type": "sound",
    "sfx": "boing",
    "start": 25.75,
-   "volume": 0.35,
+   "volume": 0.23,
    "pitch": -4
   },
   {
@@ -3530,7 +3530,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 27.785,
-   "volume": 0.22
+   "volume": 0.14
   },
   {
    "id": "s-14",
@@ -3538,7 +3538,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 28.385,
-   "volume": 0.22
+   "volume": 0.14
   },
   {
    "id": "s-15",
@@ -3546,7 +3546,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 30.985,
-   "volume": 0.25
+   "volume": 0.16
   },
   {
    "id": "s-16",
@@ -3554,7 +3554,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 32.335,
-   "volume": 0.2
+   "volume": 0.13
   },
   {
    "id": "s-17",
@@ -3562,7 +3562,7 @@
    "type": "sound",
    "sfx": "tick",
    "start": 35.45,
-   "volume": 0.2,
+   "volume": 0.13,
    "repeat": {
     "count": 13,
     "delay": 0.1
@@ -3575,7 +3575,7 @@
    "type": "sound",
    "sfx": "pop",
    "start": 37.25,
-   "volume": 0.45,
+   "volume": 0.29,
    "pitch": -5
   },
   {
@@ -3584,7 +3584,7 @@
    "type": "sound",
    "sfx": "pop",
    "start": 38.35,
-   "volume": 0.45,
+   "volume": 0.29,
    "pitch": 2
   },
   {
@@ -3593,7 +3593,7 @@
    "type": "sound",
    "sfx": "swish",
    "start": 39.7,
-   "volume": 0.35,
+   "volume": 0.23,
    "end": 40.5
   },
   {
@@ -3602,7 +3602,7 @@
    "type": "sound",
    "sfx": "whoosh",
    "start": 41.285,
-   "volume": 0.3
+   "volume": 0.2
   },
   {
    "id": "s-22",
@@ -3610,11 +3610,101 @@
    "type": "sound",
    "sfx": "type",
    "start": 44,
-   "volume": 0.22,
+   "volume": 0.14,
    "repeat": {
     "count": 11,
     "delay": 0.095
    }
+  },
+  {
+   "id": "intro-1",
+   "name": "This is Acetato. You say what you want, and your agent draws and animates it.",
+   "type": "sound",
+   "src": "voices/intro-1-en.mp3",
+   "start": 0.3,
+   "end": 6.55,
+   "speech": "This is Acetato. You say what you want, and your agent draws and animates it.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-2",
+   "name": "It already knows plenty of effects. Text can fade in, slide, pop up, or come into focus.",
+   "type": "sound",
+   "src": "voices/intro-2-en.mp3",
+   "start": 6.6,
+   "end": 14.5,
+   "speech": "It already knows plenty of effects. Text can fade in, slide, pop up, or come into focus.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-3",
+   "name": "It can rise from behind a mask, arrive letter by letter, or move like a wave.",
+   "type": "sound",
+   "src": "voices/intro-3-en.mp3",
+   "start": 14.6,
+   "end": 20.9,
+   "speech": "It can rise from behind a mask, arrive letter by letter, or move like a wave.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-4",
+   "name": "Movement has weight: it squashes, winds up, and goes past the mark.",
+   "type": "sound",
+   "src": "voices/intro-4-en.mp3",
+   "start": 21,
+   "end": 27.4,
+   "speech": "Movement has weight: it squashes, winds up, and goes past the mark.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-5",
+   "name": "The tail arrives late, and rhythm changes everything.",
+   "type": "sound",
+   "src": "voices/intro-5-en.mp3",
+   "start": 27.5,
+   "end": 33.5,
+   "speech": "The tail arrives late, and rhythm changes everything.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-6",
+   "name": "Things can float, shake, change shape, or be drawn on the screen.",
+   "type": "sound",
+   "src": "voices/intro-6-en.mp3",
+   "start": 33.6,
+   "end": 41.4,
+   "speech": "Things can float, shake, change shape, or be drawn on the screen.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-7",
+   "name": "There is depth, and a whole tab just for drawing.",
+   "type": "sound",
+   "src": "voices/intro-7-en.mp3",
+   "start": 41.5,
+   "end": 46.1,
+   "speech": "There is depth, and a whole tab just for drawing.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-8",
+   "name": "Draw. Animate. Just ask.",
+   "type": "sound",
+   "src": "voices/intro-8-en.mp3",
+   "start": 46.2,
+   "end": 49.7,
+   "speech": "Draw. Animate. Just ask.",
+   "voice": "heart"
+  },
+  {
+   "id": "intro-9",
+   "name": "Connect your agent and make your first request.",
+   "type": "sound",
+   "src": "voices/intro-9-en.mp3",
+   "start": 50.1,
+   "end": 54,
+   "speech": "Connect your agent and make your first request.",
+   "voice": "heart"
   }
  ]
 }

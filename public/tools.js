@@ -2,6 +2,7 @@
 import { guideFor, lang, say } from './i18n.js';
 import * as E from './engine.js';
 import { SFX } from './sounds.js';
+import { VOICES } from './voice.js';
 
 let app, state;
 export const use = (a) => { app = a; state = a.state; };
@@ -64,6 +65,10 @@ Exploded view: each part has explode (how far it moves away) and the layer anima
 Layer {id, type:"sound", sfx, start, volume (0..4, default 1), pitch (semitones), pan (-1..1), fadeIn, fadeOut, repeat:{count, delay}}. end is optional: without it the natural duration applies; with it the effect stretches. Your own file: src instead of sfx (music, recording).
 The effect begins at start, but its strongest point comes later. To match the image: start = moment of the event - peak. sfx (duration; peak in s): ${Object.entries(SFX).map(([k, x]) => `${k} (${x.dur}; ${+(x.dur * x.peak).toFixed(2)})`).join(', ')}.
 Use: whoosh/swish on entrances, exits and camera moves; pop/boing on things that grow or bounce; thud/impact on landings and titles; type/tick with repeat at the same pace as the letter stagger or counter; riser ends at the climax; ding/sparkle on the sign-off. A few quiet ones (volume .2 to .7) sound better than one on every movement.
+
+## Narration
+The narrate tool turns text into speech and adds it as a sound layer. Voices: ${Object.entries(VOICES).map(([k, v]) => `${k} (${v.label.split(' · ')[1]})`).join(', ')}. Use the voice of the language of the text.
+Create the narration BEFORE animating: the result gives the time each sentence starts; make each scene enter with its sentence and set the duration of the animation to the end of the narration plus ~1 s. About 2.5 words per second. Write for the ear: short sentences, symbols and abbreviations spelled out. To change the text, call narrate again with the same id. Under narration, keep music and effects at volume .1 to .3.
 
 ## Direction
 A well composed frame comes before motion: hierarchy (what is read first), contrast, empty space, and repeated fonts and colors.
@@ -139,6 +144,24 @@ export const TOOLS = {
     const what = [upsert.length && say`${upsert.length} edited`, remove.length && say`${remove.length} deleted`, order && say('order'), Object.keys(rest).length && say('general settings')].filter(Boolean).join(', ') || say('nothing changed');
     const w = await app.apply(s, say`edited: ${what}`, app.AGENT, upsert.map((l) => l.id));
     return report(say`Done: ${what}.`, w, t);
+  }],
+  narrate: ['Creates spoken narration from text, as a sound layer, and returns when each sentence starts. It runs on the user\'s computer; the first time downloads about 100 MB. If it answers "In progress", call it again with no parameters to follow up.', {
+    text: { type: 'string', description: 'Text to be spoken, up to 5000 characters' }, voice: { type: 'string', enum: Object.keys(VOICES), description: 'dora, alex and faber speak Portuguese; the others speak English' },
+    start: { type: 'number', description: 'Moment (s) when the narration starts. Default: 0' }, speed: { type: 'number', description: '0.5 to 2. Default: 1' }, id: { type: 'string', description: 'id of the layer: an existing narration is replaced' },
+  }, async (a) => {
+    let x = state.narration;
+    const other = a.text !== undefined && a.text !== x?.text;
+    if (x?.running && (other || x.by !== app.AGENT)) throw new Error(say('a narration is already being created'));
+    if (!x?.running && (other || !x?.unread)) {
+      if (!a.text) throw new Error(say('write the text to be narrated'));
+      app.narrate(a, app.AGENT).catch(() => {});
+      x = state.narration; x.unread = true;
+    }
+    for (let i = 0; i < 100 && x.running; i++) await new Promise((r) => setTimeout(r, 200)); // WebMCP cuts calls off at 30 s
+    if (x.running) return [text(x.stage === 'download' ? say`In progress: preparing the voice, ${Math.round(x.done * 100)}%.` : say`In progress: creating the narration, ${Math.round(x.done * 100)}%.`)];
+    x.unread = false;
+    if (x.error) throw new Error(x.error);
+    return report(say`Narration ready: layer "${x.id}", from ${x.start.toFixed(2)} to ${x.end.toFixed(2)} s. Start of each sentence:\n${x.marks.map((m) => `${(x.start + m.t).toFixed(2)} s: ${m.text}`).join('\n')}`, x.warnings);
   }],
   look: ['Shows the animation as an image: one frame or a sheet with several moments. With 1 or 2 moments, it also returns the box of each layer.', { times: { type: 'array', items: { type: 'number' }, description: 'Moments in seconds, up to 16. Default: 6 evenly spread.' }, width: { type: 'number', description: 'Width of each frame in px' } }, look],
   playback: ['Controls the player the user sees.', { action: { type: 'string', enum: ['play', 'pause', 'seek'] }, time: { type: 'number' }, select: { type: 'string', description: 'id of the layer to select' } }, async ({ action, time, select }) => {
