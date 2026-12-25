@@ -19,7 +19,7 @@ If the tools are missing, the page is closed or not connected. Ask the person to
 4. **Start the visuals from a theme**: `library` with no parameters lists the themes, `theme` returns icons, emojis, logos and 3D models that go together, and `kit:ID` lists 3D models in the same style.
 5. **Decide the frame before the motion**: one title zone, one stage, one caption zone, two fonts at most, one accent color.
 6. **Build**, then **look** at three moments of every scene: just after it enters, halfway through its largest camera move, and just before it leaves. Fix, and look again.
-7. **Export**, then check the file itself: length, sound, no black frames.
+7. **Export**, then check the file itself: length, sound, no black frames in the middle, and an ending that breathes.
 
 For a small change to an existing scene, only `get_scene`, `edit_scene` and `look` are needed.
 
@@ -30,7 +30,8 @@ Each one cost a correction in a real video. Apply those that fit the task.
 ### Vertical video (1080 x 1920)
 - Title between y 170 and 420, stage between 420 and 1300, captions near 1480. The Shorts interface covers the bottom (below ~1600) and the right edge (beyond ~960).
 - The first frame has to say something already: start with the object in place, not with an empty background.
-- Captions of 3 or 4 words at a time, large, one highlight color, and a dark shadow. They cross every scene, so check them over the lightest one and over full-screen transitions.
+- Captions of 3 or 4 words at a time, large, one highlight color, and a dark shadow. They cross every scene, so check them over the lightest one and over full-screen transitions. When backgrounds go from dark to yellow or white, use two caption layers: one behind with a thick dark `stroke`, one in front without it. In a single layer the stroke covers the letters.
+- Never make the whole frame blink more than 3 times per second: it can trigger seizures. For a blinking light, change only a small area (under a quarter of the frame) and keep the background still. Still images do not show this: compare consecutive frames of the exported file.
 
 ### 3D
 - The set is framed by its pose at time 0. For parts that arrive later, put the final pose at `t:0` and the starting pose at `t:0.004`, and start the layer between two frames (for example 7.21 at 30 fps). The framing is then right and nobody sees the jump.
@@ -51,7 +52,12 @@ Good behind a title, in quiet seconds, or as a video that repeats forever. The g
 - Wave across a grid: `loop` on scale with `spread`. Copies are numbered row by row, so spread = (whole number + phase of one row) / cols makes a diagonal wave. Dots that grow until they touch look like print halftone.
 - Cascade in a loop: either everything is at rest at the seam (last delay + movement ends before the duration), or the layer starts one loop earlier (negative `start`) with keys for two loops, so it is already in motion at time 0.
 - The last frame should be one step before the first, not equal to it: a repeated frame stutters. Compare both with `look`.
+- Loops are for backgrounds and silent pieces. A narrated video needs a real ending (see Endings): cut right after the last word to join the first frame, it looked frozen instead of finished.
 - Two flat colors and one rare accent are enough. Beats with a short rest between them read better than constant motion.
+
+### Endings
+- Leave 3 to 4 seconds after the last word, so that the viewer sees the video finish. In order: the last sentence closes the idea, one line on screen sums it up and stays long enough to read, the motion slows down, the sound rings out, the picture fades, and about half a second of plain background remains.
+- Do not end on an open sentence, on a word, or in the middle of a movement: the player stops there and it looks like an error.
 
 ### Narration and sound
 - Write numbers and abbreviations in full. The Portuguese voices are Brazilian: say so when the audience is in Portugal.
@@ -62,6 +68,8 @@ Good behind a title, in quiet seconds, or as a video that repeats forever. The g
 ### Working with large scenes
 - With a terminal and the local copy, generate the scene with a script and send the file: `node cli.mjs call set_scene @scene.json`. Changing a constant and sending again is faster than dozens of small edits. Bring the narration layer over whole, with its `words`, or the captions stop working.
 - A long export with 3D takes minutes (69 s of vertical video took about 5). The tool may time out while the export goes on: wait and call it again, without starting another. The page has to stay open.
+- To use real footage (a screen recording, for example), leave a hole for it: a full-frame background with `matte` pointing to a `hidden` rectangle and `matteInvert`. Export the WebM without background and put the cut, cropped and sped-up clips behind it with ffmpeg (read the file with `-c:v libvpx-vp9`, or the transparency is lost).
+- Before publishing a screen recording, crop to the area that matters and look at every frame of the moments with codes, keys or private conversations. Cover them with a solid box, not a blur.
 - If something does not show up in `look`, suspect the data before the design: a layer outside its time, a part with scale 0, a file that did not load.
 
 ### Credits
