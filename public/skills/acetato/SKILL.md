@@ -42,6 +42,17 @@ Each one cost a correction in a real video. Apply those that fit the task.
 - Map: one `path` part per region, all in the same unit, with `rot:[-90,0,0]` to lie down, seen from `rotateX` 40 to 50. Regions falling into place in a cascade, buildings popping up on them and a color wave across the country tell three things with one object. Small islands go in their own layers, enlarged and named.
 - Explosion: each part gets 5 or 6 linear `pos` keys along a parabola, starting a little later the farther it is from the impact. Have what comes next already standing behind it.
 
+### Seamless loops and backgrounds
+Good behind a title, in quiet seconds, or as a video that repeats forever. The guide page has five ready to copy, with the layer code.
+- A loop closes when every movement happens a whole number of times within the duration. Choose 4, 6 or 12 s and use only periods that divide it.
+- `noise` never repeats, so it jumps at the seam. Give it `cycle` equal to the duration. If the open version does not know `cycle` (see `guide`), add two or three `sine` waves on the same property, each with a different period that divides the duration.
+- Endless travel (streaks, stripes, dots): copies spaced evenly, moving a whole number of spacings with linear ease. One spacing for the far layer and three for the near one give depth.
+- Endless zoom: one ring or frame with `repeat`, where each copy is r times smaller and turned by the same angle (`scale` 1/r, `rotation` -a). The layer goes from scale 1 to r and from rotation 0 to a. Put 12 or more linear keys along the exponential curve: a single linear key seems to slow down as it grows.
+- Wave across a grid: `loop` on scale with `spread`. Copies are numbered row by row, so spread = (whole number + phase of one row) / cols makes a diagonal wave. Dots that grow until they touch look like print halftone.
+- Cascade in a loop: either everything is at rest at the seam (last delay + movement ends before the duration), or the layer starts one loop earlier (negative `start`) with keys for two loops, so it is already in motion at time 0.
+- The last frame should be one step before the first, not equal to it: a repeated frame stutters. Compare both with `look`.
+- Two flat colors and one rare accent are enough. Beats with a short rest between them read better than constant motion.
+
 ### Narration and sound
 - Write numbers and abbreviations in full. The Portuguese voices are Brazilian: say so when the audience is in Portugal.
 - You cannot hear the result. Tell the person which words to check.

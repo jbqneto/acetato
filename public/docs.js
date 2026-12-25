@@ -39,12 +39,12 @@ const cards = new Map(), watch = new IntersectionObserver((list) => {
 }, { root: $('#scroll'), rootMargin: '80px' });
 
 for (const { title, list } of EFFECTS) {
-  $('#effects').append(el('h3', { id: slug(title), textContent: title }), el('div', { className: 'cards' }, ...list.map(({ name, about, ask, scene }) => {
+  $('#effects').append(el('h3', { id: slug(title), textContent: title }), el('div', { className: 'cards' }, ...list.map(({ name, about, ask, scene, endless }) => {
     const canvas = el('canvas', { ariaLabel: say`Example of ${name}` }), copy = el('button', { textContent: say('Copy'), ariaLabel: say`Copy the request for ${name}` });
     canvas.setAttribute('role', 'img');
     copies(copy, ask);
     const code = scene.layers.map((l) => JSON.stringify(l)).join(',\n');
-    cards.set(canvas, { canvas, ctx: canvas.getContext('2d'), scene: { ...E.normalize(scene), lang }, hold: scene.layers.some((l) => l.out || l.loop) ? 0 : HOLD });
+    cards.set(canvas, { canvas, ctx: canvas.getContext('2d'), scene: { ...E.normalize(scene), lang }, hold: endless || scene.layers.some((l) => l.out || l.loop) ? 0 : HOLD });
     watch.observe(canvas);
     return el('div', { className: 'card' }, canvas, el('h4', { textContent: name }), el('p', { textContent: about }), el('div', { className: 'ask' }, el('q', { textContent: ask }), copy), el('details', {}, el('summary', { textContent: say('Layer code') }), el('pre', { textContent: code })));
   })));

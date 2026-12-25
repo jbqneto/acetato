@@ -13,6 +13,10 @@ const ring = (n, radius) => outline(Array.from({ length: n }, (_, i) => { const 
 const CIRCLE = ring(60, () => 80), STAR = ring(10, (i) => (i % 2 ? 48 : 112));
 
 const effect = (name, about, ask, layers, duration = 2.6) => ({ name, about, ask, scene: { width: 640, height: 360, duration, background: '#e9eae5', layers } });
+const endless = (...a) => ({ ...effect(...a, 4), endless: true }); // starts over without a pause
+// A square frame whose hole is turned: each copy, smaller and turned further, sits between the ones around it.
+const DIVE = 2.25, TURN = 28, square = (r, a, dir) => [45, 135, 225, 315].map((b) => { const q = ((dir * b + a) * Math.PI) / 180; return `${(Math.cos(q) * r).toFixed(1)} ${(Math.sin(q) * r).toFixed(1)}`; }).join('L');
+const FRAME = `M${square(1000, 0, 1)}ZM${square(1000 / DIVE ** 0.5, -TURN / 2, -1)}Z`;
 export const EFFECTS = [
   { title: say('Entrances and exits'), list: [
     effect('Fade in', say('Appears little by little.'), say('fade the title in'), [word('Fade in', { in: { preset: 'fade', duration: 1.2, ease: 'linear' } })]),
@@ -43,6 +47,15 @@ export const EFFECTS = [
     effect('Float', say('Goes up and down gently, without stopping.'), say('leave it floating in the air'), [ball({ width: 96, height: 96, loop: [{ prop: 'y', amp: 26, period: 2 }] })], 4),
     effect('Wiggle', say('Shakes without repeating itself.'), say('shake the text nervously'), [word('Wiggle', { loop: [{ prop: 'x', amp: 7, period: 0.12, wave: 'noise' }, { prop: 'y', amp: 7, period: 0.12, wave: 'noise' }, { prop: 'rotation', amp: 3, period: 0.14, wave: 'noise' }] })]),
     effect('Rotation', say('Spins at a constant speed.'), say('keep the star spinning'), [{ id: 'star', type: 'polygon', x: 320, y: 180, width: 190, height: 190, sides: 8, inner: 0.7, fill: BLUE, loop: [{ prop: 'rotation', wave: 'drift', amp: 45, period: 2 }] }], 4),
+  ] },
+  { title: say('Seamless loops'), list: [
+    endless('Endless zoom', say('Dives into the shapes without ever arriving.'), say('make a background with an endless zoom of squares'), [{ id: 'frames', type: 'path', x: 320, y: 180, d: FRAME, fill: BLUE, repeat: { count: 9, scale: 1 / DIVE, rotation: -TURN },
+      keys: { scale: Array.from({ length: 13 }, (_, i) => ({ t: i / 3, v: +(DIVE ** (i / 12)).toFixed(4), ease: 'linear' })), rotation: [{ t: 0, v: 0 }, { t: 4, v: TURN, ease: 'linear' }] } }]),
+    endless('Halftone', say('A wave runs through the dots, like in print.'), say('make a background of dots with a wave passing through'), [{ id: 'dots', type: 'ellipse', x: 320, y: 180, width: 20, height: 20, fill: RED, scale: 0.7, repeat: { count: 646, cols: 34, x: 20, y: 20 }, loop: [{ prop: 'scale', amp: 0.6, period: 4, spread: +(2.05 / 34).toFixed(4) }] }]),
+    endless('Cascade', say('Each piece turns right after the one before, then all rest.'), say('make a grid of shapes that turn in a cascade'), [{ id: 'quarters', type: 'path', x: 320, y: 180, d: 'M-40 -40H40A80 80 0 0 1 -40 40Z', fill: RED, repeat: { count: 40, cols: 8, x: 80, y: 80, delay: 0.01 },
+      keys: { rotation: [0, 1, 2, 3].flatMap((k) => [{ t: k, v: 90 * k }, { t: k + 0.6, v: 90 * (k + 1), ease: 'inOutBack' }]) } }]),
+    endless('Speed lines', say('Streaks cross the frame, the closer ones faster.'), say('make a background with speed lines'), [1, 2, 3].flatMap((n) => [0, 1, 2, 3, 4].map((k) => { const x = (k * 137 + n * 61) % 320; return { id: `line-${n}-${k}`, type: 'rect', x, y: 12 + (k * 3 + n - 1) * 24, width: 50 + 50 * n, height: 2 * n, radius: 3, fill: [GRAY, PALE, BLUE][n - 1], repeat: { count: 9, x: 320 }, keys: { x: [{ t: 0, v: x }, { t: 4, v: x + 320 * n, ease: 'linear' }] } }; }))),
+    endless('Drift', say('Sways as if by chance, and still closes the loop.'), say('let the shapes drift slowly, in a perfect loop'), [[190, 200, 170, PALE], [440, 150, 130, BLUE], [350, 240, 74, RED]].map(([x, y, d, fill], i) => ball({ id: `disc-${i + 1}`, x, y, width: d, height: d, fill, loop: [{ prop: 'x', amp: 70, period: 1, wave: 'noise', cycle: 4, phase: i * 0.37 }, { prop: 'y', amp: 50, period: 1, wave: 'noise', cycle: 4, phase: i * 0.61 }] }))),
   ] },
   { title: say('Lines and shapes'), list: [
     effect('Morph', say('One shape turns into another.'), say('turn the circle into a star'), [{ id: 'shape', type: 'path', x: 320, y: 184, fill: RED, keys: { d: [{ t: 0.3, v: CIRCLE }, { t: 1, v: STAR, ease: 'inOutBack' }, { t: 1.7, v: STAR }, { t: 2.3, v: CIRCLE, ease: 'inOut' }] } }]),

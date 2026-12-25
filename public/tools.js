@@ -37,7 +37,7 @@ in / out: {preset, by, duration, stagger, order, ease, delay, from:{...}}. Prese
   by (text): char | word | line. On a layer with repeat, stagger applies per copy. order: ${E.ORDERS.join(' | ')}.
   from adjusts or replaces the preset: x, y, scale, scaleX, scaleY, rotation, opacity, blur, wipe, trim, fill (color), clip.
   out finishes at end. Set end to the moment the layer should be gone.
-loop: [{prop, amp, period, wave: sine|noise|drift, phase, spread}]. drift adds amp every period (continuous rotation). spread offsets the copies. In text, by: char|word|line applies the loop to each unit (x, y, rotation, scale, opacity) and spread offsets the letters.
+loop: [{prop, amp, period, wave: sine|noise|drift, phase, spread, cycle}]. drift adds amp every period (continuous rotation). noise never repeats, unless cycle gives the seconds after which it does. spread offsets the copies. In text, by: char|word|line applies the loop to each unit (x, y, rotation, scale, opacity) and spread offsets the letters.
 squash: (0 = off; 1 = normal) stretches along the motion and squashes on impact, automatically, from the layer's own x,y. With originY:1 the layer stays on the ground.
 lag: seconds of delay behind the parent (inertia; adds up along a chain). parallax: how much of the parent's movement the layer follows (0 still, 1 together, >1 closer to the camera).
 repeat: {count, x, y} line · {count, cols, x, y} grid · {count, radius, arc, angle, orient} circle. Extras: rotation, scale, opacity (cumulative), delay (delays each copy's keyframes), centered:false.
@@ -53,6 +53,7 @@ overshoot / spring: outBack (light), spring (medium), outElastic (strong).
 follow through / inertia: a chain of children with lag .04 to .08; the parent stops and they arrive later.
 easing: linear = machine; out = arrives and lands; in = departs and leaves; inOut = goes from one point to another.
 float: loop y sine, amp 10 to 50, period 2 to 4. wiggle / shake: loop noise on x, y and rotation, period .1 (nervous) to 1 (organic). continuous rotation: loop rotation drift amp 360.
+seamless loop (background, video that repeats): every movement happens a whole number of times within the duration. sine and drift: periods that divide it; noise: cycle = duration; travel: evenly spaced copies moving a whole number of spacings, linear; cascade: the last copy at rest before the end. Compare the first and last frames with look.
 parallax: null "camera" with keys.x; scenery with parent:"camera" and parallax .1 at the back, .5 in the middle, 1.4 in front.
 morph: keys.d between paths with the same commands; sample the shapes with the same number of points, starting at the same angle.
 trim path: keys.trimEnd 0→1 draws; then trimStart 0→1 erases. trail: repeat with delay and opacity. counter: "{value}".

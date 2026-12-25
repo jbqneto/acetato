@@ -231,15 +231,17 @@ export function valueAt(l, prop, t) {
   return ks.at(-1).v;
 }
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const noise = (p) => { const i = Math.floor(p), f = p - i, u = f * f * (3 - 2 * f); return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1; };
+// n: number of steps until it repeats (none: never repeats).
+const noise = (p, n) => { const i = Math.floor(p), f = p - i, u = f * f * (3 - 2 * f), at = (k) => hash(n ? k - n * Math.floor(k / n) : k); return (at(i) * (1 - u) + at(i + 1) * u) * 2 - 1; };
 // unit: the letter, word or line, for loops with "by"; without it, the layer's own loops apply.
 function loopAt(l, prop, t, i, unit) {
   let sum = 0;
   (l.loop || []).forEach((q, k) => {
     if (q.prop !== prop || !!q.by !== !!unit) return;
     if (unit) i = unit[q.by];
-    const ph = t / (q.period || 2) + (q.phase || 0) + i * (q.spread || 0);
-    sum += (q.amp ?? 10) * (q.wave === 'noise' ? noise(ph + k * 57.3 + i * 13.7) : q.wave === 'drift' ? ph : Math.sin(ph * 2 * Math.PI));
+    const n = q.wave === 'noise' && q.cycle > 0 ? Math.max(3, Math.round(q.cycle / (q.period || 2))) : 0; // whole steps, so that it closes
+    const ph = t / (n ? q.cycle / n : q.period || 2) + (q.phase || 0) + i * (q.spread || 0);
+    sum += (q.amp ?? 10) * (q.wave === 'noise' ? noise(ph + k * 57.3 + i * 13.7, n) : q.wave === 'drift' ? ph : Math.sin(ph * 2 * Math.PI));
   });
   return sum;
 }

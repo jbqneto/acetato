@@ -6,7 +6,7 @@ import { VOICES, sentences, wordTimes } from './public/voice.js';
 import { EFFECTS } from './public/effects.js';
 import { creditsOf, flags, make, place, rank, search, themes, toPath, translate } from './public/library.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt, cues, cueAt } from './public/engine.js';
+import { ease, EASES, mix, valueAt, ranks, normalize, validate, squashAt, cues, cueAt, boxOf } from './public/engine.js';
 
 test('every easing starts at 0 and ends at 1', () => {
   for (const e of [...Object.keys(EASES), [0.2, 0.8, 0.2, 1]]) { assert.ok(Math.abs(ease(e, 0)) < 1e-6, `${e} at 0`); assert.ok(Math.abs(ease(e, 1) - 1) < 1e-6, `${e} at 1`); }
@@ -106,6 +106,12 @@ test('toWav: header and samples in mono and stereo', () => {
   assert.deepEqual([mono.byteLength, mono.getUint16(22, true), mono.getUint32(24, true), mono.getUint32(28, true), mono.getUint32(40, true)], [50, 1, 24000, 48000, 6]);
   assert.deepEqual([44, 46, 48].map((i) => mono.getInt16(i, true)), [0, 32767, -32767]); // clamped, not wrapped
   assert.deepEqual([stereo.getUint16(22, true), ...[44, 46, 48, 50].map((i) => stereo.getInt16(i, true))], [2, 32767, 0, 0, -32767]);
+});
+test('noise loop: with cycle it repeats without a jump, without it never does', () => {
+  const at = (t, cycle, period = 0.7) => boxOf({ type: 'image', width: 500, height: 10, loop: [{ prop: 'width', amp: 100, period, wave: 'noise', phase: 0.3, cycle }] }, t).w;
+  for (const cycle of [4, 1]) for (const t of [-3.1, 0, 0.9, 2.6]) assert.ok(Math.abs(at(t, cycle) - at(t + cycle, cycle)) < 1e-6, `${cycle} ${t}`);
+  assert.ok(Math.abs(at(0, 4) - at(1.3, 4)) > 1); // it does move
+  assert.ok(Math.abs(at(0) - at(4)) > 1);
 });
 test('guide: every example is a valid scene, without warnings', () => {
   for (const { name, scene } of EFFECTS.flatMap((g) => g.list)) assert.deepEqual(validate(normalize(scene)), { errors: [], warnings: [] }, name);
