@@ -5,7 +5,7 @@ body.docs { grid-template-rows: auto minmax(0, 1fr); font-size: 15px; line-heigh
 .docs article > p, .docs section > p { max-width: 66ch; color: var(--muted); } .docs section { padding-top: 40px; } .docs section > p { margin-top: 6px; } .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .head button { font-size: 13px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 26px 20px; }
 .card canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #e9eae5; border: 1px solid var(--rule); } .card h4 { margin-top: 9px; } .card p { color: var(--muted); font-size: 14px; }
-.ask { display: flex; justify-content: space-between; gap: 10px; align-items: start; margin-top: 6px; font-size: 14px; } .ask q { color: var(--blue); } .ask button { flex: none; font-size: 13px; padding: 2px 8px; }
+.ask { display: flex; justify-content: space-between; gap: 10px; align-items: start; margin-top: 6px; font-size: 14px; } .ask q { color: var(--blue); overflow-wrap: anywhere; } .ask button { flex: none; font-size: 13px; padding: 2px 8px; }
 .card details { padding: 4px 0 0; font-size: 13px; } .card pre { max-height: 240px; overflow: auto; margin-top: 6px; padding: 8px 10px; background: var(--field); border: 1px solid var(--rule); border-radius: 5px; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sounds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .sounds button { padding: 7px 13px; }
 .tool { padding: 16px 0; border-top: 1px solid var(--rule); } .tool h4 { font: 600 14px/1.4 ui-monospace, monospace; } .tool p { max-width: 74ch; }
