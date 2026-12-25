@@ -10,4 +10,6 @@ There are two tabs, each with its own tools: Animation (the ones above) and Draw
 - After editing, check with `look`, including halfway through transitions, and fix problems before answering.
 - Do not edit `projects/*.json` or `drawings/*.json` while the page is open: it overwrites the file.
 
+When a piece is finished, or when the user corrects one, add what was learned to `public/skills/acetato/SKILL.md`, following its "Adding a lesson" section. The site offers that file for download.
+
 Code, comments, commits and docs are in English. Interface text goes through `say()` in English, with its Portuguese translation in `public/i18n.js`.

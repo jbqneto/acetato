@@ -175,3 +175,14 @@ test('library: flags are found by country name in either language, and credits d
   assert.deepEqual(flags('states', 'en').map((f) => f.id), ['circle-flags:us']); assert.deepEqual(flags('br', 'pt'), []);
   assert.deepEqual(creditsOf({ layers: [{ credit: 'A' }, {}, { credit: 'A' }, { credit: 'B' }] }), ['A', 'B']);
 });
+
+test('the skill has what agents require and the ZIP opens', async () => {
+  const { zip } = await import('./public/zip.js'), { readFileSync, mkdtempSync, writeFileSync } = await import('node:fs'), { execFileSync } = await import('node:child_process'), { tmpdir } = await import('node:os');
+  const text = readFileSync(new URL('public/skills/acetato/SKILL.md', import.meta.url), 'utf8'), [, name, description] = text.match(/^---\nname: (.+)\ndescription: (.+)\n---\n/);
+  assert.equal(name, 'acetato');
+  assert.ok(description.length <= 1024 && !/[<>]|: /.test(description), 'plain YAML, within the limit');
+  const file = `${mkdtempSync(`${tmpdir()}/acetato-`)}/skill.zip`;
+  writeFileSync(file, Buffer.from(await zip({ 'acetato/SKILL.md': text, 'acetato/ação.txt': 'é' }).arrayBuffer()));
+  // Python checks the checksums too
+  assert.equal(execFileSync('python3', ['-c', 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); print(z.testzip(), z.namelist(), z.read("acetato/SKILL.md").decode() == open(sys.argv[2]).read())', file, 'public/skills/acetato/SKILL.md'], { encoding: 'utf8', cwd: import.meta.dirname }).trim(), "None ['acetato/SKILL.md', 'acetato/ação.txt'] True");
+});

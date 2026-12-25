@@ -36,6 +36,10 @@ The object is a layer like any other: entrances, exits, masks, blur, repetition 
 
 It requires WebGL. Models compressed with Draco, Meshopt or KTX2 do not open; export the `.glb` without compression. Fonts for 3D text come from Fontsource (internet connection required).
 
+## Skill
+
+The [guide page](https://jbqneto.github.io/acetato/docs.html#skill) offers a skill for your agent: the order of work and the lessons learned from finished videos. Download the ZIP for Claude on the web or desktop, or copy the request that installs it in Claude Code and other agents. The source is `public/skills/acetato/SKILL.md`; new lessons go there, and `.claude/skills/acetato` points to it, so whoever works in this repository already uses it.
+
 ## Library
 
 The **Library** button searches ready-made icons, emojis, country flags, logos and 3D models; a click adds the item at the playhead. The agent does the same with the `library` tool, so "put a rocket next to the title" brings a finished drawing. Search in English or Portuguese, by name or by related words: "dinheiro" finds money, coins and bank.
@@ -95,7 +99,7 @@ The npm package listens on port 4797 on every network interface (protected by a 
 - `public/sounds.js`: sound effects and mixing. `public/voice.js`: narration; `public/voice-worker.js` runs the voice outside the page. `public/store.js`: local folder or browser storage. `public/connect.js`: link to the agent.
 - `public/tools.js`: the agent's tools and the scene format manual (`guide`).
 - `public/drawing.html`, `public/draw.js`: the Drawing tab. `public/paint.js`: painting engine. `public/paint-tools.js`: the `paint_*` tools and their manual (`paint_guide`).
-- `public/docs.html`, `public/docs.js`: the guide page, built from the code itself. `public/effects.js`: its examples.
+- `public/docs.html`, `public/docs.js`: the guide page, built from the code itself. `public/effects.js`: its examples. `public/zip.js`: packs the skill for download.
 - `public/voices/`: a sample of each voice and the lines of the intro, ready made in both languages with Dora and Heart. The lines are in `welcome.json` (`speech`); if you change one, redo its two files.
 - `server.mjs`: files, ffmpeg export and WebMCP bridge. It only answers the machine it runs on.
 - `mcp.mjs`: MCP entry point; starts the server if needed. `cli.mjs`: the same tools from the terminal.

@@ -6,10 +6,12 @@ import { SFX, mixdown } from './sounds.js';
 import { VOICES, hear } from './voice.js';
 import { TOOLS as ANIMATION } from './tools.js';
 import { TOOLS as DRAWING } from './paint-tools.js';
+import { zip } from './zip.js';
 
 const $ = (q) => document.querySelector(q);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-');
+const copies = (button, text) => { button.onclick = async () => { await navigator.clipboard.writeText(text); button.textContent = say('Copied'); setTimeout(() => (button.textContent = say('Copy')), 1500); }; };
 
 // ---------- effects ----------
 const HOLD = 0.7, visible = new Set(); // pause on the last frame before starting over
@@ -40,7 +42,7 @@ for (const { title, list } of EFFECTS) {
   $('#effects').append(el('h3', { id: slug(title), textContent: title }), el('div', { className: 'cards' }, ...list.map(({ name, about, ask, scene }) => {
     const canvas = el('canvas', { ariaLabel: say`Example of ${name}` }), copy = el('button', { textContent: say('Copy'), ariaLabel: say`Copy the request for ${name}` });
     canvas.setAttribute('role', 'img');
-    copy.onclick = async () => { await navigator.clipboard.writeText(ask); copy.textContent = say('Copied'); setTimeout(() => (copy.textContent = say('Copy')), 1500); };
+    copies(copy, ask);
     const code = scene.layers.map((l) => JSON.stringify(l)).join(',\n');
     cards.set(canvas, { canvas, ctx: canvas.getContext('2d'), scene: { ...E.normalize(scene), lang }, hold: scene.layers.some((l) => l.out || l.loop) ? 0 : HOLD });
     watch.observe(canvas);
@@ -59,6 +61,20 @@ $('#sounds .sounds').append(...Object.entries(SFX).map(([sfx, x]) => el('button'
   source?.stop(); source = new AudioBufferSourceNode(ac, { buffer }); source.connect(ac.destination); source.start();
 } })));
 $('.voices').append(...Object.entries(VOICES).map(([k, v]) => el('button', { textContent: `▶ ${say(v.label)}`, onclick: () => hear(k) })));
+
+// ---------- skill ----------
+const SKILL = new URL('skills/acetato/SKILL.md', import.meta.url).href;
+$('#skill-ask').textContent = say`Install the skill at ${SKILL} with the name acetato, for all my projects. If I already have it, update it and keep what is in "Your lessons".`;
+copies($('#skill-copy'), $('#skill-ask').textContent);
+$('#skill-zip').onclick = async () => {
+  try {
+    const r = await fetch(SKILL, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const href = URL.createObjectURL(zip({ 'acetato/SKILL.md': await r.text() }));
+    el('a', { href, download: 'acetato-skill.zip' }).click(); setTimeout(() => URL.revokeObjectURL(href), 10000);
+    $('#skill-msg').textContent = '';
+  } catch (e) { $('#skill-msg').textContent = say`The skill did not download: ${e.message}`; }
+};
 
 // ---------- tools ----------
 const kind = (p) => (p.enum ? p.enum.join(' | ') : { string: say('text'), number: say('number'), object: say('object'), boolean: say('yes or no'), array: say('list') }[p.type] ?? '');

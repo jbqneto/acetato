@@ -49,6 +49,7 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="lost"><h2>The studio 
     <li><h3 class="ask-title"></h3>
       <div class="copy"><code class="ask"></code><button data-copy>Copy</button></div></li>
   </ol>
+  <p><a href="docs.html#skill" target="acetato-guide">Get the skill</a> <span>so your agent starts out knowing what we learned.</span></p>
 </dialog>`);
 translate(document.querySelector('#lost')); translate(document.querySelector('#connect'));
 
