@@ -111,7 +111,7 @@ function build(parts, loaded) {
   parts.forEach((p, i) => {
     if (loaded[i] === undefined) return; // still loading
     const node = new T.Object3D(), material = () => new T.MeshStandardMaterial({ transparent: seen(p), depthWrite: !seen(p) }), size = p.size ?? [1, 1, 1];
-    const one = { p, node, mats: [], skins: [] };
+    const one = { p, i, node, mats: [], skins: [] };
     if (isModel(p.src)) {
       const body = T.clone(loaded[i].scene), box = new T.Box3().setFromObject(body, true), dim = box.getSize(new T.Vector3()), k = Math.max(...size) / Math.max(dim.x, dim.y, dim.z, 1e-9), c = box.getCenter(new T.Vector3());
       const holder = new T.Object3D(); holder.add(body); holder.scale.setScalar(k); holder.position.copy(c).multiplyScalar(-k); node.add(holder);
@@ -181,6 +181,7 @@ export function draw(ctx, l, t, g, { w, h, fill, rotateX, rotateY }) {
   const structure = JSON.stringify([loaded.map((a) => a !== undefined), parts.map((p) => [p.shape, p.size, p.bevel, p.radius, p.text, p.font, p.weight, p.italic, p.d, p.src, p.clip, p.pos, p.rot, p.scale, p.explode, p.keys, seen(p)])]);
   const o = recent(objects, 24, structure, () => build(parts, loaded), (old) => { for (const n of old.nodes) for (const q of n.mats) q.m.dispose(); });
   if (!o.nodes.length) return;
+  for (const n of o.nodes) n.p = parts[n.i]; // the cache ignores color and material: take the current ones
 
   // 1 unit = half the layer's shorter side; on the z = 0 plane sizes match scene pixels.
   const unit = Math.min(w, h) / 2, big = Math.max(w, h) / 2 / unit, fit = Math.min(w / 2 / unit / o.wide, h / 2 / unit / o.high) * 0.94;
